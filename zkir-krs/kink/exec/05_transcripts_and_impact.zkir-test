@@ -1,0 +1,32 @@
+{
+  "circuit": {
+    "version": { "major": 3, "minor": 1 },
+    "inputs": [],
+    "outputs": ["Scalar<BLS12-381>", "Bool"],
+    "do_communications_commitment": false,
+    "instructions": [
+      { "op": "public_input", "type": "Scalar<BLS12-381>", "output": "%pub_u" },
+      { "op": "public_input", "guard": null, "type": "Bool", "output": "%pub_null" },
+      { "op": "public_input", "guard": "0x01", "type": "Scalar<BLS12-381>", "output": "%pub_on" },
+      { "op": "public_input", "guard": "0x00", "type": "Scalar<BLS12-381>", "output": "%pub_off" },
+      { "op": "private_input", "type": "Scalar<BLS12-381>", "output": "%priv_u" },
+      { "op": "private_input", "guard": "0x01", "type": "Bool", "output": "%priv_on" },
+      { "op": "private_input", "guard": "0x00", "type": "Bool", "output": "%priv_off" },
+      { "op": "constrain_eq", "a": "%pub_off", "b": "0x00" },
+      { "op": "encode", "input": "%priv_off", "outputs": ["%priv_off_n"] },
+      { "op": "constrain_eq", "a": "%priv_off_n", "b": "0x00" },
+      { "op": "add", "a": "%pub_u", "b": "%priv_u", "output": "%sum" },
+      { "op": "impact", "guard": "0x01", "inputs": ["%sum", "%pub_on"] },
+      { "op": "impact", "guard": "0x00", "inputs": ["%sum", "%pub_on"] },
+      { "op": "and", "inputs": ["%pub_null", "%priv_on"], "output": "%both" },
+      { "op": "output", "vals": ["%sum", "%both"] }
+    ]
+  },
+  "preimage": {
+    "binding_input": "0x11",
+    "inputs": [],
+    "public_transcript_outputs": ["0x0a", "0x01", "0x14"],
+    "private_transcript": ["0x05", "0x01"],
+    "public_transcript_inputs": ["0x0f", "0x14"]
+  }
+}

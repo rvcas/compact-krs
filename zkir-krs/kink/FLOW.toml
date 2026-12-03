@@ -1,0 +1,109 @@
+# kink-flow test corpus for zkir-krs concrete syntax and operational semantics (M1.1).
+
+[spec]
+entry = "ends.k"
+main_module = "ZKIR-KINK"
+syntax_module = "ZKIR-SYNTAX"
+
+[[end]]
+class = "finished"
+function = "zkirFinished"
+
+[[end]]
+class = "refused"
+function = "zkirRefused"
+
+[[projection]]
+name = "accepts"
+kind = "accepts"
+
+[[projection]]
+name = "pis"
+compare = ["pis"]
+domain = { exclude = ["cases/*.zkir", "malformed/*.zkir"] }
+
+[[projection]]
+name = "piskips"
+compare = ["piskips"]
+domain = { exclude = ["cases/*.zkir", "malformed/*.zkir"] }
+
+[[implementation]]
+name = "midnight-zkir-offcircuit"
+command = ["sh", "comparators/offcircuit.sh"]
+given = "inputs"
+memory_mb = 256
+views = [
+  { projection = "accepts" },
+  { projection = "pis" },
+  { projection = "piskips" },
+]
+
+[[implementation]]
+name = "midnight-zkir-incircuit"
+command = ["sh", "comparators/incircuit.sh"]
+given = "inputs"
+memory_mb = 512
+views = [
+  { projection = "accepts" },
+  { projection = "pis" },
+]
+
+[[check]]
+name = "accepts-3way"
+projection = "accepts"
+subjects = ["specification", "midnight-zkir-offcircuit", "midnight-zkir-incircuit"]
+
+[[check]]
+name = "pis-3way"
+projection = "pis"
+subjects = ["specification", "midnight-zkir-offcircuit", "midnight-zkir-incircuit"]
+
+[[check]]
+name = "piskips-offcircuit"
+projection = "piskips"
+subjects = ["specification", "midnight-zkir-offcircuit"]
+
+[[program]]
+files = "cases/*.zkir"
+
+[[program]]
+files = "exec/*.zkir-test"
+
+[[program]]
+files = "refused/*.zkir-test"
+
+[[program]]
+files = "malformed/*.zkir"
+expect = { rejected = "parse" }
+
+# Standalone #[k::end] helpers overridden by `ends.k` (`zkirFinished` / `zkirRefused`).
+
+[[waiver]]
+check = "obligation"
+item = "rule:zkir--semantics--finished"
+cites = "out-of-scope: overridden by ends.k"
+reason = "kink-flow uses zkirFinished in ends.k rather than the standalone #[k::end] finished predicate"
+
+[[waiver]]
+check = "obligation"
+item = "rule:zkir--semantics--finished_otherwise"
+cites = "out-of-scope: overridden by ends.k"
+reason = "kink-flow uses zkirFinished in ends.k rather than the standalone #[k::end] finished predicate"
+
+[[waiver]]
+check = "obligation"
+item = "rule:zkir--semantics--refused"
+cites = "out-of-scope: overridden by ends.k"
+reason = "kink-flow uses zkirRefused in ends.k rather than the standalone #[k::end] refused predicate"
+
+[[waiver]]
+check = "obligation"
+item = "rule:zkir--semantics--refused_otherwise"
+cites = "out-of-scope: overridden by ends.k"
+reason = "kink-flow uses zkirRefused in ends.k rather than the standalone #[k::end] refused predicate"
+
+[[waiver]]
+check = "obligation"
+item = "rule:zkir--semantics--refused_reason"
+cites = "out-of-scope: overridden by ends.k"
+reason = "kink-flow uses zkirRefused in ends.k rather than the standalone #[k::end] refused_reason helper"

@@ -1,0 +1,35 @@
+{
+  "circuit": {
+    "version": { "major": 3, "minor": 1 },
+    "inputs": [
+      { "name": "%x", "type": "Scalar<BLS12-381>" }
+    ],
+    "outputs": ["Scalar<BLS12-381>"],
+    "do_communications_commitment": false,
+    "instructions": [
+      { "op": "constrain_to_boolean", "val": "0x00" },
+      { "op": "constrain_to_boolean", "val": "0x01" },
+      { "op": "constrain_bits", "val": "0xff", "bits": 8 },
+      { "op": "constrain_bits", "val": "%x", "bits": 16 },
+      { "op": "less_than", "a": "0x05", "b": "0x0a", "bits": 8, "output": "%lt1" },
+      { "op": "less_than", "a": "0x0a", "b": "0x05", "bits": 8, "output": "%lt0" },
+      { "op": "less_than", "a": "0x07", "b": "0x07", "bits": 8, "output": "%lt_eq" },
+      { "op": "assert", "cond": "%lt1" },
+      { "op": "constrain_eq", "a": "%lt0", "b": "0x00" },
+      { "op": "constrain_eq", "a": "%lt_eq", "b": "0x00" },
+      { "op": "div_mod_power_of_two", "val": "%x", "bits": 8, "outputs": ["%q", "%r"] },
+      { "op": "constrain_eq", "a": "%q", "b": "0x02" },
+      { "op": "constrain_eq", "a": "%r", "b": "0x01" },
+      { "op": "reconstitute_field", "divisor": "%q", "modulus": "%r", "bits": 8, "output": "%rec" },
+      { "op": "constrain_eq", "a": "%rec", "b": "%x" },
+      { "op": "copy", "val": "%rec", "output": "%cp" },
+      { "op": "impact", "guard": "0x01", "inputs": ["%q", "%r", "%cp"] },
+      { "op": "output", "vals": ["%cp"] }
+    ]
+  },
+  "preimage": {
+    "binding_input": "0x09",
+    "inputs": ["0x0102"],
+    "public_transcript_inputs": ["0x02", "0x01", "0x0102"]
+  }
+}

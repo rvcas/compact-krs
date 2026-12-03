@@ -1,0 +1,24 @@
+[workspace]
+resolver = "3"
+members = [
+    "zkir-krs",
+    "zkir-krs/compare",
+]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+license = "Apache-2.0"
+
+[workspace.dependencies]
+k = { package = "krs", git = "https://github.com/midnightntwrk/k-rust", rev = "69d19e5b4ad58098c3338947be32229ab6a20e2c" }
+midnight-zkir = { git = "https://github.com/midnightntwrk/midnight-zkir.git", tag = "zkir-3.2.1" }
+midnight-base-crypto = "1.1"
+midnight-curves = "0.3"
+midnight-proofs = "0.8"
+midnight-transient-crypto = "3.1"
+midnight-zk-stdlib = "2.4"
+anyhow = "1.0"
+hex = "0.4"
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"

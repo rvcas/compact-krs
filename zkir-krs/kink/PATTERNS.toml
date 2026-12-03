@@ -1,0 +1,58 @@
+# Independent semantic expectations for zkir-krs M1.1 (verified via `kink-flow query`).
+
+[[pattern]]
+id = "empty-preimage-default-binding"
+programs = ["exec/01_empty_preimage.zkir-test"]
+pattern = '''
+<status> # done </status>
+<pis> # icons ( 0 , . IntList ) </pis>
+<piskips> . SkipList </piskips>
+<outputs> . ValList </outputs>
+'''
+
+[[pattern]]
+id = "field-arith-pis-and-output"
+programs = ["exec/02_field_arith.zkir-test"]
+pattern = '''
+<status> # done </status>
+<pis> # icons ( 42 , # icons ( 12 , # icons ( 35 , # icons ( 514 , . IntList ) ) ) ) </pis>
+<piskips> # scons ( # skipNone , . SkipList ) </piskips>
+<outputs> # vcons ( # vNative ( 35 ) , . ValList ) </outputs>
+'''
+
+[[pattern]]
+id = "bool-logic-mixed-outputs"
+programs = ["exec/03_bool_logic.zkir-test"]
+pattern = '''
+<status> # done </status>
+<pis> # icons ( 1 , # icons ( 10 , # icons ( 20 , # icons ( 1 , # icons ( 0 , . IntList ) ) ) ) ) </pis>
+<outputs> # vcons ( # vNative ( 10 ) , # vcons ( # vBool ( true ) , . ValList ) ) </outputs>
+'''
+
+[[pattern]]
+id = "bits-divmod-reconstitute"
+programs = ["exec/04_bits_and_ordering.zkir-test"]
+pattern = '''
+<status> # done </status>
+<pis> # icons ( 9 , # icons ( 2 , # icons ( 1 , # icons ( 513 , . IntList ) ) ) ) </pis>
+<outputs> # vcons ( # vNative ( 513 ) , . ValList ) </outputs>
+'''
+
+[[pattern]]
+id = "transcripts-and-skipped-impact"
+programs = ["exec/05_transcripts_and_impact.zkir-test"]
+pattern = '''
+<status> # done </status>
+<pis> # icons ( 17 , # icons ( 15 , # icons ( 20 , # icons ( 0 , # icons ( 0 , . IntList ) ) ) ) ) </pis>
+<piskips> # scons ( # skipNone , # scons ( # skipSome ( 2 ) , . SkipList ) ) </piskips>
+<outputs> # vcons ( # vNative ( 15 ) , # vcons ( # vBool ( true ) , . ValList ) ) </outputs>
+'''
+
+[[pattern]]
+id = "load-constant-negative-and-bool"
+programs = ["exec/06_load_constant_and_outputs.zkir-test"]
+pattern = '''
+<status> # done </status>
+<pis> # icons ( 7 , # icons ( 40 , . IntList ) ) </pis>
+<outputs> # vcons ( # vNative ( 40 ) , # vcons ( # vBool ( true ) , # vcons ( # vBool ( false ) , . ValList ) ) ) </outputs>
+'''

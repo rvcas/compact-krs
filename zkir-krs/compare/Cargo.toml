@@ -1,0 +1,18 @@
+[package]
+name = "zkir-krs-compare"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish = false
+
+[dependencies]
+anyhow.workspace = true
+hex.workspace = true
+midnight-base-crypto.workspace = true
+midnight-curves.workspace = true
+midnight-proofs.workspace = true
+midnight-transient-crypto.workspace = true
+midnight-zk-stdlib.workspace = true
+midnight-zkir.workspace = true
+serde.workspace = true
+serde_json.workspace = true

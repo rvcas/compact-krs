@@ -1,0 +1,49 @@
+{
+  "circuit": {
+    "version": { "major": 3, "minor": 1 },
+    "inputs": [
+      { "name": "%t", "type": "Bool" },
+      { "name": "%f", "type": "Bool" }
+    ],
+    "outputs": ["Scalar<BLS12-381>", "Bool"],
+    "do_communications_commitment": false,
+    "instructions": [
+      { "op": "and", "inputs": ["%t", "%t"], "output": "%and_tt" },
+      { "op": "and", "inputs": ["%t", "%f"], "output": "%and_tf" },
+      { "op": "or", "inputs": ["%f", "%t"], "output": "%or_ft" },
+      { "op": "or", "inputs": ["%f", "%f"], "output": "%or_ff" },
+      { "op": "xor", "inputs": ["%t", "%f"], "output": "%xor_tf" },
+      { "op": "xor", "inputs": ["%t", "%t"], "output": "%xor_tt" },
+      { "op": "and", "inputs": ["%t"], "output": "%and_single" },
+      { "op": "constrain_eq", "a": "%and_tt", "b": "%t" },
+      { "op": "constrain_eq", "a": "%and_tf", "b": "%f" },
+      { "op": "constrain_eq", "a": "%or_ft", "b": "%t" },
+      { "op": "constrain_eq", "a": "%or_ff", "b": "%f" },
+      { "op": "constrain_eq", "a": "%xor_tf", "b": "%t" },
+      { "op": "constrain_eq", "a": "%xor_tt", "b": "%f" },
+      { "op": "constrain_eq", "a": "%and_single", "b": "%t" },
+      { "op": "not", "a": "0x00", "output": "%not0" },
+      { "op": "not", "a": "0x01", "output": "%not1" },
+      { "op": "constrain_eq", "a": "%not0", "b": "0x01" },
+      { "op": "constrain_eq", "a": "%not1", "b": "0x00" },
+      { "op": "test_eq", "a": "0x05", "b": "0x05", "output": "%eq_n1" },
+      { "op": "test_eq", "a": "0x05", "b": "0x06", "output": "%eq_n0" },
+      { "op": "test_eq", "a": "%t", "b": "%t", "output": "%eq_b1" },
+      { "op": "test_eq", "a": "%t", "b": "%f", "output": "%eq_b0" },
+      { "op": "cond_select", "bit": "%eq_n1", "a": "0x0a", "b": "0x14", "output": "%sel_n1" },
+      { "op": "cond_select", "bit": "%eq_n0", "a": "0x0a", "b": "0x14", "output": "%sel_n0" },
+      { "op": "cond_select", "bit": "%eq_b1", "a": "%t", "b": "%f", "output": "%sel_b1" },
+      { "op": "cond_select", "bit": "%eq_b0", "a": "%t", "b": "%f", "output": "%sel_b0" },
+      { "op": "encode", "input": "%sel_b1", "outputs": ["%enc_b1"] },
+      { "op": "encode", "input": "%sel_b0", "outputs": ["%enc_b0"] },
+      { "op": "encode", "input": "%sel_n1", "outputs": ["%enc_n1"] },
+      { "op": "impact", "guard": "0x01", "inputs": ["%enc_n1", "%sel_n0", "%enc_b1", "%enc_b0"] },
+      { "op": "output", "vals": ["%sel_n1", "%sel_b1"] }
+    ]
+  },
+  "preimage": {
+    "binding_input": "0x01",
+    "inputs": ["0x01", "0x00"],
+    "public_transcript_inputs": ["0x0a", "0x14", "0x01", "0x00"]
+  }
+}

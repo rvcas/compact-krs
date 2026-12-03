@@ -1,0 +1,11 @@
+# Grammar mutation sets for verifying full concrete syntax coverage of zkir-krs.
+
+[[mutation]]
+id = "productions"
+grammar = { forms = ["delete-production"] }
+note = "Delete a single ZKIR-SYNTAX production to verify positive corpus coverage"
+
+[[mutation]]
+id = "tokens"
+grammar = { forms = ["narrow-regex"] }
+note = "Narrow a single ZKIR-SYNTAX lexical/token regex to verify lexical coverage"

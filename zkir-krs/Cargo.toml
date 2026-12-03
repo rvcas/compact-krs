@@ -1,0 +1,21 @@
+[package]
+name = "zkir-krs"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish = false
+
+[dependencies]
+k.workspace = true
+
+[package.metadata.krs]
+k-namespace = "ZKIR"
+allow-raw-k = true
+
+[package.metadata.krs.definitions.main]
+
+[package.metadata.krs.definitions.syntax]
+cfg = ["zkir_mode=syntax"]
+
+[lints.rust]
+unexpected_cfgs = { level = "warn", check-cfg = ['cfg(zkir_mode, values("syntax"))'] }

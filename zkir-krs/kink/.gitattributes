@@ -1,0 +1,2 @@
+# Preserve exact CRLF bytes needed to test `\r` in JSON layout regex mutations.
+cases/04_lexical_whitespace_and_upper_hex.zkir -text

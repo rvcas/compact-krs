@@ -1,0 +1,161 @@
+# Semantic mutation suite for zkir-krs operational semantics (M1.1).
+#
+# Each mutation encodes a realistic misunderstanding of Midnight ZKIR v3.0–3.2.
+# A kill proves the execution/refused corpus distinguishes the real spec from
+# the misunderstanding.
+
+[[mutation]]
+id = "fr-add-as-sub"
+misunderstanding = "Native field addition subtracts instead of adding"
+  [[mutation.edit]]
+  rule = "zkir--semantics--field--fr_add"
+  find = "A:Int +Int B:Int"
+  replace = "A:Int -Int B:Int"
+
+[[mutation]]
+id = "fr-mul-as-add"
+misunderstanding = "Native field multiplication adds instead of multiplying"
+  [[mutation.edit]]
+  rule = "zkir--semantics--field--fr_mul"
+  find = "A:Int *Int B:Int"
+  replace = "A:Int +Int B:Int"
+
+[[mutation]]
+id = "fr-neg-identity"
+misunderstanding = "Native field negation returns the input unchanged instead of r - a"
+  [[mutation.edit]]
+  rule = "zkir--semantics--field--fr_neg_2"
+  find = "frModulus ( ) -Int A:Int"
+  replace = "A:Int"
+
+[[mutation]]
+id = "fr-inv-wrong-exponent"
+misunderstanding = "Native field inversion uses Fermat exponent r - 1 instead of r - 2"
+  [[mutation.edit]]
+  rule = "zkir--semantics--field--fr_inv"
+  find = "frModulus ( ) -Int 2"
+  replace = "frModulus ( ) -Int 1"
+
+[[mutation]]
+id = "hex-le-wrong-radix"
+misunderstanding = "Little-endian hex byte decoder scales by 16 instead of 256 per byte"
+  [[mutation.edit]]
+  rule = "zkir--semantics--field--decode_le_hex_loop_2"
+  find = "Mult:Int *Int 256"
+  replace = "Mult:Int *Int 16"
+
+[[mutation]]
+id = "hex-neg-ignored"
+misunderstanding = "Negative hex immediate prefix '-0x...' is ignored instead of negated in Fr"
+  [[mutation.edit]]
+  rule = "zkir--semantics--field--finalize_hex_fr_2"
+  find = "frNeg ( Val:Int )"
+  replace = "Val:Int"
+
+[[mutation]]
+id = "hex-range-allows-modulus"
+misunderstanding = "Hex immediate range check accepts value == FrModulus() (strict > instead of >=)"
+  [[mutation.edit]]
+  rule = "zkir--semantics--field--finalize_hex_fr_1"
+  find = "Val:Int >=Int frModulus ( )"
+  replace = "Val:Int >Int frModulus ( )"
+  [[mutation.edit]]
+  rule = "zkir--semantics--field--finalize_hex_fr_2"
+  find = "Val:Int >=Int frModulus ( )"
+  replace = "Val:Int >Int frModulus ( )"
+  [[mutation.edit]]
+  rule = "zkir--semantics--field--finalize_hex_fr_3"
+  find = "Val:Int >=Int frModulus ( )"
+  replace = "Val:Int >Int frModulus ( )"
+
+[[mutation]]
+id = "bool-and-as-or"
+misunderstanding = "Boolean AND gate evaluates disjunction instead of conjunction"
+  [[mutation.edit]]
+  rule = "zkir--semantics--eval--eval_bgf_and"
+  find = "Acc:Bool andThenBool B:Bool"
+  replace = "Acc:Bool orElseBool B:Bool"
+
+[[mutation]]
+id = "bool-or-as-and"
+misunderstanding = "Boolean OR gate evaluates conjunction instead of disjunction"
+  [[mutation.edit]]
+  rule = "zkir--semantics--eval--eval_bgf_or"
+  find = "Acc:Bool orElseBool B:Bool"
+  replace = "Acc:Bool andThenBool B:Bool"
+
+[[mutation]]
+id = "bool-xor-as-eq"
+misunderstanding = "Boolean XOR gate tests equality instead of inequality"
+  [[mutation.edit]]
+  rule = "zkir--semantics--eval--eval_bgf_xor"
+  find = "Acc:Bool =/=Bool B:Bool"
+  replace = "Acc:Bool ==Bool B:Bool"
+
+[[mutation]]
+id = "not-zero-stays-zero"
+misunderstanding = "Native boolean NOT maps 0 to 0 instead of 1"
+  [[mutation.edit]]
+  rule = "zkir--semantics--eval--eval_not_0"
+  find = "# vNative ( 1 )"
+  replace = "# vNative ( 0 )"
+
+[[mutation]]
+id = "cond-select-true-picks-b"
+misunderstanding = "cond_select with bit == 1 selects b instead of a"
+  [[mutation.edit]]
+  rule = "zkir--semantics--eval--eval_cs_true"
+  find = "=> # okVal ( A:ZkirVal )"
+  replace = "=> # okVal ( B:ZkirVal )"
+
+[[mutation]]
+id = "less-than-as-le"
+misunderstanding = "less_than evaluates <= instead of strict <"
+  [[mutation.edit]]
+  rule = "zkir--semantics--eval--eval_less_than_nat_3"
+  find = "A:Int <Int B:Int"
+  replace = "A:Int <=Int B:Int"
+
+[[mutation]]
+id = "constrain-bits-off-by-one"
+misunderstanding = "constrain_bits allows value == 2^bits (<= instead of <)"
+  [[mutation.edit]]
+  rule = "ZKIR.check-bits-ok"
+  find = "V:Int <Int pow2 ( Bits:Int )"
+  replace = "V:Int <=Int pow2 ( Bits:Int )"
+
+[[mutation]]
+id = "divmod-swaps-q-and-r"
+misunderstanding = "div_mod_power_of_two swaps quotient and remainder outputs"
+  [[mutation.edit]]
+  rule = "ZKIR.divmod-ok"
+  find = "[ QName:String <- # vNative ( V:Int divInt pow2 ( Bits:Int ) ) ] [ RName:String <- # vNative ( V:Int modInt pow2 ( Bits:Int ) ) ]"
+  replace = "[ QName:String <- # vNative ( V:Int modInt pow2 ( Bits:Int ) ) ] [ RName:String <- # vNative ( V:Int divInt pow2 ( Bits:Int ) ) ]"
+
+[[mutation]]
+id = "reconstitute-drops-modulus"
+misunderstanding = "reconstitute_field ignores the modulus term (computes divisor * 2^bits only)"
+  [[mutation.edit]]
+  rule = "zkir--semantics--eval--eval_reconstitute_nat_4"
+  find = "# vNative ( (D:Int *Int pow2 ( Bits:Int )) +Int M:Int )"
+  replace = "# vNative ( D:Int *Int pow2 ( Bits:Int ) )"
+
+[[mutation]]
+id = "reconstitute-skips-overflow-check"
+misunderstanding = "reconstitute_field accepts values >= FrModulus()"
+  [[mutation.edit]]
+  rule = "zkir--semantics--eval--eval_reconstitute_nat_3"
+  find = "((D:Int *Int pow2 ( Bits:Int )) +Int M:Int) >=Int frModulus ( )"
+  replace = "((D:Int *Int pow2 ( Bits:Int )) +Int M:Int) >Int (frModulus ( ) *Int 2)"
+  [[mutation.edit]]
+  rule = "zkir--semantics--eval--eval_reconstitute_nat_4"
+  find = "((D:Int *Int pow2 ( Bits:Int )) +Int M:Int) >=Int frModulus ( )"
+  replace = "((D:Int *Int pow2 ( Bits:Int )) +Int M:Int) >Int (frModulus ( ) *Int 2)"
+
+[[mutation]]
+id = "impact-skip-omits-zeros"
+misunderstanding = "Guarded-off impact does not push zeroed public inputs to pis"
+  [[mutation.edit]]
+  rule = "ZKIR.impact-guarded-off"
+  find = "appendIntList ( Ps:IntList , repeatZeros ( opQueueLen ( Ops:OpQueue ) ) )"
+  replace = "Ps:IntList"

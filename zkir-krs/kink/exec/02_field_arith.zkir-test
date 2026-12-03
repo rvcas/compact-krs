@@ -1,0 +1,34 @@
+{
+  "circuit": {
+    "version": { "major": 3, "minor": 1 },
+    "inputs": [
+      { "name": "%a", "type": "Scalar<BLS12-381>" },
+      { "name": "%b", "type": "Scalar<BLS12-381>" }
+    ],
+    "outputs": ["Scalar<BLS12-381>"],
+    "do_communications_commitment": false,
+    "instructions": [
+      { "op": "add", "a": "%a", "b": "%b", "output": "%sum" },
+      { "op": "mul", "a": "%a", "b": "%b", "output": "%prod" },
+      { "op": "neg", "a": "%a", "output": "%neg_a" },
+      { "op": "add", "a": "%a", "b": "%neg_a", "output": "%zero" },
+      { "op": "constrain_eq", "a": "%zero", "b": "0x00" },
+      { "op": "neg", "a": "0x00", "output": "%neg_zero" },
+      { "op": "constrain_eq", "a": "%neg_zero", "b": "0x00" },
+      { "op": "add", "a": "-0x01", "b": "0x02", "output": "%wrap" },
+      { "op": "constrain_eq", "a": "%wrap", "b": "0x01" },
+      { "op": "inv", "a": "%a", "output": "%inv_a" },
+      { "op": "mul", "a": "%a", "b": "%inv_a", "output": "%one" },
+      { "op": "constrain_eq", "a": "%one", "b": "0x01" },
+      { "op": "add", "a": "0x0102", "b": "0x01", "output": "%le_sum" },
+      { "op": "constrain_eq", "a": "%le_sum", "b": "0x0202" },
+      { "op": "impact", "guard": "0x01", "inputs": ["%sum", "%prod", "%le_sum"] },
+      { "op": "output", "vals": ["%prod"] }
+    ]
+  },
+  "preimage": {
+    "binding_input": "0x2a",
+    "inputs": ["0x07", "0x05"],
+    "public_transcript_inputs": ["0x0c", "0x23", "0x0202"]
+  }
+}

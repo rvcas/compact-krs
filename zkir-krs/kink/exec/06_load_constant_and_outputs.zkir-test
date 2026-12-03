@@ -1,0 +1,21 @@
+{
+  "circuit": {
+    "version": { "major": 3, "minor": 2 },
+    "inputs": [],
+    "outputs": ["Scalar<BLS12-381>", "Bool", "Bool"],
+    "do_communications_commitment": false,
+    "instructions": [
+      { "op": "load_constant", "type": "Scalar<BLS12-381>", "encoding": ["0x2a"], "output": "%c42" },
+      { "op": "load_constant", "type": "Scalar<BLS12-381>", "encoding": ["-0x02"], "output": "%cm2" },
+      { "op": "load_constant", "type": "Bool", "encoding": ["0x01"], "output": "%ct" },
+      { "op": "load_constant", "type": "Bool", "encoding": ["0x00"], "output": "%cf" },
+      { "op": "add", "a": "%c42", "b": "%cm2", "output": "%forty" },
+      { "op": "impact", "guard": "0x01", "inputs": ["%forty"] },
+      { "op": "output", "vals": ["%forty", "%ct", "%cf"] }
+    ]
+  },
+  "preimage": {
+    "binding_input": "0x07",
+    "public_transcript_inputs": ["0x28"]
+  }
+}

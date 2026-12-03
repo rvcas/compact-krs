@@ -1,0 +1,38 @@
+{
+  "version": { "major": 3, "minor": 2 },
+  "inputs": [
+    { "name": "%x", "type": "Scalar<BLS12-381>" },
+    { "name": "%b1", "type": "Bool" },
+    { "name": "%b2", "type": "Bool" }
+  ],
+  "outputs": ["Scalar<BLS12-381>", "Bool"],
+  "do_communications_commitment": false,
+  "instructions": [
+    { "op": "add", "a": "%x", "b": "0X0a", "output": "%s" },
+    { "op": "mul", "a": "%s", "b": "-0x02", "output": "%p" },
+    { "op": "neg", "a": "%p", "output": "%n" },
+    { "op": "inv", "a": "0x03", "output": "%inv" },
+    { "op": "not", "a": "0x00", "output": "%one" },
+    { "op": "and", "inputs": ["%b1", "%b2"], "output": "%ba" },
+    { "op": "or", "inputs": ["%b1", "%b2"], "output": "%bo" },
+    { "op": "xor", "inputs": ["%ba", "%bo"], "output": "%bx" },
+    { "op": "test_eq", "a": "%s", "b": "%x", "output": "%eq" },
+    { "op": "cond_select", "bit": "%eq", "a": "%n", "b": "%inv", "output": "%sel" },
+    { "op": "copy", "val": "%sel", "output": "%cp" },
+    { "op": "less_than", "a": "0x01", "b": "0x02", "bits": 8, "output": "%lt" },
+    { "op": "assert", "cond": "%lt" },
+    { "op": "constrain_eq", "a": "%cp", "b": "%sel" },
+    { "op": "constrain_to_boolean", "val": "%lt" },
+    { "op": "constrain_bits", "val": "0xff", "bits": 8 },
+    { "op": "div_mod_power_of_two", "val": "0x15", "bits": 4, "outputs": ["%q", "%r"] },
+    { "op": "reconstitute_field", "divisor": "%q", "modulus": "%r", "bits": 4, "output": "%rec" },
+    { "op": "load_constant", "type": "Bool", "encoding": ["0x01"], "output": "%cb" },
+    { "op": "encode", "input": "%cb", "outputs": ["%eb"] },
+    { "op": "public_input", "guard": null, "type": "Scalar<BLS12-381>", "output": "%pi1" },
+    { "op": "public_input", "type": "Bool", "output": "%pi2" },
+    { "op": "private_input", "guard": "0x01", "type": "Scalar<BLS12-381>", "output": "%pr1" },
+    { "op": "private_input", "type": "Bool", "output": "%pr2" },
+    { "op": "impact", "guard": "0x01", "inputs": ["%rec", "%eb", "%pi1", "%pr1"] },
+    { "op": "output", "vals": ["%rec", "%bx"] }
+  ]
+}
