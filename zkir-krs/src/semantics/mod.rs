@@ -5,6 +5,7 @@
 //!   instructions, transcript validation, and `#[k::end]` completion/refusal.
 
 pub mod bytes;
+pub mod curves;
 pub mod eval;
 pub mod field;
 
@@ -12,7 +13,11 @@ use k::Term;
 use k::builtin::{Bool, Int, KSequence, Map, int, map, string};
 
 use crate::ZkirDocument;
-use crate::lexical::{TyBool, TyByte, TyBytes, TyNative};
+use crate::lexical::{
+    TyBool, TyByte, TyBytes, TyCurve25519Base, TyCurve25519Point, TyCurve25519Scalar,
+    TyJubjubPoint, TyJubjubScalar, TyNative, TySecp256k1Base, TySecp256k1Point, TySecp256k1Scalar,
+    TySecp256r1Base, TySecp256r1Point, TySecp256r1Scalar,
+};
 use crate::syntax::{
     HexImmElems, HexImmElemsSeq, HexImmList, HexImmListSyntax, Operand, OperandElems,
     OperandElemsSeq, OperandList, OperandListSyntax, TypedInputElems, TypedInputElemsSeq,
@@ -74,6 +79,9 @@ pub enum ZkirValCtor {
     #[k::syntax("#vBool({v})")] VBool { v: Bool },
     #[k::syntax("#vByte({v})")] VByte { v: Int },
     #[k::syntax("#vBytes({bs})")] VBytes { bs: IntList },
+    #[k::syntax("#vField({ty}, {v})")] VField { ty: RtType, v: Int },
+    #[k::syntax("#vPointAffine({ty}, {x}, {y})")] VPointAffine { ty: RtType, x: Int, y: Int },
+    #[k::syntax("#vPointInf({ty})")] VPointInf { ty: RtType },
 }
 
 #[k::constructors(sort = RtType, result = k::KResult, internal)]
@@ -83,6 +91,17 @@ pub enum RtTypeCtor {
     #[k::syntax("#tBool")] TBool(),
     #[k::syntax("#tByte")] TByte(),
     #[k::syntax("#tBytes({len})")] TBytes { len: Int },
+    #[k::syntax("#tJubjubPoint")] TJubjubPoint(),
+    #[k::syntax("#tJubjubScalar")] TJubjubScalar(),
+    #[k::syntax("#tSecp256k1Point")] TSecp256k1Point(),
+    #[k::syntax("#tSecp256k1Base")] TSecp256k1Base(),
+    #[k::syntax("#tSecp256k1Scalar")] TSecp256k1Scalar(),
+    #[k::syntax("#tSecp256r1Point")] TSecp256r1Point(),
+    #[k::syntax("#tSecp256r1Base")] TSecp256r1Base(),
+    #[k::syntax("#tSecp256r1Scalar")] TSecp256r1Scalar(),
+    #[k::syntax("#tCurve25519Point")] TCurve25519Point(),
+    #[k::syntax("#tCurve25519Base")] TCurve25519Base(),
+    #[k::syntax("#tCurve25519Scalar")] TCurve25519Scalar(),
 }
 
 #[k::constructors(sort = ValList, result = k::KResult, internal)]
@@ -400,6 +419,9 @@ k::equations! {
     rtty_bool:   VBool(_) => TBool();
     rtty_byte:   VByte(_) => TByte();
     rtty_bytes:  VBytes(bs) => TBytes(IntListLen(bs));
+    rtty_field:  VField(ty, _) => ty;
+    rtty_pt_aff: VPointAffine(ty, _, _) => ty;
+    rtty_pt_inf: VPointInf(ty) => ty;
 }
 
 #[k::function(total, internal)]
@@ -410,10 +432,21 @@ k::equations! {
     use RtTypeCtor::*;
     use ZkirValCtor::*;
 
-    default_native: TNative() => VNative(0);
-    default_bool:   TBool() => VBool(false);
-    default_byte:   TByte() => VByte(0);
-    default_bytes:  TBytes(n) => VBytes(RepeatZeros(n));
+    default_native:   TNative() => VNative(0);
+    default_bool:     TBool() => VBool(false);
+    default_byte:     TByte() => VByte(0);
+    default_bytes:    TBytes(n) => VBytes(RepeatZeros(n));
+    default_jj_pt:    TJubjubPoint() => VPointAffine(TJubjubPoint(), 0, 1);
+    default_jj_s:     TJubjubScalar() => VField(TJubjubScalar(), 0);
+    default_k256_pt:  TSecp256k1Point() => VPointInf(TSecp256k1Point());
+    default_k256_b:   TSecp256k1Base() => VField(TSecp256k1Base(), 0);
+    default_k256_s:   TSecp256k1Scalar() => VField(TSecp256k1Scalar(), 0);
+    default_p256_pt:  TSecp256r1Point() => VPointInf(TSecp256r1Point());
+    default_p256_b:   TSecp256r1Base() => VField(TSecp256r1Base(), 0);
+    default_p256_s:   TSecp256r1Scalar() => VField(TSecp256r1Scalar(), 0);
+    default_25519_pt: TCurve25519Point() => VPointAffine(TCurve25519Point(), 0, 1);
+    default_25519_b:  TCurve25519Base() => VField(TCurve25519Base(), 0);
+    default_25519_s:  TCurve25519Scalar() => VField(TCurve25519Scalar(), 0);
 }
 
 #[k::function(total, internal)]
@@ -423,10 +456,10 @@ k::equations! {
     for IsTypeValid;
     use RtTypeCtor::*;
 
-    valid_ty_native: TNative() => true;
-    valid_ty_bool:   TBool() => true;
-    valid_ty_byte:   TByte() => true;
-    valid_ty_bytes:  TBytes(n) => n >= 1 && n <= MAX_BYTES_LEN;
+    valid_ty_bytes: TBytes(n) => n >= 1 && n <= MAX_BYTES_LEN;
+
+    #[k::equation(owise)]
+    valid_ty_other: _ => true;
 }
 
 #[k::function(total, internal)]
@@ -452,7 +485,7 @@ k::equations! {
     valid_outs_cons: Cons(ty, rest) => IsTypeValid(ty) && AllOutputTypesValid(rest);
 }
 
-#[k::function(total, assumed = "ZkirType is TyNative, TyBool, TyByte, or TyBytes", internal)]
+#[k::function(total, assumed = "ZkirType covers all 15 ZKIR v3 type tokens", internal)]
 pub fn LowerType(t: Term<ZkirType>) -> Term<RtType>;
 
 k::equations! {
@@ -470,6 +503,39 @@ k::equations! {
 
     #[k::requires(k::is!(TyBytes, t))]
     lower_ty_bytes: t => TBytes(DecodeBytesTypeLen(t));
+
+    #[k::requires(k::is!(TyJubjubPoint, t))]
+    lower_ty_jj_pt: t => TJubjubPoint();
+
+    #[k::requires(k::is!(TyJubjubScalar, t))]
+    lower_ty_jj_s: t => TJubjubScalar();
+
+    #[k::requires(k::is!(TySecp256k1Point, t))]
+    lower_ty_k256_pt: t => TSecp256k1Point();
+
+    #[k::requires(k::is!(TySecp256k1Base, t))]
+    lower_ty_k256_b: t => TSecp256k1Base();
+
+    #[k::requires(k::is!(TySecp256k1Scalar, t))]
+    lower_ty_k256_s: t => TSecp256k1Scalar();
+
+    #[k::requires(k::is!(TySecp256r1Point, t))]
+    lower_ty_p256_pt: t => TSecp256r1Point();
+
+    #[k::requires(k::is!(TySecp256r1Base, t))]
+    lower_ty_p256_b: t => TSecp256r1Base();
+
+    #[k::requires(k::is!(TySecp256r1Scalar, t))]
+    lower_ty_p256_s: t => TSecp256r1Scalar();
+
+    #[k::requires(k::is!(TyCurve25519Point, t))]
+    lower_ty_25519_pt: t => TCurve25519Point();
+
+    #[k::requires(k::is!(TyCurve25519Base, t))]
+    lower_ty_25519_b: t => TCurve25519Base();
+
+    #[k::requires(k::is!(TyCurve25519Scalar, t))]
+    lower_ty_25519_s: t => TCurve25519Scalar();
 }
 
 #[k::function(total, internal)]

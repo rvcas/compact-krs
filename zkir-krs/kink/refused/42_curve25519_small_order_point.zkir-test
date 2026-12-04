@@ -1,0 +1,26 @@
+{
+  "circuit": {
+    "version": { "major": 3, "minor": 2 },
+    "inputs": [
+      { "name": "%x", "type": "Base<Curve25519>" },
+      { "name": "%y", "type": "Base<Curve25519>" }
+    ],
+    "outputs": [],
+    "do_communications_commitment": false,
+    "instructions": [
+      { "op": "from_coordinates", "inputs": ["%x", "%y"], "output": "%bad_torsion" }
+    ]
+  },
+  "preimage": {
+    "binding_input": "0x00",
+    "inputs": [
+      "0xecffffffffffffffffffffffffffffffffffffffffffffff",
+      "0xffffffffffffff7f",
+      "0xebffffffffffffffffffffffffffffffffffffffffffffff",
+      "0xffffffffffffff7f"
+    ],
+    "private_transcript": [],
+    "public_transcript_inputs": [],
+    "public_transcript_outputs": []
+  }
+}

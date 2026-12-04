@@ -231,13 +231,26 @@ fn build_witness(
 }
 
 fn default_ir_value(val_t: &midnight_zkir::ir_types::IrType) -> Option<IrValue> {
+    use midnight_curves::{Fr as JubjubFr, JubjubSubgroup, curve25519, k256, p256};
     use midnight_zkir::ir_types::IrType;
     match val_t {
         IrType::Native => Some(IrValue::Native(Fr::from(0))),
         IrType::Bool => Some(IrValue::Bool(false)),
         IrType::Byte => Some(IrValue::Byte(0)),
         IrType::Bytes(n) => Some(IrValue::Bytes(vec![0u8; *n as usize])),
-        _ => None,
+        IrType::JubjubPoint => Some(IrValue::JubjubPoint(JubjubSubgroup::default())),
+        IrType::JubjubScalar => Some(IrValue::JubjubScalar(JubjubFr::default())),
+        IrType::Secp256k1Point => Some(IrValue::Secp256k1Point(k256::K256::default())),
+        IrType::Secp256k1Base => Some(IrValue::Secp256k1Base(k256::Fp::default())),
+        IrType::Secp256k1Scalar => Some(IrValue::Secp256k1Scalar(k256::Fq::default())),
+        IrType::Secp256r1Point => Some(IrValue::Secp256r1Point(p256::P256::default())),
+        IrType::Secp256r1Base => Some(IrValue::Secp256r1Base(p256::Fp::default())),
+        IrType::Secp256r1Scalar => Some(IrValue::Secp256r1Scalar(p256::Fq::default())),
+        IrType::Curve25519Point => Some(IrValue::Curve25519Point(
+            curve25519::Curve25519Subgroup::default(),
+        )),
+        IrType::Curve25519Base => Some(IrValue::Curve25519Base(curve25519::Fp::default())),
+        IrType::Curve25519Scalar => Some(IrValue::Curve25519Scalar(curve25519::Scalar::default())),
     }
 }
 

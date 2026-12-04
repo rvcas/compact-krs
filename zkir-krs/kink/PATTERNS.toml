@@ -1,4 +1,4 @@
-# Independent semantic expectations for zkir-krs M1.1–M1.2 (verified via `kink-flow query`).
+# Independent semantic expectations for zkir-krs M1.1–M1.3 (verified via `kink-flow query`).
 
 [[pattern]]
 id = "empty-preimage-default-binding"
@@ -91,4 +91,40 @@ pattern = '''
 <status> # done </status>
 <pis> # icons ( 10 , # icons ( 1 , # icons ( 2 , # icons ( 904625697166532776746648320380374280103671755200316906558262375061821325313 , . IntList ) ) ) ) </pis>
 <outputs> # vcons ( # vNative ( 904625697166532776746648320380374280103671755200316906558262375061821325313 ) , . ValList ) </outputs>
+'''
+
+[[pattern]]
+id = "jubjub-ops-and-bytes"
+programs = ["exec/11_jubjub_ops_and_bytes.zkir-test"]
+pattern = '''
+<status> # done </status>
+<pis> # icons ( 11 , # icons ( 19776671323258295437958098013654610197824075866629837433327130215719837584235 , # icons ( 5535585428160846147918766193546489324802840380885544621462259231927486889442 , # icons ( 0 , # icons ( 0 , . IntList ) ) ) ) ) </pis>
+<outputs> # vcons ( # vPointAffine ( # tJubjubPoint , 19776671323258295437958098013654610197824075866629837433327130215719837584235 , 5535585428160846147918766193546489324802840380885544621462259231927486889442 ) , # vcons ( # vField ( # tJubjubScalar , 6 ) , # vcons ( # vBool ( false ) , . ValList ) ) ) </outputs>
+'''
+
+[[pattern]]
+id = "secp256k1-ops-and-sec1"
+programs = ["exec/12_secp256k1_ops_and_sec1.zkir-test"]
+pattern = '''
+<status> # done </status>
+<pis> # icons ( 12 , # icons ( 791268333854072937930487099630019578296558043758798140757 , # icons ( 18444909905599983268 , # icons ( 5976597171285331228889740682317949158356846943270878966422 , # icons ( 12543219280952145440 , # icons ( 0 , # icons ( 1 , . IntList ) ) ) ) ) ) ) </pis>
+<outputs> # vcons ( # vPointAffine ( # tSecp256k1Point , _:Int , _:Int ) , # vcons ( # vField ( # tSecp256k1Base , 1 ) , . ValList ) ) </outputs>
+'''
+
+[[pattern]]
+id = "secp256r1-ops-and-sec1"
+programs = ["exec/13_secp256r1_ops_and_sec1.zkir-test"]
+pattern = '''
+<status> # done </status>
+<pis> # icons ( 13 , # icons ( 3600132902966888010024630154001271268648049193471474569640 , # icons ( 12689480371216343084 , # icons ( 2744321695031713557425086029922645655501725849683086508001 , # icons ( 16743275605901433557 , # icons ( 0 , . IntList ) ) ) ) ) ) </pis>
+<outputs> # vcons ( # vPointAffine ( # tSecp256r1Point , _:Int , _:Int ) , . ValList ) </outputs>
+'''
+
+[[pattern]]
+id = "curve25519-ops-and-ed25519"
+programs = ["exec/14_curve25519_ops_and_ed25519.zkir-test"]
+pattern = '''
+<status> # done </status>
+<pis> # icons ( 14 , # icons ( 3038765461409746476502414460053255742799144755034151681378 , # icons ( 6309864736510679594 , # icons ( 3877042370040794638556695611867303286443339519165185057592 , # icons ( 4817098247582498489 , . IntList ) ) ) ) ) </pis>
+<outputs> # vcons ( # vPointAffine ( # tCurve25519Point , _:Int , _:Int ) , # vcons ( # vField ( # tCurve25519Scalar , _:Int ) , . ValList ) ) </outputs>
 '''

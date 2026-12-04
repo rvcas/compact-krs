@@ -1,0 +1,50 @@
+{
+  "circuit": {
+    "version": { "major": 3, "minor": 2 },
+    "inputs": [
+      { "name": "%s3", "type": "Scalar<Secp256r1>" },
+      { "name": "%s2", "type": "Scalar<Secp256r1>" }
+    ],
+    "outputs": ["Point<Secp256r1>"],
+    "do_communications_commitment": false,
+    "instructions": [
+      { "op": "load_constant", "type": "Base<Secp256r1>", "encoding": ["0x06", "0x00"], "output": "%b7" },
+      { "op": "neg", "a": "%b7", "output": "%neg_b7" },
+      { "op": "add", "a": "%b7", "b": "%neg_b7", "output": "%b0" },
+      { "op": "to_bytes", "input": "%b0", "output": "%b0_bytes" },
+      { "op": "from_bytes", "bytes": "%b0_bytes", "type": "Base<Secp256r1>", "output": "%b0_rt" },
+      { "op": "constrain_eq", "a": "%b0", "b": "%b0_rt" },
+      { "op": "ec_mul_generator", "scalar": "%s3", "output": "%p3" },
+      { "op": "ec_mul", "a": "%p3", "scalar": "%s2", "output": "%p6" },
+      { "op": "add", "a": "%p3", "b": "%p3", "output": "%p6_add" },
+      { "op": "constrain_eq", "a": "%p6", "b": "%p6_add" },
+      { "op": "neg", "a": "%p3", "output": "%neg_p3" },
+      { "op": "add", "a": "%p3", "b": "%neg_p3", "output": "%p_inf" },
+      { "op": "into_coordinates", "point": "%p6", "outputs": ["%x", "%y"] },
+      { "op": "from_coordinates", "inputs": ["%x", "%y"], "output": "%p6_rt" },
+      { "op": "constrain_eq", "a": "%p6", "b": "%p6_rt" },
+      { "op": "to_bytes", "input": "%p6", "output": "%p6_sec1" },
+      { "op": "from_bytes", "bytes": "%p6_sec1", "type": "Point<Secp256r1>", "output": "%p6_decomp" },
+      { "op": "constrain_eq", "a": "%p6", "b": "%p6_decomp" },
+      { "op": "to_bytes", "input": "%p_inf", "output": "%inf_sec1" },
+      { "op": "from_bytes", "bytes": "%inf_sec1", "type": "Point<Secp256r1>", "output": "%inf_decomp" },
+      { "op": "constrain_eq", "a": "%p_inf", "b": "%inf_decomp" },
+      { "op": "encode", "input": "%p6", "outputs": ["%e0", "%e1", "%e2", "%e3", "%e4"] },
+      { "op": "impact", "guard": "0x01", "inputs": ["%e0", "%e1", "%e2", "%e3", "%e4"] },
+      { "op": "output", "vals": ["%p6"] }
+    ]
+  },
+  "preimage": {
+    "binding_input": "0x0d",
+    "inputs": ["0x02", "0x00", "0x01", "0x00"],
+    "private_transcript": [],
+    "public_transcript_inputs": [
+      "0xa891223ce9aab0c6b415b2eb0d744c02e3dd97b82c24d392",
+      "0x2c60a4762a171ab0",
+      "0xe17fc78f53487cfdbd167e1c70f7001c7903a7fb2d0eec6f",
+      "0xd5da373274105ce8",
+      "0x00"
+    ],
+    "public_transcript_outputs": []
+  }
+}

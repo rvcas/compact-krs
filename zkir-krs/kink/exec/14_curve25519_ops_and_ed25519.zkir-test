@@ -1,0 +1,52 @@
+{
+  "circuit": {
+    "version": { "major": 3, "minor": 2 },
+    "inputs": [
+      { "name": "%s_big", "type": "Scalar<Curve25519>" },
+      { "name": "%s2", "type": "Scalar<Curve25519>" }
+    ],
+    "outputs": ["Point<Curve25519>", "Scalar<Curve25519>"],
+    "do_communications_commitment": false,
+    "instructions": [
+      { "op": "load_constant", "type": "Base<Curve25519>", "encoding": ["0x08", "0x00"], "output": "%b9" },
+      { "op": "inv", "a": "%b9", "output": "%b9_inv" },
+      { "op": "mul", "a": "%b9", "b": "%b9_inv", "output": "%b1" },
+      { "op": "ec_mul_generator", "scalar": "%s_big", "output": "%p1" },
+      { "op": "ec_mul", "a": "%p1", "scalar": "%s2", "output": "%p2" },
+      { "op": "add", "a": "%p1", "b": "%p1", "output": "%p2_add" },
+      { "op": "constrain_eq", "a": "%p2", "b": "%p2_add" },
+      { "op": "neg", "a": "%p1", "output": "%neg_p1" },
+      { "op": "add", "a": "%p1", "b": "%neg_p1", "output": "%p_id" },
+      { "op": "into_coordinates", "point": "%p_id", "outputs": ["%id_x", "%id_y"] },
+      { "op": "constrain_eq", "a": "%id_y", "b": "%b1" },
+      { "op": "from_coordinates", "inputs": ["%id_x", "%id_y"], "output": "%p_id_rt" },
+      { "op": "constrain_eq", "a": "%p_id", "b": "%p_id_rt" },
+      { "op": "into_coordinates", "point": "%p2", "outputs": ["%x", "%y"] },
+      { "op": "from_coordinates", "inputs": ["%x", "%y"], "output": "%p2_rt" },
+      { "op": "constrain_eq", "a": "%p2", "b": "%p2_rt" },
+      { "op": "to_bytes", "input": "%p2", "output": "%p2_bytes" },
+      { "op": "from_bytes", "bytes": "%p2_bytes", "type": "Point<Curve25519>", "output": "%p2_decomp" },
+      { "op": "constrain_eq", "a": "%p2", "b": "%p2_decomp" },
+      { "op": "encode", "input": "%p2", "outputs": ["%e0", "%e1", "%e2", "%e3"] },
+      { "op": "impact", "guard": "0x01", "inputs": ["%e0", "%e1", "%e2", "%e3"] },
+      { "op": "output", "vals": ["%p2", "%s_big"] }
+    ]
+  },
+  "preimage": {
+    "binding_input": "0x0e",
+    "inputs": [
+      "0x04000000000000000000000000000000000000000000000010",
+      "0x00",
+      "0x01",
+      "0x00"
+    ],
+    "private_transcript": [],
+    "public_transcript_inputs": [
+      "0x627debe1f05bafd014ebc39faacc0d9079b398661631ee7b",
+      "0x2a9a7bf88b249157",
+      "0x38e3162b578e0e04e0465c24977697b525458db306361e9e",
+      "0xb9be4f8755c5d942"
+    ],
+    "public_transcript_outputs": []
+  }
+}

@@ -1,4 +1,4 @@
-# kink-flow test corpus for zkir-krs concrete syntax and operational semantics (M1.1–M1.2).
+# kink-flow test corpus for zkir-krs concrete syntax and operational semantics (M1.1–M1.3).
 
 [spec]
 entry = "ends.k"
@@ -42,7 +42,7 @@ views = [
 name = "midnight-zkir-incircuit"
 command = ["sh", "comparators/incircuit.sh"]
 given = "inputs"
-memory_mb = 512
+memory_mb = 2048
 views = [
   { projection = "accepts" },
   { projection = "pis" },

@@ -9,6 +9,10 @@ use crate::semantics::bytes::{
     EvalBytesFromNatives, EvalBytesIntoNatives, EvalConcat, EvalEncode, EvalFromBytes, EvalNth,
     EvalReverse, EvalSlice, EvalToBytes, IntListEq, IntListLen, TakeIntList,
 };
+use crate::semantics::curves::{
+    CurveAddPoints, CurveNegPoint, EvalEcMul, EvalEcMulGenerator, EvalFromCoordinates,
+    EvalJubjubScalarFromNative, FieldModulus, ModAdd, ModInv, ModMul, ModNeg,
+};
 use crate::semantics::field::{
     DecodeHexImm, DecodeNat, DecodeVar, FR_BITS, FR_STORED_BITS, FrAdd, FrInv, FrModulus, FrMul,
     FrNeg, Pow2,
@@ -24,6 +28,7 @@ use crate::semantics::{
 };
 use crate::syntax::byte_ops::ByteInstrSyntax;
 use crate::syntax::core_ops::CoreInstrSyntax;
+use crate::syntax::curve_ops::CurveInstrSyntax;
 use crate::syntax::{
     CircuitFieldSyntax, CircuitFieldsSeq, Operand, OptOperand, OptOperandSyntax,
     PreimageFieldSyntax, PreimageFieldsSeq, ZkirCircuitSyntax, ZkirPreimageSyntax, ZkirTestSyntax,
@@ -76,12 +81,49 @@ k::equations! {
     use ValOrErrCtor::*;
     use ZkirValCtor::*;
 
-    eval_add_ok:    (OkVal(VNative(a)), OkVal(VNative(b))) => OkVal(VNative(FrAdd(a, b)));
-    eval_add_err_a: (ErrVal(msg), _) => ErrVal(msg);
-    eval_add_err_b: (OkVal(_), ErrVal(msg)) => ErrVal(msg);
+    eval_add_ok:       (OkVal(VNative(a)), OkVal(VNative(b))) => OkVal(VNative(FrAdd(a, b)));
+    eval_add_field:    (OkVal(VField(t1, a)), OkVal(VField(t2, b))) => EvalAddField(t1, t2, a, b);
+    eval_add_pt_aa:    (OkVal(VPointAffine(t1, x1, y1)), OkVal(VPointAffine(t2, x2, y2))) =>
+        EvalAddPoint(t1, t2, VPointAffine(t1, x1, y1), VPointAffine(t2, x2, y2));
+    eval_add_pt_ai:    (OkVal(VPointAffine(t1, x1, y1)), OkVal(VPointInf(t2))) =>
+        EvalAddPoint(t1, t2, VPointAffine(t1, x1, y1), VPointInf(t2));
+    eval_add_pt_ia:    (OkVal(VPointInf(t1)), OkVal(VPointAffine(t2, x2, y2))) =>
+        EvalAddPoint(t1, t2, VPointInf(t1), VPointAffine(t2, x2, y2));
+    eval_add_pt_ii:    (OkVal(VPointInf(t1)), OkVal(VPointInf(t2))) =>
+        EvalAddPoint(t1, t2, VPointInf(t1), VPointInf(t2));
+    eval_add_err_a:    (ErrVal(msg), _) => ErrVal(msg);
+    eval_add_err_b:    (OkVal(_), ErrVal(msg)) => ErrVal(msg);
 
     #[k::equation(owise)]
     eval_add_type: (_, _) => ErrVal("unsupported add types");
+}
+
+#[k::function(total, internal)]
+pub fn EvalAddField(
+    t1: Term<RtType>,
+    t2: Term<RtType>,
+    a: Term<Int>,
+    b: Term<Int>,
+) -> Term<ValOrErr> {
+    if t1.eq::<K>(t2) {
+        ValOrErrCtor::OkVal(ZkirValCtor::VField(t1, ModAdd(a, b, FieldModulus(t1))))
+    } else {
+        ValOrErrCtor::ErrVal("unsupported add types")
+    }
+}
+
+#[k::function(total, internal)]
+pub fn EvalAddPoint(
+    t1: Term<RtType>,
+    t2: Term<RtType>,
+    p1: Term<ZkirVal>,
+    p2: Term<ZkirVal>,
+) -> Term<ValOrErr> {
+    if t1.eq::<K>(t2) {
+        ValOrErrCtor::OkVal(CurveAddPoints(t1, p1, p2))
+    } else {
+        ValOrErrCtor::ErrVal("unsupported add types")
+    }
 }
 
 #[k::function(total, internal)]
@@ -93,11 +135,26 @@ k::equations! {
     use ZkirValCtor::*;
 
     eval_mul_ok:    (OkVal(VNative(a)), OkVal(VNative(b))) => OkVal(VNative(FrMul(a, b)));
+    eval_mul_field: (OkVal(VField(t1, a)), OkVal(VField(t2, b))) => EvalMulField(t1, t2, a, b);
     eval_mul_err_a: (ErrVal(msg), _) => ErrVal(msg);
     eval_mul_err_b: (OkVal(_), ErrVal(msg)) => ErrVal(msg);
 
     #[k::equation(owise)]
     eval_mul_type: (_, _) => ErrVal("unsupported mul types");
+}
+
+#[k::function(total, internal)]
+pub fn EvalMulField(
+    t1: Term<RtType>,
+    t2: Term<RtType>,
+    a: Term<Int>,
+    b: Term<Int>,
+) -> Term<ValOrErr> {
+    if t1.eq::<K>(t2) {
+        ValOrErrCtor::OkVal(ZkirValCtor::VField(t1, ModMul(a, b, FieldModulus(t1))))
+    } else {
+        ValOrErrCtor::ErrVal("unsupported mul types")
+    }
 }
 
 #[k::function(total, internal)]
@@ -108,8 +165,12 @@ k::equations! {
     use ValOrErrCtor::*;
     use ZkirValCtor::*;
 
-    eval_neg_ok:  OkVal(VNative(a)) => OkVal(VNative(FrNeg(a)));
-    eval_neg_err: ErrVal(msg) => ErrVal(msg);
+    eval_neg_ok:     OkVal(VNative(a)) => OkVal(VNative(FrNeg(a)));
+    eval_neg_bool:   OkVal(VBool(b)) => OkVal(VBool(!b));
+    eval_neg_field:  OkVal(VField(ty, a)) => OkVal(VField(ty, ModNeg(a, FieldModulus(ty))));
+    eval_neg_pt_aff: OkVal(VPointAffine(ty, x, y)) => OkVal(CurveNegPoint(VPointAffine(ty, x, y)));
+    eval_neg_pt_inf: OkVal(VPointInf(ty)) => OkVal(VPointInf(ty));
+    eval_neg_err:    ErrVal(msg) => ErrVal(msg);
 
     #[k::equation(owise)]
     eval_neg_type: _ => ErrVal("unsupported neg type");
@@ -128,10 +189,20 @@ k::equations! {
     #[k::requires(a != 0)]
     eval_inv_ok: OkVal(VNative(a)) => OkVal(VNative(FrInv(a)));
 
+    eval_inv_field: OkVal(VField(ty, a)) => EvalInvField(ty, a);
     eval_inv_err: ErrVal(msg) => ErrVal(msg);
 
     #[k::equation(owise)]
     eval_inv_type: _ => ErrVal("unsupported inv type");
+}
+
+#[k::function(total, internal)]
+pub fn EvalInvField(ty: Term<RtType>, a: Term<Int>) -> Term<ValOrErr> {
+    if a == 0 {
+        ValOrErrCtor::ErrVal("division by zero")
+    } else {
+        ValOrErrCtor::OkVal(ZkirValCtor::VField(ty, ModInv(a, FieldModulus(ty))))
+    }
 }
 
 #[k::function(total, internal)]
@@ -237,11 +308,30 @@ k::equations! {
         OkVal(VNative(BoolToInt(a == b)));
     eval_teq_bytes:  (OkVal(VBytes(xs)), OkVal(VBytes(ys))) =>
         EvalTestEqBytes(xs, ys);
+    eval_teq_field:  (OkVal(VField(t1, a)), OkVal(VField(t2, b))) =>
+        EvalTestEqSameTy(t1, t2, a == b);
+    eval_teq_pt_aa:  (OkVal(VPointAffine(t1, x1, y1)), OkVal(VPointAffine(t2, x2, y2))) =>
+        EvalTestEqSameTy(t1, t2, x1 == x2 && y1 == y2);
+    eval_teq_pt_ai:  (OkVal(VPointAffine(t1, _, _)), OkVal(VPointInf(t2))) =>
+        EvalTestEqSameTy(t1, t2, false);
+    eval_teq_pt_ia:  (OkVal(VPointInf(t1)), OkVal(VPointAffine(t2, _, _))) =>
+        EvalTestEqSameTy(t1, t2, false);
+    eval_teq_pt_ii:  (OkVal(VPointInf(t1)), OkVal(VPointInf(t2))) =>
+        EvalTestEqSameTy(t1, t2, true);
     eval_teq_err_a:  (ErrVal(msg), _) => ErrVal(msg);
     eval_teq_err_b:  (OkVal(_), ErrVal(msg)) => ErrVal(msg);
 
     #[k::equation(owise)]
     eval_teq_type: (_, _) => ErrVal("unsupported test_eq types");
+}
+
+#[k::function(total, internal)]
+pub fn EvalTestEqSameTy(t1: Term<RtType>, t2: Term<RtType>, eq: Term<Bool>) -> Term<ValOrErr> {
+    if t1.eq::<K>(t2) {
+        ValOrErrCtor::OkVal(ZkirValCtor::VNative(BoolToInt(eq)))
+    } else {
+        ValOrErrCtor::ErrVal("unsupported test_eq types")
+    }
 }
 
 #[k::function(total, internal)]
@@ -253,7 +343,7 @@ pub fn EvalTestEqBytes(xs: Term<IntList>, ys: Term<IntList>) -> Term<ValOrErr> {
     }
 }
 
-/// Types supported by in-circuit `CondSelect` (ZKIR v3: `Native`, `Bool`, `Byte`, curves; not `Bytes<n>`).
+/// Types supported by in-circuit `CondSelect` (every ZKIR v3 type except `Bytes<n>`).
 #[k::function(total, internal)]
 pub fn CondSelectSupported(ty: Term<RtType>) -> Term<Bool>;
 
@@ -261,10 +351,10 @@ k::equations! {
     for CondSelectSupported;
     use RtTypeCtor::*;
 
-    cs_sup_native: TNative() => true;
-    cs_sup_bool:   TBool() => true;
-    cs_sup_byte:   TByte() => true;
-    cs_sup_bytes:  TBytes(_) => false;
+    cs_sup_bytes: TBytes(_) => false;
+
+    #[k::equation(owise)]
+    cs_sup_other: _ => true;
 }
 
 #[k::function(total, internal)]
@@ -447,9 +537,35 @@ k::equations! {
     check_eq_bool:  (OkVal(VBool(a)), OkVal(VBool(b))) => CheckEqualBool(a, b);
     check_eq_byte:  (OkVal(VByte(a)), OkVal(VByte(b))) => CheckEqualByte(a, b);
     check_eq_bytes: (OkVal(VBytes(xs)), OkVal(VBytes(ys))) => CheckEqualBytes(xs, ys);
+    check_eq_field: (OkVal(VField(t1, a)), OkVal(VField(t2, b))) =>
+        CheckEqualSameTy(t1, t2, a == b, VField(t1, a));
+    check_eq_pt_aa: (OkVal(VPointAffine(t1, x1, y1)), OkVal(VPointAffine(t2, x2, y2))) =>
+        CheckEqualSameTy(t1, t2, x1 == x2 && y1 == y2, VPointAffine(t1, x1, y1));
+    check_eq_pt_ai: (OkVal(VPointAffine(t1, _, _)), OkVal(VPointInf(t2))) =>
+        CheckEqualSameTy(t1, t2, false, VPointInf(t2));
+    check_eq_pt_ia: (OkVal(VPointInf(t1)), OkVal(VPointAffine(t2, _, _))) =>
+        CheckEqualSameTy(t1, t2, false, VPointInf(t1));
+    check_eq_pt_ii: (OkVal(VPointInf(t1)), OkVal(VPointInf(t2))) =>
+        CheckEqualSameTy(t1, t2, true, VPointInf(t1));
 
     #[k::equation(owise)]
     check_eq_type: (_, _) => ErrVal("unsupported constrain_eq types");
+}
+
+#[k::function(total, internal)]
+pub fn CheckEqualSameTy(
+    t1: Term<RtType>,
+    t2: Term<RtType>,
+    eq: Term<Bool>,
+    v: Term<ZkirVal>,
+) -> Term<ValOrErr> {
+    if t1.ne::<K>(t2) {
+        ValOrErrCtor::ErrVal("unsupported constrain_eq types")
+    } else if eq {
+        ValOrErrCtor::OkVal(v)
+    } else {
+        ValOrErrCtor::ErrVal("equality constraint failed")
+    }
 }
 
 #[k::function(total, internal)]
@@ -533,6 +649,7 @@ k::rules! {
 
     use ByteInstrSyntax::*;
     use CoreInstrSyntax::*;
+    use CurveInstrSyntax::*;
     use CircuitFieldSyntax::*;
     use EvalStepCtor::*;
     use ExecControlCtor::*;
@@ -1084,7 +1201,7 @@ k::rules! {
         mem: m,
         status: Running(),
     } => {
-        k: [StoreOrFail(DecodeVar(out), EvalToBytes(ResolveOp(m, inp))), ..],
+        k: [StoreOrFail(DecodeVar(out), EvalToBytes(ResolveOp(m, inp), false)), ..],
         mem: m,
         status: Running(),
     };
@@ -1094,7 +1211,7 @@ k::rules! {
         mem: m,
         status: Running(),
     } => {
-        k: [StoreOrFail(DecodeVar(out), EvalToBytes(ResolveOp(m, inp))), ..],
+        k: [StoreOrFail(DecodeVar(out), EvalToBytes(ResolveOp(m, inp), true)), ..],
         mem: m,
         status: Running(),
     };
@@ -1249,6 +1366,77 @@ k::rules! {
             ),
             ..
         ],
+        mem: m,
+        status: Running(),
+    };
+
+    // -- Elliptic-curve instructions (M1.3) --
+    exec_ec_mul: {
+        k: [ExecInstr(EcMul(_, _, _, a, _, scalar, _, out)), ..],
+        mem: m,
+        status: Running(),
+    } => {
+        k: [
+            StoreOrFail(
+                DecodeVar(out),
+                EvalEcMul(ResolveOp(m, a), ResolveOp(m, scalar)),
+            ),
+            ..
+        ],
+        mem: m,
+        status: Running(),
+    };
+
+    exec_ec_mul_generator: {
+        k: [ExecInstr(EcMulGenerator(_, _, _, scalar, _, out)), ..],
+        mem: m,
+        status: Running(),
+    } => {
+        k: [StoreOrFail(DecodeVar(out), EvalEcMulGenerator(ResolveOp(m, scalar))), ..],
+        mem: m,
+        status: Running(),
+    };
+
+    exec_into_coordinates: {
+        k: [ExecInstr(IntoCoordinates(_, _, _, pt, _, x_out, y_out)), ..],
+        mem: m,
+        status: Running(),
+    } => {
+        k: [
+            ApplyMapOrFail(BindIntoCoordsMap(
+                m,
+                ResolveOp(m, pt),
+                DecodeVar(x_out),
+                DecodeVar(y_out),
+            )),
+            ..
+        ],
+        mem: m,
+        status: Running(),
+    };
+
+    exec_from_coordinates: {
+        k: [ExecInstr(FromCoordinates(_, _, _, x, y, _, out)), ..],
+        mem: m,
+        status: Running(),
+    } => {
+        k: [
+            StoreOrFail(
+                DecodeVar(out),
+                EvalFromCoordinates(ResolveOp(m, x), ResolveOp(m, y)),
+            ),
+            ..
+        ],
+        mem: m,
+        status: Running(),
+    };
+
+    exec_jubjub_scalar_from_native: {
+        k: [ExecInstr(JubjubScalarFromNative(_, _, _, nat, _, out)), ..],
+        mem: m,
+        status: Running(),
+    } => {
+        k: [StoreOrFail(DecodeVar(out), EvalJubjubScalarFromNative(ResolveOp(m, nat))), ..],
         mem: m,
         status: Running(),
     };
@@ -1516,6 +1704,49 @@ k::equations! {
 
     #[k::equation(owise)]
     bind_nl_arity: (_, _, _) => ErrMap("unexpected output length");
+}
+
+#[k::function(total, internal)]
+pub fn BindIntoCoordsMap(
+    mem: Term<Map<string::String, ZkirVal>>,
+    vp: Term<ValOrErr>,
+    x_name: Term<string::String>,
+    y_name: Term<string::String>,
+) -> Term<MapOrErr>;
+
+k::equations! {
+    for BindIntoCoordsMap;
+    use ValOrErrCtor::*;
+    use ZkirValCtor::*;
+    use RtTypeCtor::*;
+    use MapOrErrCtor::*;
+
+    bind_ic_err: (_, ErrVal(msg), _, _) => ErrMap(msg);
+    bind_ic_jj: (mem, OkVal(VPointAffine(TJubjubPoint(), x, y)), xn, yn) =>
+        OkMap(map::update(map::update(mem, xn, VNative(x)), yn, VNative(y)));
+    bind_ic_k256: (mem, OkVal(VPointAffine(TSecp256k1Point(), x, y)), xn, yn) =>
+        OkMap(map::update(
+            map::update(mem, xn, VField(TSecp256k1Base(), x)),
+            yn,
+            VField(TSecp256k1Base(), y),
+        ));
+    bind_ic_p256: (mem, OkVal(VPointAffine(TSecp256r1Point(), x, y)), xn, yn) =>
+        OkMap(map::update(
+            map::update(mem, xn, VField(TSecp256r1Base(), x)),
+            yn,
+            VField(TSecp256r1Base(), y),
+        ));
+    bind_ic_25519: (mem, OkVal(VPointAffine(TCurve25519Point(), x, y)), xn, yn) =>
+        OkMap(map::update(
+            map::update(mem, xn, VField(TCurve25519Base(), x)),
+            yn,
+            VField(TCurve25519Base(), y),
+        ));
+    bind_ic_inf: (_, OkVal(VPointInf(_)), _, _) =>
+        ErrMap("cannot extract coordinates of Weierstrass identity");
+
+    #[k::equation(owise)]
+    bind_ic_bad: (_, _, _, _) => ErrMap("into_coordinates expects curve point");
 }
 
 #[k::constructors(sort = EvalStep, result = k::KResult, internal)]

@@ -1,4 +1,4 @@
-# Semantic mutation suite for zkir-krs operational semantics (M1.1–M1.2).
+# Semantic mutation suite for zkir-krs operational semantics (M1.1–M1.3).
 #
 # Each mutation encodes a realistic misunderstanding of Midnight ZKIR v3.0–3.2.
 # A kill proves the execution/refused corpus distinguishes the real spec from
@@ -277,3 +277,105 @@ misunderstanding = "bytes32_into_low_high returns [high, low] instead of [low, h
   rule = "zkir--semantics--bytes--eval_bytes32_into_low_high_bytes_2"
   find = "# icons ( leBytesToInt ( takeIntList ( 31 /* BYTES_PER_FIELD_ELEMENT */ , Bs:IntList ) , 1 , 0 ) , # icons ( nthIntList ( 31 /* BYTES_PER_FIELD_ELEMENT */ , Bs:IntList ) , . IntList ) )"
   replace = "# icons ( nthIntList ( 31 /* BYTES_PER_FIELD_ELEMENT */ , Bs:IntList ) , # icons ( leBytesToInt ( takeIntList ( 31 /* BYTES_PER_FIELD_ELEMENT */ , Bs:IntList ) , 1 , 0 ) , . IntList ) )"
+
+# -- M1.3 Elliptic-curve semantic mutations --
+
+[[mutation]]
+id = "foreign-field-drops-minus-one-shift"
+misunderstanding = "Foreign field public-input encoding omits the unique-zero -1 shift"
+  [[mutation.edit]]
+  rule = "zkir--semantics--curves--encode_foreign_field"
+  find = "modSub ( V:Int , 1 , M:Int )"
+  replace = "V:Int"
+
+[[mutation]]
+id = "curve25519-scalar-wrong-lo-bits"
+misunderstanding = "Curve25519Scalar uses 192-bit low batch instead of 204-bit (LOG2_BASE=51, 4 limbs)"
+  [[mutation.edit]]
+  rule = "zkir--semantics--curves--flobits_c25519_s"
+  find = "=> 204"
+  replace = "=> 192"
+
+[[mutation]]
+id = "foreign-decode-allows-modulus"
+misunderstanding = "Foreign field decoding accepts shifted value == modulus (> instead of >=)"
+  [[mutation.edit]]
+  rule = "zkir--semantics--curves--decode_foreign_field_params_2"
+  find = "(F0:Int +Int (F1:Int *Int LoBound:Int)) >=Int M:Int"
+  replace = "(F0:Int +Int (F1:Int *Int LoBound:Int)) >Int M:Int"
+  [[mutation.edit]]
+  rule = "zkir--semantics--curves--decode_foreign_field_params_3"
+  find = "(F0:Int +Int (F1:Int *Int LoBound:Int)) >=Int M:Int"
+  replace = "(F0:Int +Int (F1:Int *Int LoBound:Int)) >Int M:Int"
+
+[[mutation]]
+id = "edwards-add-wrong-y-sign"
+misunderstanding = "Twisted Edwards (a = -1) addition uses y1*y2 - x1*x2 instead of y1*y2 + x1*x2"
+  [[mutation.edit]]
+  rule = "zkir--semantics--curves--edwards_add_with_t"
+  find = "modAdd ( modMul ( Y1:Int , Y2:Int , P:Int ) , modMul ( X1:Int , X2:Int , P:Int ) , P:Int )"
+  replace = "modSub ( modMul ( Y1:Int , Y2:Int , P:Int ) , modMul ( X1:Int , X2:Int , P:Int ) , P:Int )"
+
+[[mutation]]
+id = "edwards-neg-flips-y-instead-of-x"
+misunderstanding = "Jubjub point negation negates y instead of x"
+  [[mutation.edit]]
+  rule = "zkir--semantics--curves--cneg_jj"
+  find = "modNeg ( X:Int , frModulus ( ) ) , Y:Int"
+  replace = "X:Int , modNeg ( Y:Int , frModulus ( ) )"
+
+[[mutation]]
+id = "edwards-skips-subgroup-check"
+misunderstanding = "Edwards point validation checks curve equation only and skips prime-order subgroup check"
+  [[mutation.edit]]
+  rule = "zkir--semantics--curves--edwards_in_subgroup_2"
+  find = "isEdwardsIdentity ( edwardsScalarMul ( Ty:RtType , X:Int , Y:Int , R:Int , P:Int , D:Int ) )"
+  replace = "true"
+
+[[mutation]]
+id = "weierstrass-add-wrong-x3"
+misunderstanding = "Weierstrass addition computes x3 = lam^2 - x1 (omitting - x2)"
+  [[mutation.edit]]
+  rule = "zkir--semantics--curves--weierstrass_from_slope"
+  find = "modSub ( modSub ( modMul ( Lam:Int , Lam:Int , P:Int ) , X1:Int , P:Int ) , X2:Int , P:Int )"
+  replace = "modSub ( modMul ( Lam:Int , Lam:Int , P:Int ) , X1:Int , P:Int )"
+
+[[mutation]]
+id = "weierstrass-neg-flips-x-instead-of-y"
+misunderstanding = "Secp256k1 point negation negates x instead of y"
+  [[mutation.edit]]
+  rule = "zkir--semantics--curves--cneg_k256"
+  find = "X:Int , modNeg ( Y:Int , secp256k1BaseMod ( ) )"
+  replace = "modNeg ( X:Int , secp256k1BaseMod ( ) ) , Y:Int"
+
+[[mutation]]
+id = "weierstrass-into-coords-allows-inf"
+misunderstanding = "into_coordinates accepts Weierstrass identity point as (0, 0)"
+  [[mutation.edit]]
+  rule = "zkir--semantics--eval--bind_ic_inf"
+  find = "bindIntoCoordsMap ( _:Map , # okVal ( # vPointInf ( _:RtType ) ) , _:String , _:String ) => # errMap ( #token(\"\\\"cannot extract coordinates of Weierstrass identity\\\"\",\"String\")::String )"
+  replace = "bindIntoCoordsMap ( Mem:Map , # okVal ( # vPointInf ( _:RtType ) ) , Xn:String , Yn:String ) => # okMap ( Mem:Map [ Xn:String <- # vNative ( 0 ) ] [ Yn:String <- # vNative ( 0 ) ] )"
+
+[[mutation]]
+id = "jubjub-scalar-from-native-no-reduction"
+misunderstanding = "jubjub_scalar_from_native copies native Fr without reducing modulo Jubjub scalar order"
+  [[mutation.edit]]
+  rule = "zkir--semantics--curves--eval_jsfn_ok"
+  find = "X:Int modInt jubjubScalarMod ( )"
+  replace = "X:Int"
+
+[[mutation]]
+id = "sec1-wrong-prefix-base"
+misunderstanding = "SEC1 compressed point prefix uses 3 + (y mod 2) instead of 2 + (y mod 2)"
+  [[mutation.edit]]
+  rule = "zkir--semantics--curves--compress_sec1_affine"
+  find = "2 +Int (Y:Int modInt 2)"
+  replace = "3 +Int (Y:Int modInt 2)"
+
+[[mutation]]
+id = "edwards-compress-drops-sign-bit"
+misunderstanding = "Edwards point compression omits the x-parity bit in byte 31"
+  [[mutation.edit]]
+  rule = "zkir--semantics--curves--compress_edwards_set_sign"
+  find = "128 *Int Sign:Int"
+  replace = "0"

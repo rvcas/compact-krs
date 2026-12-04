@@ -1,0 +1,26 @@
+{
+  "circuit": {
+    "version": { "major": 3, "minor": 2 },
+    "inputs": [
+      { "name": "%inf", "type": "Point<Secp256k1>" }
+    ],
+    "outputs": [],
+    "do_communications_commitment": false,
+    "instructions": [
+      { "op": "into_coordinates", "point": "%inf", "outputs": ["%x", "%y"] }
+    ]
+  },
+  "preimage": {
+    "binding_input": "0x00",
+    "inputs": [
+      "0x2efcfffffeffffffffffffffffffffffffffffffffffffff",
+      "0xffffffffffffffff",
+      "0x2efcfffffeffffffffffffffffffffffffffffffffffffff",
+      "0xffffffffffffffff",
+      "0x01"
+    ],
+    "private_transcript": [],
+    "public_transcript_inputs": [],
+    "public_transcript_outputs": []
+  }
+}

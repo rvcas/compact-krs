@@ -1,0 +1,56 @@
+{
+  "circuit": {
+    "version": { "major": 3, "minor": 2 },
+    "inputs": [
+      { "name": "%s2", "type": "Scalar<Secp256k1>" },
+      { "name": "%s3", "type": "Scalar<Secp256k1>" }
+    ],
+    "outputs": ["Point<Secp256k1>", "Base<Secp256k1>"],
+    "do_communications_commitment": false,
+    "instructions": [
+      { "op": "load_constant", "type": "Base<Secp256k1>", "encoding": ["0x04", "0x00"], "output": "%b5" },
+      { "op": "inv", "a": "%b5", "output": "%b5_inv" },
+      { "op": "mul", "a": "%b5", "b": "%b5_inv", "output": "%b1" },
+      { "op": "load_constant", "type": "Base<Secp256k1>", "encoding": ["0x00", "0x00"], "output": "%b1_c" },
+      { "op": "constrain_eq", "a": "%b1", "b": "%b1_c" },
+      { "op": "ec_mul_generator", "scalar": "%s2", "output": "%p2" },
+      { "op": "ec_mul", "a": "%p2", "scalar": "%s3", "output": "%p6" },
+      { "op": "mul", "a": "%s2", "b": "%s3", "output": "%s6" },
+      { "op": "ec_mul_generator", "scalar": "%s6", "output": "%p6_g" },
+      { "op": "constrain_eq", "a": "%p6", "b": "%p6_g" },
+      { "op": "neg", "a": "%p6", "output": "%neg_p6" },
+      { "op": "add", "a": "%p6", "b": "%neg_p6", "output": "%p_inf" },
+      { "op": "add", "a": "%p_inf", "b": "%p6", "output": "%p6_from_inf" },
+      { "op": "constrain_eq", "a": "%p6", "b": "%p6_from_inf" },
+      { "op": "private_input", "guard": "0x00", "type": "Point<Secp256k1>", "output": "%def_inf" },
+      { "op": "constrain_eq", "a": "%p_inf", "b": "%def_inf" },
+      { "op": "into_coordinates", "point": "%p6", "outputs": ["%p6_x", "%p6_y"] },
+      { "op": "from_coordinates", "inputs": ["%p6_x", "%p6_y"], "output": "%p6_rt" },
+      { "op": "constrain_eq", "a": "%p6", "b": "%p6_rt" },
+      { "op": "to_bytes", "input": "%p6", "output": "%p6_sec1" },
+      { "op": "from_bytes", "bytes": "%p6_sec1", "type": "Point<Secp256k1>", "output": "%p6_decomp" },
+      { "op": "constrain_eq", "a": "%p6", "b": "%p6_decomp" },
+      { "op": "to_bytes", "input": "%p_inf", "output": "%inf_sec1" },
+      { "op": "from_bytes", "bytes": "%inf_sec1", "type": "Point<Secp256k1>", "output": "%inf_decomp" },
+      { "op": "constrain_eq", "a": "%p_inf", "b": "%inf_decomp" },
+      { "op": "encode", "input": "%p6", "outputs": ["%e0", "%e1", "%e2", "%e3", "%e4"] },
+      { "op": "encode", "input": "%p_inf", "outputs": ["%i0", "%i1", "%i2", "%i3", "%i4"] },
+      { "op": "impact", "guard": "0x01", "inputs": ["%e0", "%e1", "%e2", "%e3", "%e4", "%i4"] },
+      { "op": "output", "vals": ["%p6", "%b1"] }
+    ]
+  },
+  "preimage": {
+    "binding_input": "0x0c",
+    "inputs": ["0x01", "0x00", "0x02", "0x00"],
+    "private_transcript": [],
+    "public_transcript_inputs": [
+      "0x55752960147a052f8ba168852f47f682d3355235143a4520",
+      "0xa4ee5e75d57bf9ff",
+      "0x96f275b0360c873ca0e48f51f6f080de60c5457f0196bef3",
+      "0x20b6fbac7a7712ae",
+      "0x00",
+      "0x01"
+    ],
+    "public_transcript_outputs": []
+  }
+}

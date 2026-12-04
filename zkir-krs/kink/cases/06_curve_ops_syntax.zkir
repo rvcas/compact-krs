@@ -1,0 +1,36 @@
+{
+  "version": { "major": 3, "minor": 2 },
+  "inputs": [
+    { "name": "%n", "type": "Scalar<BLS12-381>" },
+    { "name": "%jp", "type": "Point<Jubjub>" },
+    { "name": "%js", "type": "Scalar<Jubjub>" },
+    { "name": "%kp", "type": "Point<Secp256k1>" },
+    { "name": "%kb", "type": "Base<Secp256k1>" },
+    { "name": "%ks", "type": "Scalar<Secp256k1>" },
+    { "name": "%pp", "type": "Point<Secp256r1>" },
+    { "name": "%pb", "type": "Base<Secp256r1>" },
+    { "name": "%ps", "type": "Scalar<Secp256r1>" },
+    { "name": "%cp", "type": "Point<Curve25519>" },
+    { "name": "%cb", "type": "Base<Curve25519>" },
+    { "name": "%cs", "type": "Scalar<Curve25519>" }
+  ],
+  "outputs": ["Point<Jubjub>", "Point<Secp256k1>", "Point<Secp256r1>", "Point<Curve25519>"],
+  "do_communications_commitment": false,
+  "instructions": [
+    { "op": "jubjub_scalar_from_native", "native": "%n", "output": "%js2" },
+    { "op": "ec_mul_generator", "scalar": "%js2", "output": "%jg" },
+    { "op": "ec_mul", "a": "%jp", "scalar": "%js", "output": "%jp2" },
+    { "op": "into_coordinates", "point": "%jg", "outputs": ["%jx", "%jy"] },
+    { "op": "from_coordinates", "inputs": ["%jx", "%jy"], "output": "%jg_rt" },
+    { "op": "ec_mul_generator", "scalar": "%ks", "output": "%kg" },
+    { "op": "ec_mul", "a": "%kp", "scalar": "%ks", "output": "%kp2" },
+    { "op": "from_coordinates", "inputs": ["%kb", "%kb"], "output": "%k_bad" },
+    { "op": "ec_mul_generator", "scalar": "%ps", "output": "%pg" },
+    { "op": "ec_mul", "a": "%pp", "scalar": "%ps", "output": "%pp2" },
+    { "op": "from_coordinates", "inputs": ["%pb", "%pb"], "output": "%p_bad" },
+    { "op": "ec_mul_generator", "scalar": "%cs", "output": "%cg" },
+    { "op": "ec_mul", "a": "%cp", "scalar": "%cs", "output": "%cp2" },
+    { "op": "from_coordinates", "inputs": ["%cb", "%cb"], "output": "%c_bad" },
+    { "op": "output", "vals": ["%jg_rt", "%kg", "%pg", "%cg"] }
+  ]
+}

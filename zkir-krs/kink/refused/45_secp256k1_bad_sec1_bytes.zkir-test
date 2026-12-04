@@ -1,0 +1,21 @@
+{
+  "circuit": {
+    "version": { "major": 3, "minor": 2 },
+    "inputs": [],
+    "outputs": [],
+    "do_communications_commitment": false,
+    "instructions": [
+      { "op": "load_constant", "type": "Byte", "encoding": ["0x04"], "output": "%bad_prefix" },
+      { "op": "to_bytes", "input": "0x01", "output": "%b32" },
+      { "op": "concat", "inputs": ["%bad_prefix", "%b32"], "output": "%bad_sec1" },
+      { "op": "from_bytes", "bytes": "%bad_sec1", "type": "Point<Secp256k1>", "output": "%bad_pt" }
+    ]
+  },
+  "preimage": {
+    "binding_input": "0x00",
+    "inputs": [],
+    "private_transcript": [],
+    "public_transcript_inputs": [],
+    "public_transcript_outputs": []
+  }
+}

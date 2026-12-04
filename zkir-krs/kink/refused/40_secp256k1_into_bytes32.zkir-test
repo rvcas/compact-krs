@@ -1,0 +1,21 @@
+{
+  "circuit": {
+    "version": { "major": 3, "minor": 2 },
+    "inputs": [
+      { "name": "%s", "type": "Scalar<Secp256k1>" }
+    ],
+    "outputs": [],
+    "do_communications_commitment": false,
+    "instructions": [
+      { "op": "ec_mul_generator", "scalar": "%s", "output": "%p" },
+      { "op": "into_bytes32", "input": "%p", "output": "%bad" }
+    ]
+  },
+  "preimage": {
+    "binding_input": "0x00",
+    "inputs": ["0x00", "0x00"],
+    "private_transcript": [],
+    "public_transcript_inputs": [],
+    "public_transcript_outputs": []
+  }
+}

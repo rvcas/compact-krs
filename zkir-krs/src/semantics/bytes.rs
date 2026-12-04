@@ -4,6 +4,9 @@
 use k::Term;
 use k::builtin::{Bool, Int, Map, int, string};
 
+use crate::semantics::curves::{
+    CurveFromBytes, CurveToBytes, DecodeCurveTypedFrs, EncodeCurveVal,
+};
 use crate::semantics::eval::{BoolToInt, ResolveOp};
 use crate::semantics::field::{
     BYTES_PER_FIELD_ELEMENT, FR_BYTES, FR_STORED_BITS, FrAdd, FrMul, MAX_BYTES_LEN, Pow2,
@@ -137,10 +140,21 @@ k::equations! {
     for EncodedLen;
     use RtTypeCtor::*;
 
-    enclen_native: TNative() => 1;
-    enclen_bool:   TBool() => 1;
-    enclen_byte:   TByte() => 1;
-    enclen_bytes:  TBytes(n) => BytesEncodedLen(n);
+    enclen_native:   TNative() => 1;
+    enclen_bool:     TBool() => 1;
+    enclen_byte:     TByte() => 1;
+    enclen_bytes:    TBytes(n) => BytesEncodedLen(n);
+    enclen_jj_pt:    TJubjubPoint() => 2;
+    enclen_jj_s:     TJubjubScalar() => 1;
+    enclen_k256_pt:  TSecp256k1Point() => 5;
+    enclen_k256_b:   TSecp256k1Base() => 2;
+    enclen_k256_s:   TSecp256k1Scalar() => 2;
+    enclen_p256_pt:  TSecp256r1Point() => 5;
+    enclen_p256_b:   TSecp256r1Base() => 2;
+    enclen_p256_s:   TSecp256r1Scalar() => 2;
+    enclen_25519_pt: TCurve25519Point() => 4;
+    enclen_25519_b:  TCurve25519Base() => 2;
+    enclen_25519_s:  TCurve25519Scalar() => 2;
 }
 
 /// Convert non-negative integer `val` into `count` little-endian bytes (`0..=255`).
@@ -209,6 +223,9 @@ k::equations! {
     encode_val_bool:   VBool(b) => Cons(BoolToInt(b), Nil());
     encode_val_byte:   VByte(b) => Cons(b, Nil());
     encode_val_bytes:  VBytes(bs) => PackBytesChunks(bs);
+
+    #[k::equation(owise)]
+    encode_val_curve: v => EncodeCurveVal(v);
 }
 
 #[k::function(total, internal)]
@@ -245,7 +262,7 @@ k::equations! {
     decode_frs_bytes: (TBytes(n), xs) => DecodeBytesVal(n, xs);
 
     #[k::equation(owise)]
-    decode_frs_bad_len: (_, _) => ErrVal("invalid encoded length");
+    decode_frs_other: (ty, xs) => DecodeCurveTypedFrs(ty, xs);
 }
 
 #[k::function(total, internal)]
@@ -326,20 +343,20 @@ k::equations! {
 // Pure evaluators for M1.2 byte instructions
 // ---------------------------------------------------------------------------
 
-/// `ToBytes` and `IntoBytes32` (M1.2: `Native` -> `Bytes<32>`).
+/// `ToBytes` (`require32 = false`) and `IntoBytes32` (`require32 = true`).
 #[k::function(total, internal)]
-pub fn EvalToBytes(v: Term<ValOrErr>) -> Term<ValOrErr>;
+pub fn EvalToBytes(v: Term<ValOrErr>, require32: Term<Bool>) -> Term<ValOrErr>;
 
 k::equations! {
     for EvalToBytes;
     use ValOrErrCtor::*;
     use ZkirValCtor::*;
 
-    eval_tb_err: ErrVal(msg) => ErrVal(msg);
-    eval_tb_nat: OkVal(VNative(x)) => OkVal(VBytes(IntToLeBytes(x, FR_BYTES)));
+    eval_tb_err: (ErrVal(msg), _) => ErrVal(msg);
+    eval_tb_nat: (OkVal(VNative(x)), _) => OkVal(VBytes(IntToLeBytes(x, FR_BYTES)));
 
     #[k::equation(owise)]
-    eval_tb_bad: _ => ErrVal("unsupported to_bytes type");
+    eval_tb_other: (OkVal(val), req32) => CurveToBytes(val, req32);
 }
 
 /// `FromBytes` (`require32 = false`) and `FromBytes32` (`require32 = true`).
@@ -352,8 +369,11 @@ k::equations! {
     use ZkirValCtor::*;
     use RtTypeCtor::*;
 
-    eval_fb_err:   (ErrVal(msg), _, _) => ErrVal(msg);
-    eval_fb_bytes: (OkVal(VBytes(bs)), TNative(), req32) => EvalFromBytesNative(bs, req32);
+    eval_fb_err:    (ErrVal(msg), _, _) => ErrVal(msg);
+    eval_fb_native: (OkVal(VBytes(bs)), TNative(), req32) => EvalFromBytesNative(bs, req32);
+
+    #[k::requires(ty.ne::<K>(TNative()))]
+    eval_fb_bytes:  (OkVal(VBytes(bs)), ty, req32) => CurveFromBytes(bs, ty, req32);
 
     #[k::equation(owise)]
     eval_fb_bad: (_, _, _) => ErrVal("unsupported from_bytes operand or target type");

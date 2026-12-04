@@ -49,13 +49,16 @@ module ZKIR-SYNTAX
   syntax KMinor
   syntax KModulus
   syntax KName
+  syntax KNative
   syntax KOp
   syntax KOutput
   syntax KOutputs
+  syntax KPoint
   syntax KPreimage
   syntax KPrivTx
   syntax KPubTxIn
   syntax KPubTxOut
+  syntax KScalar
   syntax KStart
   syntax KType
   syntax KVal
@@ -77,12 +80,17 @@ module ZKIR-SYNTAX
   syntax OpConstrainEq
   syntax OpCopy
   syntax OpDivModPow2
+  syntax OpEcMul
+  syntax OpEcMulGenerator
   syntax OpEncode
   syntax OpFromBytes
   syntax OpFromBytes32
+  syntax OpFromCoordinates
   syntax OpImpact
   syntax OpIntoBytes32
+  syntax OpIntoCoordinates
   syntax OpInv
+  syntax OpJubjubScalarFromNative
   syntax OpLessThan
   syntax OpLoadConstant
   syntax OpMul
@@ -116,7 +124,18 @@ module ZKIR-SYNTAX
   syntax TyBool
   syntax TyByte
   syntax TyBytes
+  syntax TyCurve25519Base
+  syntax TyCurve25519Point
+  syntax TyCurve25519Scalar
+  syntax TyJubjubPoint
+  syntax TyJubjubScalar
   syntax TyNative
+  syntax TySecp256k1Base
+  syntax TySecp256k1Point
+  syntax TySecp256k1Scalar
+  syntax TySecp256r1Base
+  syntax TySecp256r1Point
+  syntax TySecp256r1Scalar
   syntax TypedInput
   syntax TypedInputElems
   syntax TypedInputList
@@ -227,6 +246,16 @@ module ZKIR-SYNTAX
   syntax ZkirInstr ::= "{" KOp ":" OpTestEq "," KA ":" Operand "," KB ":" Operand "," KOutput ":" VarStr "}" [symbol(coreInstrSyntaxTestEq), format(%1 %2 %3 %4 %5 %6 %7 %8 %9 %10 %11 %12 %13 %14 %15 %16 %17)]
   // KRS zkir-krs/src/syntax/core_ops.rs: CoreInstrSyntax::Xor { kop, op, ki, inputs, ko, output }
   syntax ZkirInstr ::= "{" KOp ":" OpXor "," KInputs ":" OperandList "," KOutput ":" VarStr "}" [symbol(coreInstrSyntaxXor), format(%1 %2 %3 %4 %5 %6 %7 %8 %9 %10 %11 %12 %13)]
+  // KRS zkir-krs/src/syntax/curve_ops.rs: CurveInstrSyntax::EcMul { kop, op, ka, a, ks, scalar, ko, output }
+  syntax ZkirInstr ::= "{" KOp ":" OpEcMul "," KA ":" Operand "," KScalar ":" Operand "," KOutput ":" VarStr "}" [symbol(curveInstrSyntaxEcMul), format(%1 %2 %3 %4 %5 %6 %7 %8 %9 %10 %11 %12 %13 %14 %15 %16 %17)]
+  // KRS zkir-krs/src/syntax/curve_ops.rs: CurveInstrSyntax::EcMulGenerator { kop, op, ks, scalar, ko, output }
+  syntax ZkirInstr ::= "{" KOp ":" OpEcMulGenerator "," KScalar ":" Operand "," KOutput ":" VarStr "}" [symbol(curveInstrSyntaxEcMulGenerator), format(%1 %2 %3 %4 %5 %6 %7 %8 %9 %10 %11 %12 %13)]
+  // KRS zkir-krs/src/syntax/curve_ops.rs: CurveInstrSyntax::FromCoordinates { kop, op, ki, x, y, ko, output }
+  syntax ZkirInstr ::= "{" KOp ":" OpFromCoordinates "," KInputs ":" "[" Operand "," Operand "]" "," KOutput ":" VarStr "}" [symbol(curveInstrSyntaxFromCoordinates), format(%1 %2 %3 %4 %5 %6 %7 %8 %9 %10 %11 %12 %13 %14 %15 %16 %17)]
+  // KRS zkir-krs/src/syntax/curve_ops.rs: CurveInstrSyntax::IntoCoordinates { kop, op, kp, point, kos, x, y }
+  syntax ZkirInstr ::= "{" KOp ":" OpIntoCoordinates "," KPoint ":" Operand "," KOutputs ":" "[" VarStr "," VarStr "]" "}" [symbol(curveInstrSyntaxIntoCoordinates), format(%1 %2 %3 %4 %5 %6 %7 %8 %9 %10 %11 %12 %13 %14 %15 %16 %17)]
+  // KRS zkir-krs/src/syntax/curve_ops.rs: CurveInstrSyntax::JubjubScalarFromNative { kop, op, kn, native, ko, output }
+  syntax ZkirInstr ::= "{" KOp ":" OpJubjubScalarFromNative "," KNative ":" Operand "," KOutput ":" VarStr "}" [symbol(curveInstrSyntaxJubjubScalarFromNative), format(%1 %2 %3 %4 %5 %6 %7 %8 %9 %10 %11 %12 %13)]
   // KRS zkir-krs/src/syntax/mod.rs: HexImmElemsSeq::Cons { head, tail }
   syntax HexImmElems ::= HexImmStr "," HexImmElems [symbol(hexImmElemsSeqCons), group(krsgroup-2ea66dc02386e79bebb45f05), format(%1 %2 %3)]
   // KRS zkir-krs/src/syntax/mod.rs: HexImmListSyntax::Empty
@@ -240,23 +269,30 @@ module ZKIR-SYNTAX
   syntax OpCopy ::= r"\\\"copy\\\"" [token]
   syntax KPubTxOut ::= r"\\\"public_transcript_outputs\\\"" [token]
   syntax OpMul ::= r"\\\"mul\\\"" [token]
+  syntax TyCurve25519Scalar ::= r"\\\"Scalar<Curve25519>\\\"" [token]
   syntax OpNeg ::= r"\\\"neg\\\"" [token]
   syntax KCircuit ::= r"\\\"circuit\\\"" [token]
   syntax TyBytes ::= r"\\\"Bytes<[1-9][0-9]*>\\\"" [token]
   syntax KCond ::= r"\\\"cond\\\"" [token]
+  syntax TySecp256k1Point ::= r"\\\"Point<Secp256k1>\\\"" [token]
+  syntax TySecp256r1Point ::= r"\\\"Point<Secp256r1>\\\"" [token]
   syntax KModulus ::= r"\\\"modulus\\\"" [token]
   syntax OpInv ::= r"\\\"inv\\\"" [token]
   syntax KVersion ::= r"\\\"version\\\"" [token]
   syntax OpAssert ::= r"\\\"assert\\\"" [token]
   syntax KBits ::= r"\\\"bits\\\"" [token]
+  syntax TySecp256r1Base ::= r"\\\"Base<Secp256r1>\\\"" [token]
   syntax OpNth ::= r"\\\"nth\\\"" [token]
   syntax KType ::= r"\\\"type\\\"" [token]
+  syntax KNative ::= r"\\\"native\\\"" [token]
   syntax TyByte ::= r"\\\"Byte\\\"" [token]
   syntax OpConstrainBits ::= r"\\\"constrain_bits\\\"" [token]
   syntax OpConcat ::= r"\\\"concat\\\"" [token]
   syntax OpEncode ::= r"\\\"encode\\\"" [token]
+  syntax OpEcMulGenerator ::= r"\\\"ec_mul_generator\\\"" [token]
   syntax KOutput ::= r"\\\"output\\\"" [token]
   syntax KMinor ::= r"\\\"minor\\\"" [token]
+  syntax TyJubjubScalar ::= r"\\\"Scalar<Jubjub>\\\"" [token]
   syntax OpFromBytes ::= r"\\\"from_bytes\\\"" [token]
   syntax KBit ::= r"\\\"bit\\\"" [token]
   syntax OpNot ::= r"\\\"not\\\"" [token]
@@ -265,8 +301,11 @@ module ZKIR-SYNTAX
   syntax NatLit ::= r"0|[1-9][0-9]*" [token]
   syntax KInputs ::= r"\\\"inputs\\\"" [token]
   syntax OpConstrainBool ::= r"\\\"constrain_to_boolean\\\"" [token]
+  syntax OpFromCoordinates ::= r"\\\"from_coordinates\\\"" [token]
+  syntax TyJubjubPoint ::= r"\\\"Point<Jubjub>\\\"" [token]
   syntax OpBytesFromNatives ::= r"\\\"bytes_from_natives\\\"" [token]
   syntax KOutputs ::= r"\\\"outputs\\\"" [token]
+  syntax KPoint ::= r"\\\"point\\\"" [token]
   syntax KVal ::= r"\\\"val\\\"" [token]
   syntax KName ::= r"\\\"name\\\"" [token]
   syntax KMajor ::= r"\\\"major\\\"" [token]
@@ -279,14 +318,18 @@ module ZKIR-SYNTAX
   syntax KDoComm ::= r"\\\"do_communications_commitment\\\"" [token]
   syntax OpFromBytes32 ::= r"\\\"from_bytes32\\\"" [token]
   syntax KA ::= r"\\\"a\\\"" [token]
+  syntax OpJubjubScalarFromNative ::= r"\\\"jubjub_scalar_from_native\\\"" [token]
   syntax OpCondSelect ::= r"\\\"cond_select\\\"" [token]
   syntax OpPublicInput ::= r"\\\"public_input\\\"" [token]
   syntax OpAdd ::= r"\\\"add\\\"" [token]
   syntax OpBytesIntoNatives ::= r"\\\"bytes_into_natives\\\"" [token]
   syntax OpOr ::= r"\\\"or\\\"" [token]
+  syntax TyCurve25519Base ::= r"\\\"Base<Curve25519>\\\"" [token]
+  syntax TySecp256k1Scalar ::= r"\\\"Scalar<Secp256k1>\\\"" [token]
   syntax OpOutput ::= r"\\\"output\\\"" [token]
   syntax OpSlice ::= r"\\\"slice\\\"" [token]
   syntax KPubTxIn ::= r"\\\"public_transcript_inputs\\\"" [token]
+  syntax TySecp256r1Scalar ::= r"\\\"Scalar<Secp256r1>\\\"" [token]
   syntax KB ::= r"\\\"b\\\"" [token]
   syntax OpBytes32FromLowHigh ::= r"\\\"bytes32_from_low_high\\\"" [token]
   syntax HexImmStr ::= r"\\\"-?0[xX]{HexByte}+\\\"" [token]
@@ -295,6 +338,7 @@ module ZKIR-SYNTAX
   syntax KDivisor ::= r"\\\"divisor\\\"" [token]
   syntax OpPrivateInput ::= r"\\\"private_input\\\"" [token]
   syntax OpToBytes ::= r"\\\"to_bytes\\\"" [token]
+  syntax OpIntoCoordinates ::= r"\\\"into_coordinates\\\"" [token]
   syntax KVals ::= r"\\\"vals\\\"" [token]
   syntax OpReverse ::= r"\\\"reverse\\\"" [token]
   syntax OpBytes32IntoLowHigh ::= r"\\\"bytes32_into_low_high\\\"" [token]
@@ -302,14 +346,18 @@ module ZKIR-SYNTAX
   syntax KPreimage ::= r"\\\"preimage\\\"" [token]
   syntax KBytes ::= r"\\\"bytes\\\"" [token]
   syntax KInput ::= r"\\\"input\\\"" [token]
+  syntax KScalar ::= r"\\\"scalar\\\"" [token]
   syntax TyBool ::= r"\\\"Bool\\\"" [token]
   syntax OpReverseBytes ::= r"\\\"reverse_bytes\\\"" [token]
   syntax OpIntoBytes32 ::= r"\\\"into_bytes32\\\"" [token]
   syntax OpLoadConstant ::= r"\\\"load_constant\\\"" [token]
   syntax KBindingInput ::= r"\\\"binding_input\\\"" [token]
+  syntax TySecp256k1Base ::= r"\\\"Base<Secp256k1>\\\"" [token]
   syntax OpDivModPow2 ::= r"\\\"div_mod_power_of_two\\\"" [token]
+  syntax TyCurve25519Point ::= r"\\\"Point<Curve25519>\\\"" [token]
   syntax KEncoding ::= r"\\\"encoding\\\"" [token]
   syntax OpConstrainEq ::= r"\\\"constrain_eq\\\"" [token]
+  syntax OpEcMul ::= r"\\\"ec_mul\\\"" [token]
   // KRS zkir-krs/src/syntax/mod.rs: OperandElemsSeq::Cons { head, tail }
   syntax OperandElems ::= Operand "," OperandElems [symbol(operandElemsSeqCons), group(krsgroup-c7ce01b6c018221d28bcc016), format(%1 %2 %3)]
   // KRS zkir-krs/src/syntax/mod.rs: OperandListSyntax::Empty
@@ -378,6 +426,17 @@ module ZKIR-SYNTAX
   syntax Operand ::= VarStr
   syntax Operand ::= HexImmStr
   syntax VarElems ::= VarStr
+  syntax ZkirType ::= TyJubjubPoint
+  syntax ZkirType ::= TyJubjubScalar
+  syntax ZkirType ::= TySecp256k1Base
+  syntax ZkirType ::= TySecp256r1Base
+  syntax ZkirType ::= TyCurve25519Base
+  syntax ZkirType ::= TySecp256k1Point
+  syntax ZkirType ::= TySecp256r1Point
+  syntax ZkirType ::= TyCurve25519Point
+  syntax ZkirType ::= TySecp256k1Scalar
+  syntax ZkirType ::= TySecp256r1Scalar
+  syntax ZkirType ::= TyCurve25519Scalar
   syntax ZkirType ::= TyBool
   syntax ZkirType ::= TyByte
   syntax ZkirType ::= TyBytes
@@ -411,12 +470,19 @@ module ZKIR
   syntax Bool ::= "allInputTypesValid" "(" InputDeclList ")" [symbol(allInputTypesValid), function, total]
   // KRS zkir-krs/src/semantics/mod.rs: AllOutputTypesValid
   syntax Bool ::= "allOutputTypesValid" "(" RtTypeList ")" [symbol(allOutputTypesValid), function, total]
+  // KRS zkir-krs/src/semantics/curves.rs: AllZeroBytes
+  syntax Bool ::= "allZeroBytes" "(" IntList ")" [symbol(allZeroBytes), function, total]
   // KRS zkir-krs/src/semantics/mod.rs: AppendIntList
   syntax IntList ::= "appendIntList" "(" IntList "," IntList ")" [symbol(appendIntList), function, total]
   // KRS zkir-krs/src/semantics/mod.rs: AppendSkipList
   syntax SkipList ::= "appendSkipList" "(" SkipList "," SkipList ")" [symbol(appendSkipList), function, total]
   // KRS zkir-krs/src/semantics/mod.rs: AppendValList
   syntax ValList ::= "appendValList" "(" ValList "," ValList ")" [symbol(appendValList), function, total]
+  // KRS zkir-krs/src/semantics/curves.rs: BeBytesToInt
+  // Interpret big-endian bytes as a non-negative integer.
+  syntax Int ::= "beBytesToInt" "(" IntList "," Int ")" [symbol(beBytesToInt), function, total]
+  // KRS zkir-krs/src/semantics/eval.rs: BindIntoCoordsMap
+  syntax MapOrErr ::= "bindIntoCoordsMap" "(" Map "," ValOrErr "," String "," String ")" [symbol(bindIntoCoordsMap), function, total]
   // KRS zkir-krs/src/semantics/eval.rs: BindNativesLoop
   syntax MapOrErr ::= "bindNativesLoop" "(" Map "," IntList "," StrList ")" [symbol(bindNativesLoop), function, total]
   // KRS zkir-krs/src/semantics/eval.rs: BindNativesMap
@@ -436,8 +502,14 @@ module ZKIR
   syntax ValOrErr ::= "checkEqualBytes" "(" IntList "," IntList ")" [symbol(checkEqualBytes), function, total]
   // KRS zkir-krs/src/semantics/eval.rs: CheckEqualNat
   syntax ValOrErr ::= "checkEqualNat" "(" Int "," Int ")" [symbol(checkEqualNat), function, total]
+  // KRS zkir-krs/src/semantics/eval.rs: CheckEqualSameTy
+  syntax ValOrErr ::= "checkEqualSameTy" "(" RtType "," RtType "," Bool "," ZkirVal ")" [symbol(checkEqualSameTy), function, total]
   // KRS zkir-krs/src/semantics/eval.rs: CheckEqualVals
   syntax ValOrErr ::= "checkEqualVals" "(" ValOrErr "," ValOrErr ")" [symbol(checkEqualVals), function, total]
+  // KRS zkir-krs/src/semantics/curves.rs: CheckFromCoordsEdwards
+  syntax ValOrErr ::= "checkFromCoordsEdwards" "(" RtType "," Int "," Int "," Int "," Int "," Int ")" [symbol(checkFromCoordsEdwards), function, total]
+  // KRS zkir-krs/src/semantics/curves.rs: CheckFromCoordsWeierstrass
+  syntax ValOrErr ::= "checkFromCoordsWeierstrass" "(" RtType "," Int "," Int "," Int "," Int "," Int ")" [symbol(checkFromCoordsWeierstrass), function, total]
   // KRS zkir-krs/src/semantics/eval.rs: CheckOptGuard
   syntax ValOrErr ::= "checkOptGuard" "(" Map "," OptOperand ")" [symbol(checkOptGuard), function, total]
   // KRS zkir-krs/src/semantics/bytes.rs: CollectNativeOne
@@ -446,11 +518,39 @@ module ZKIR
   syntax IntsOrErr ::= "collectNativeOps" "(" Map "," OpQueue ")" [symbol(collectNativeOps), function, total]
   // KRS zkir-krs/src/semantics/mod.rs: CombineDecodedHex
   syntax IntsOrErr ::= "combineDecodedHex" "(" Int "," IntsOrErr ")" [symbol(combineDecodedHex), function, total]
+  // KRS zkir-krs/src/semantics/curves.rs: CompressEdwards
+  // Compress Edwards `(x, y)` into 32 LE bytes of `y` with `x mod 2` in bit 255.
+  syntax IntList ::= "compressEdwards" "(" Int "," Int ")" [symbol(compressEdwards), function, total]
+  // KRS zkir-krs/src/semantics/curves.rs: CompressEdwardsSetSign
+  syntax IntList ::= "compressEdwardsSetSign" "(" IntList "," Int ")" [symbol(compressEdwardsSetSign), function, total]
+  // KRS zkir-krs/src/semantics/curves.rs: CompressSec1Affine
+  // Compress Weierstrass affine `(x, y)` into 33 SEC1 bytes (`0x02 | (y mod 2)` ++ BE(x)).
+  syntax IntList ::= "compressSec1Affine" "(" Int "," Int ")" [symbol(compressSec1Affine), function, total]
   // KRS zkir-krs/src/semantics/bytes.rs: ConcatAppendOne
   syntax IntsOrErr ::= "concatAppendOne" "(" ValOrErr "," IntsOrErr ")" [symbol(concatAppendOne), function, total]
   // KRS zkir-krs/src/semantics/eval.rs: CondSelectSupported
-  // Types supported by in-circuit `CondSelect` (ZKIR v3: `Native`, `Bool`, `Byte`, curves; not `Bytes<n>`).
+  // Types supported by in-circuit `CondSelect` (every ZKIR v3 type except `Bytes<n>`).
   syntax Bool ::= "condSelectSupported" "(" RtType ")" [symbol(condSelectSupported), function, total]
+  // KRS zkir-krs/src/semantics/curves.rs: Curve25519BaseMod
+  syntax Int ::= "curve25519BaseMod" "(" ")" [symbol(curve25519BaseMod), function, total]
+  // KRS zkir-krs/src/semantics/curves.rs: Curve25519EdwardsD
+  syntax Int ::= "curve25519EdwardsD" "(" ")" [symbol(curve25519EdwardsD), function, total]
+  // KRS zkir-krs/src/semantics/curves.rs: Curve25519GenX
+  syntax Int ::= "curve25519GenX" "(" ")" [symbol(curve25519GenX), function, total]
+  // KRS zkir-krs/src/semantics/curves.rs: Curve25519GenY
+  syntax Int ::= "curve25519GenY" "(" ")" [symbol(curve25519GenY), function, total]
+  // KRS zkir-krs/src/semantics/curves.rs: Curve25519ScalarMod
+  syntax Int ::= "curve25519ScalarMod" "(" ")" [symbol(curve25519ScalarMod), function, total]
+  // KRS zkir-krs/src/semantics/curves.rs: CurveAddPoints
+  syntax ZkirVal ::= "curveAddPoints" "(" RtType "," ZkirVal "," ZkirVal ")" [symbol(curveAddPoints), function, total]
+  // KRS zkir-krs/src/semantics/curves.rs: CurveFromBytes
+  // `FromBytes` / `FromBytes32` for curve fields and points.
+  syntax ValOrErr ::= "curveFromBytes" "(" IntList "," RtType "," Bool ")" [symbol(curveFromBytes), function, total]
+  // KRS zkir-krs/src/semantics/curves.rs: CurveNegPoint
+  syntax ZkirVal ::= "curveNegPoint" "(" ZkirVal ")" [symbol(curveNegPoint), function, total]
+  // KRS zkir-krs/src/semantics/curves.rs: CurveToBytes
+  // `ToBytes` / `IntoBytes32` for curve fields and points.
+  syntax ValOrErr ::= "curveToBytes" "(" ZkirVal "," Bool ")" [symbol(curveToBytes), function, total]
   // KRS zkir-krs/src/semantics/bytes.rs: DecodeByteInt
   syntax ValOrErr ::= "decodeByteInt" "(" Int ")" [symbol(decodeByteInt), function, total]
   // KRS zkir-krs/src/semantics/bytes.rs: DecodeBytesLimbStep
@@ -464,6 +564,15 @@ module ZKIR
   syntax Int ::= "decodeBytesTypeLenStr" "(" String ")" [symbol(decodeBytesTypeLenStr), function, total]
   // KRS zkir-krs/src/semantics/bytes.rs: DecodeBytesVal
   syntax ValOrErr ::= "decodeBytesVal" "(" Int "," IntList ")" [symbol(decodeBytesVal), function, total]
+  // KRS zkir-krs/src/semantics/curves.rs: DecodeCurve25519PointCoords
+  syntax ValOrErr ::= "decodeCurve25519PointCoords" "(" ValOrErr "," ValOrErr ")" [symbol(decodeCurve25519PointCoords), function, total]
+  // KRS zkir-krs/src/semantics/curves.rs: DecodeCurveTypedFrs
+  syntax ValOrErr ::= "decodeCurveTypedFrs" "(" RtType "," IntList ")" [symbol(decodeCurveTypedFrs), function, total]
+  // KRS zkir-krs/src/semantics/curves.rs: DecodeForeignField
+  // Decode a foreign-field element from 2 native `Fr` elements `[f0, f1]` (canonical check).
+  syntax ValOrErr ::= "decodeForeignField" "(" RtType "," Int "," Int ")" [symbol(decodeForeignField), function, total]
+  // KRS zkir-krs/src/semantics/curves.rs: DecodeForeignFieldParams
+  syntax ValOrErr ::= "decodeForeignFieldParams" "(" RtType "," Int "," Int "," Int "," Int "," Int ")" [symbol(decodeForeignFieldParams), function, total]
   // KRS zkir-krs/src/semantics/field.rs: DecodeHexImm
   // Decode a `HexImmStr` token (`"0x..."`, `"-0x..."`, `"0X..."`, `"-0X..."`)
   // as little-endian bytes into canonical `0 <= v < r`, or `-1` if out of range
@@ -477,6 +586,8 @@ module ZKIR
   syntax IntsOrErr ::= "decodeHexImmList" "(" HexImmList ")" [symbol(decodeHexImmList), function, total]
   // KRS zkir-krs/src/semantics/field.rs: DecodeHexPayload
   syntax Int ::= "decodeHexPayload" "(" String "," Bool ")" [symbol(decodeHexPayload), function, total]
+  // KRS zkir-krs/src/semantics/curves.rs: DecodeJubjubScalar
+  syntax ValOrErr ::= "decodeJubjubScalar" "(" Int ")" [symbol(decodeJubjubScalar), function, total]
   // KRS zkir-krs/src/semantics/field.rs: DecodeLeHexLoop
   syntax Int ::= "decodeLeHexLoop" "(" String "," Int "," Int "," Int ")" [symbol(decodeLeHexLoop), function, total]
   // KRS zkir-krs/src/semantics/field.rs: DecodeNat
@@ -488,10 +599,56 @@ module ZKIR
   // KRS zkir-krs/src/semantics/field.rs: DecodeVar
   // Strip surrounding quotes from a `VarStr` token (`"%v_0"` -> `"%v_0"`).
   syntax String ::= "decodeVar" "(" VarStr ")" [symbol(decodeVar), function, total]
+  // KRS zkir-krs/src/semantics/curves.rs: DecodeWeierstrassPointCheck
+  syntax ValOrErr ::= "decodeWeierstrassPointCheck" "(" RtType "," Int "," Int "," Int "," Int "," Int "," Int ")" [symbol(decodeWeierstrassPointCheck), function, total]
+  // KRS zkir-krs/src/semantics/curves.rs: DecodeWeierstrassPointCoords
+  syntax ValOrErr ::= "decodeWeierstrassPointCoords" "(" RtType "," ValOrErr "," ValOrErr "," Int "," Int "," Int "," Int ")" [symbol(decodeWeierstrassPointCoords), function, total]
+  // KRS zkir-krs/src/semantics/curves.rs: DecompressEdwards
+  // Decompress 32-byte Edwards point (`JubjubPoint` or `Curve25519Point`).
+  syntax ValOrErr ::= "decompressEdwards" "(" RtType "," IntList "," Int "," Int "," Int "," Bool ")" [symbol(decompressEdwards), function, total]
+  // KRS zkir-krs/src/semantics/curves.rs: DecompressEdwardsFinish
+  syntax ValOrErr ::= "decompressEdwardsFinish" "(" RtType "," Int "," Int "," Int "," Int "," Int "," Int ")" [symbol(decompressEdwardsFinish), function, total]
+  // KRS zkir-krs/src/semantics/curves.rs: DecompressEdwardsParsed
+  syntax ValOrErr ::= "decompressEdwardsParsed" "(" RtType "," Int "," Int "," Int "," Int "," Int "," Bool ")" [symbol(decompressEdwardsParsed), function, total]
+  // KRS zkir-krs/src/semantics/curves.rs: DecompressEdwardsSolve
+  syntax ValOrErr ::= "decompressEdwardsSolve" "(" RtType "," Int "," Int "," Int "," Int "," Int "," Int "," Int "," Bool ")" [symbol(decompressEdwardsSolve), function, total]
+  // KRS zkir-krs/src/semantics/curves.rs: DecompressSec1
+  // Decompress 33-byte SEC1 compressed Weierstrass point (`p = 3 mod 4`).
+  syntax ValOrErr ::= "decompressSec1" "(" RtType "," IntList "," Int "," Int "," Int ")" [symbol(decompressSec1), function, total]
+  // KRS zkir-krs/src/semantics/curves.rs: DecompressSec1Finish
+  syntax ValOrErr ::= "decompressSec1Finish" "(" RtType "," Int "," Int "," Int "," Int "," Int ")" [symbol(decompressSec1Finish), function, total]
+  // KRS zkir-krs/src/semantics/curves.rs: DecompressSec1NonId
+  syntax ValOrErr ::= "decompressSec1NonId" "(" RtType "," Int "," Int "," Int "," Int "," Int ")" [symbol(decompressSec1NonId), function, total]
+  // KRS zkir-krs/src/semantics/curves.rs: DecompressSec1Root
+  syntax ValOrErr ::= "decompressSec1Root" "(" RtType "," Int "," Int "," Int "," Int ")" [symbol(decompressSec1Root), function, total]
   // KRS zkir-krs/src/semantics/mod.rs: DefaultValForType
   syntax ZkirVal ::= "defaultValForType" "(" RtType ")" [symbol(defaultValForType), function, total]
   // KRS zkir-krs/src/semantics/bytes.rs: DropIntList
   syntax IntList ::= "dropIntList" "(" Int "," IntList ")" [symbol(dropIntList), function, total]
+  // KRS zkir-krs/src/semantics/curves.rs: EdwardsAdd
+  syntax ZkirVal ::= "edwardsAdd" "(" RtType "," Int "," Int "," Int "," Int "," Int "," Int ")" [symbol(edwardsAdd), function, total]
+  // KRS zkir-krs/src/semantics/curves.rs: EdwardsAddVals
+  syntax ZkirVal ::= "edwardsAddVals" "(" RtType "," ZkirVal "," ZkirVal "," Int "," Int ")" [symbol(edwardsAddVals), function, total]
+  // KRS zkir-krs/src/semantics/curves.rs: EdwardsAddWithT
+  syntax ZkirVal ::= "edwardsAddWithT" "(" RtType "," Int "," Int "," Int "," Int "," Int "," Int ")" [symbol(edwardsAddWithT), function, total]
+  // KRS zkir-krs/src/semantics/curves.rs: EdwardsInSubgroup
+  // Prime-order subgroup check on twisted Edwards curve: `on_curve && r * P == (0, 1)`.
+  syntax Bool ::= "edwardsInSubgroup" "(" RtType "," Int "," Int "," Int "," Int "," Int ")" [symbol(edwardsInSubgroup), function, total]
+  // KRS zkir-krs/src/semantics/curves.rs: EdwardsOnCurve
+  syntax Bool ::= "edwardsOnCurve" "(" Int "," Int "," Int "," Int ")" [symbol(edwardsOnCurve), function, total]
+  // KRS zkir-krs/src/semantics/curves.rs: EdwardsScalarMul
+  syntax ZkirVal ::= "edwardsScalarMul" "(" RtType "," Int "," Int "," Int "," Int "," Int ")" [symbol(edwardsScalarMul), function, total]
+  // KRS zkir-krs/src/semantics/curves.rs: EdwardsScalarMulLoop
+  syntax ZkirVal ::= "edwardsScalarMulLoop" "(" RtType "," ZkirVal "," ZkirVal "," Int "," Int "," Int ")" [symbol(edwardsScalarMulLoop), function, total]
+  // KRS zkir-krs/src/semantics/curves.rs: EncodeCurveVal
+  // Encode a curve point or non-native field value into its canonical `Fr` list.
+  syntax IntList ::= "encodeCurveVal" "(" ZkirVal ")" [symbol(encodeCurveVal), function, total]
+  // KRS zkir-krs/src/semantics/curves.rs: EncodeForeignField
+  // Encode a foreign-field element `v` (`0 <= v < m`) into 2 native `Fr` elements,
+  // applying the unique-zero `-1` shift used by `midnight_circuits::AssignedField`.
+  syntax IntList ::= "encodeForeignField" "(" Int "," Int "," Int ")" [symbol(encodeForeignField), function, total]
+  // KRS zkir-krs/src/semantics/curves.rs: EncodeForeignShifted
+  syntax IntList ::= "encodeForeignShifted" "(" Int "," Int ")" [symbol(encodeForeignShifted), function, total]
   // KRS zkir-krs/src/semantics/bytes.rs: EncodeVal
   // Encode any runtime `ZkirVal` into its canonical list of `Fr` elements.
   syntax IntList ::= "encodeVal" "(" ZkirVal ")" [symbol(encodeVal), function, total]
@@ -507,6 +664,10 @@ module ZKIR
   syntax String ::= "endRefusedReason" "(" GeneratedTopCell ")" [symbol(endRefusedReason), function]
   // KRS zkir-krs/src/semantics/eval.rs: EvalAdd
   syntax ValOrErr ::= "evalAdd" "(" ValOrErr "," ValOrErr ")" [symbol(evalAdd), function, total]
+  // KRS zkir-krs/src/semantics/eval.rs: EvalAddField
+  syntax ValOrErr ::= "evalAddField" "(" RtType "," RtType "," Int "," Int ")" [symbol(evalAddField), function, total]
+  // KRS zkir-krs/src/semantics/eval.rs: EvalAddPoint
+  syntax ValOrErr ::= "evalAddPoint" "(" RtType "," RtType "," ZkirVal "," ZkirVal ")" [symbol(evalAddPoint), function, total]
   // KRS zkir-krs/src/semantics/eval.rs: EvalBoolGate
   // Evaluate n-ary `and` (`kind = 0`), `or` (`kind = 1`), or `xor` (`kind = 2`) over `Bool` operands.
   syntax ValOrErr ::= "evalBoolGate" "(" Int "," Map "," OpQueue ")" [symbol(evalBoolGate), function, total]
@@ -547,6 +708,10 @@ module ZKIR
   syntax IntsOrErr ::= "evalDivMod" "(" ValOrErr "," Int ")" [symbol(evalDivMod), function, total]
   // KRS zkir-krs/src/semantics/eval.rs: EvalDivModNat
   syntax IntsOrErr ::= "evalDivModNat" "(" Int "," Int ")" [symbol(evalDivModNat), function, total]
+  // KRS zkir-krs/src/semantics/curves.rs: EvalEcMul
+  syntax ValOrErr ::= "evalEcMul" "(" ValOrErr "," ValOrErr ")" [symbol(evalEcMul), function, total]
+  // KRS zkir-krs/src/semantics/curves.rs: EvalEcMulGenerator
+  syntax ValOrErr ::= "evalEcMulGenerator" "(" ValOrErr ")" [symbol(evalEcMulGenerator), function, total]
   // KRS zkir-krs/src/semantics/bytes.rs: EvalEncode
   syntax IntsOrErr ::= "evalEncode" "(" ValOrErr ")" [symbol(evalEncode), function, total]
   // KRS zkir-krs/src/semantics/bytes.rs: EvalFromBytes
@@ -554,8 +719,14 @@ module ZKIR
   syntax ValOrErr ::= "evalFromBytes" "(" ValOrErr "," RtType "," Bool ")" [symbol(evalFromBytes), function, total]
   // KRS zkir-krs/src/semantics/bytes.rs: EvalFromBytesNative
   syntax ValOrErr ::= "evalFromBytesNative" "(" IntList "," Bool ")" [symbol(evalFromBytesNative), function, total]
+  // KRS zkir-krs/src/semantics/curves.rs: EvalFromCoordinates
+  syntax ValOrErr ::= "evalFromCoordinates" "(" ValOrErr "," ValOrErr ")" [symbol(evalFromCoordinates), function, total]
   // KRS zkir-krs/src/semantics/eval.rs: EvalInv
   syntax ValOrErr ::= "evalInv" "(" ValOrErr ")" [symbol(evalInv), function, total]
+  // KRS zkir-krs/src/semantics/eval.rs: EvalInvField
+  syntax ValOrErr ::= "evalInvField" "(" RtType "," Int ")" [symbol(evalInvField), function, total]
+  // KRS zkir-krs/src/semantics/curves.rs: EvalJubjubScalarFromNative
+  syntax ValOrErr ::= "evalJubjubScalarFromNative" "(" ValOrErr ")" [symbol(evalJubjubScalarFromNative), function, total]
   // KRS zkir-krs/src/semantics/eval.rs: EvalLessThan
   syntax ValOrErr ::= "evalLessThan" "(" ValOrErr "," ValOrErr "," Int ")" [symbol(evalLessThan), function, total]
   // KRS zkir-krs/src/semantics/eval.rs: EvalLessThanNat
@@ -564,6 +735,8 @@ module ZKIR
   syntax ValOrErr ::= "evalLoadConstant" "(" RtType "," IntsOrErr ")" [symbol(evalLoadConstant), function, total]
   // KRS zkir-krs/src/semantics/eval.rs: EvalMul
   syntax ValOrErr ::= "evalMul" "(" ValOrErr "," ValOrErr ")" [symbol(evalMul), function, total]
+  // KRS zkir-krs/src/semantics/eval.rs: EvalMulField
+  syntax ValOrErr ::= "evalMulField" "(" RtType "," RtType "," Int "," Int ")" [symbol(evalMulField), function, total]
   // KRS zkir-krs/src/semantics/eval.rs: EvalNeg
   syntax ValOrErr ::= "evalNeg" "(" ValOrErr ")" [symbol(evalNeg), function, total]
   // KRS zkir-krs/src/semantics/eval.rs: EvalNot
@@ -615,9 +788,11 @@ module ZKIR
   syntax ValOrErr ::= "evalTestEq" "(" ValOrErr "," ValOrErr ")" [symbol(evalTestEq), function, total]
   // KRS zkir-krs/src/semantics/eval.rs: EvalTestEqBytes
   syntax ValOrErr ::= "evalTestEqBytes" "(" IntList "," IntList ")" [symbol(evalTestEqBytes), function, total]
+  // KRS zkir-krs/src/semantics/eval.rs: EvalTestEqSameTy
+  syntax ValOrErr ::= "evalTestEqSameTy" "(" RtType "," RtType "," Bool ")" [symbol(evalTestEqSameTy), function, total]
   // KRS zkir-krs/src/semantics/bytes.rs: EvalToBytes
-  // `ToBytes` and `IntoBytes32` (M1.2: `Native` -> `Bytes<32>`).
-  syntax ValOrErr ::= "evalToBytes" "(" ValOrErr ")" [symbol(evalToBytes), function, total]
+  // `ToBytes` (`require32 = false`) and `IntoBytes32` (`require32 = true`).
+  syntax ValOrErr ::= "evalToBytes" "(" ValOrErr "," Bool ")" [symbol(evalToBytes), function, total]
   // KRS zkir-krs/src/semantics/mod.rs: ExecControlCtor::BindInputs { decls }
   // Decode declared circuit inputs from `<rawinputs>` into `<mem>`.
   syntax ExecControl ::= "#" "bindInputs" "(" InputDeclList ")" [symbol(execControlCtorBindInputs), format(%1%2%3%4%5)]
@@ -656,6 +831,8 @@ module ZKIR
   syntax ExecStatus ::= "#" "refused" "(" String ")" [symbol(execStatusCtorRefused), format(%1%2%3%4%5)]
   // KRS zkir-krs/src/semantics/mod.rs: ExecStatusCtor::Running
   syntax ExecStatus ::= "#" "running" [symbol(execStatusCtorRunning), format(%1%2)]
+  // KRS zkir-krs/src/semantics/curves.rs: FieldModulus
+  syntax Int ::= "fieldModulus" "(" RtType ")" [symbol(fieldModulus), function, total]
   // KRS zkir-krs/src/semantics/bytes.rs: FinalizeBytesFromNatives
   syntax ValOrErr ::= "finalizeBytesFromNatives" "(" Int "," IntsOrErr ")" [symbol(finalizeBytesFromNatives), function, total]
   // KRS zkir-krs/src/semantics/bytes.rs: FinalizeConcat
@@ -664,6 +841,12 @@ module ZKIR
   syntax ValOrErr ::= "finalizeConcatBytes" "(" IntList ")" [symbol(finalizeConcatBytes), function, total]
   // KRS zkir-krs/src/semantics/field.rs: FinalizeHexFr
   syntax Int ::= "finalizeHexFr" "(" Int "," Bool ")" [symbol(finalizeHexFr), function, total]
+  // KRS zkir-krs/src/semantics/curves.rs: ForeignHiBits
+  // High-batch bit width for foreign-field public-input encoding (`51` for Curve25519Scalar, `64` for others).
+  syntax Int ::= "foreignHiBits" "(" RtType ")" [symbol(foreignHiBits), function, total]
+  // KRS zkir-krs/src/semantics/curves.rs: ForeignLoBits
+  // Low-batch bit width for foreign-field public-input encoding (`204` for Curve25519Scalar, `192` for others).
+  syntax Int ::= "foreignLoBits" "(" RtType ")" [symbol(foreignLoBits), function, total]
   // KRS zkir-krs/src/semantics/field.rs: FrAdd
   syntax Int ::= "frAdd" "(" Int "," Int ")" [symbol(frAdd), function, total]
   // KRS zkir-krs/src/semantics/field.rs: FrInv
@@ -676,6 +859,10 @@ module ZKIR
   syntax Int ::= "frMul" "(" Int "," Int ")" [symbol(frMul), function, total]
   // KRS zkir-krs/src/semantics/field.rs: FrNeg
   syntax Int ::= "frNeg" "(" Int ")" [symbol(frNeg), function, total]
+  // KRS zkir-krs/src/semantics/curves.rs: FromBytesField
+  syntax ValOrErr ::= "fromBytesField" "(" IntList "," RtType "," Int "," Bool ")" [symbol(fromBytesField), function, total]
+  // KRS zkir-krs/src/semantics/curves.rs: FromBytesSec1
+  syntax ValOrErr ::= "fromBytesSec1" "(" RtType "," IntList "," Int "," Int "," Int "," Bool ")" [symbol(fromBytesSec1), function, total]
   // KRS zkir-krs/src/semantics/mod.rs: HasBit
   // Check bit `bit_idx` in an integer bitmask (`(mask / 2^bit_idx) mod 2 != 0`).
   syntax Bool ::= "hasBit" "(" Int "," Int ")" [symbol(hasBit), function, total]
@@ -706,14 +893,27 @@ module ZKIR
   syntax IntsOrErr ::= "#" "errInts" "(" String ")" [symbol(intsOrErrCtorErrInts), format(%1%2%3%4%5)]
   // KRS zkir-krs/src/semantics/mod.rs: IntsOrErrCtor::OkInts { vals }
   syntax IntsOrErr ::= "#" "okInts" "(" IntList ")" [symbol(intsOrErrCtorOkInts), format(%1%2%3%4%5)]
+  // KRS zkir-krs/src/semantics/curves.rs: IsEdwardsIdentity
+  syntax Bool ::= "isEdwardsIdentity" "(" ZkirVal ")" [symbol(isEdwardsIdentity), function, total]
   // KRS zkir-krs/src/semantics/mod.rs: IsTypeValid
   syntax Bool ::= "isTypeValid" "(" RtType ")" [symbol(isTypeValid), function, total]
+  // KRS zkir-krs/src/semantics/curves.rs: JubjubEdwardsD
+  syntax Int ::= "jubjubEdwardsD" "(" ")" [symbol(jubjubEdwardsD), function, total]
+  // KRS zkir-krs/src/semantics/curves.rs: JubjubGenX
+  syntax Int ::= "jubjubGenX" "(" ")" [symbol(jubjubGenX), function, total]
+  // KRS zkir-krs/src/semantics/curves.rs: JubjubGenY
+  syntax Int ::= "jubjubGenY" "(" ")" [symbol(jubjubGenY), function, total]
+  // KRS zkir-krs/src/semantics/curves.rs: JubjubScalarMod
+  syntax Int ::= "jubjubScalarMod" "(" ")" [symbol(jubjubScalarMod), function, total]
   // KRS zkir-krs/src/semantics/bytes.rs: LeBytesToInt
   // Pack a short byte list (`<= 31` bytes) into a canonical `Fr` integer (little-endian).
   syntax Int ::= "leBytesToInt" "(" IntList "," Int "," Int ")" [symbol(leBytesToInt), function, total]
   // KRS zkir-krs/src/semantics/bytes.rs: LeBytesToIntMod
   // Interpret an arbitrary-length byte list as a little-endian integer reduced modulo `FrModulus()`.
   syntax Int ::= "leBytesToIntMod" "(" IntList "," Int "," Int ")" [symbol(leBytesToIntMod), function, total]
+  // KRS zkir-krs/src/semantics/curves.rs: LeBytesToIntModP
+  // Interpret little-endian bytes as an integer reduced modulo `m`.
+  syntax Int ::= "leBytesToIntModP" "(" IntList "," Int "," Int "," Int ")" [symbol(leBytesToIntModP), function, total]
   // KRS zkir-krs/src/semantics/mod.rs: LowerInputElems
   syntax InputDeclList ::= "lowerInputElems" "(" TypedInputElems ")" [symbol(lowerInputElems), function, total]
   // KRS zkir-krs/src/semantics/mod.rs: LowerInputList
@@ -742,6 +942,16 @@ module ZKIR
   syntax MapOrErr ::= "#" "okMap" "(" Map ")" [symbol(mapOrErrCtorOkMap), format(%1%2%3%4%5)]
   // KRS zkir-krs/src/semantics/bytes.rs: MinChunk
   syntax Int ::= "minChunk" "(" Int "," Int ")" [symbol(minChunk), function, total]
+  // KRS zkir-krs/src/semantics/curves.rs: ModAdd
+  syntax Int ::= "modAdd" "(" Int "," Int "," Int ")" [symbol(modAdd), function, total]
+  // KRS zkir-krs/src/semantics/curves.rs: ModInv
+  syntax Int ::= "modInv" "(" Int "," Int ")" [symbol(modInv), function, total]
+  // KRS zkir-krs/src/semantics/curves.rs: ModMul
+  syntax Int ::= "modMul" "(" Int "," Int "," Int ")" [symbol(modMul), function, total]
+  // KRS zkir-krs/src/semantics/curves.rs: ModNeg
+  syntax Int ::= "modNeg" "(" Int "," Int ")" [symbol(modNeg), function, total]
+  // KRS zkir-krs/src/semantics/curves.rs: ModSub
+  syntax Int ::= "modSub" "(" Int "," Int "," Int ")" [symbol(modSub), function, total]
   // KRS zkir-krs/src/semantics/field.rs: NatToRawStr
   syntax String ::= "natToRawStr" "(" NatLit ")" [symbol(natToRawStr), function, total, hook(STRING.token2string)]
   // KRS zkir-krs/src/semantics/bytes.rs: NthIntList
@@ -770,6 +980,8 @@ module ZKIR
   syntax ValOrErr ::= "resolveOp" "(" Map "," Operand ")" [symbol(resolveOp), function, total]
   // KRS zkir-krs/src/semantics/eval.rs: ResolveVarName
   syntax ValOrErr ::= "resolveVarName" "(" Map "," String ")" [symbol(resolveVarName), function, total]
+  // KRS zkir-krs/src/semantics/curves.rs: ReturnSec1Bytes
+  syntax ValOrErr ::= "returnSec1Bytes" "(" IntList "," Bool ")" [symbol(returnSec1Bytes), function, total]
   // KRS zkir-krs/src/semantics/bytes.rs: ReverseIntList
   syntax IntList ::= "reverseIntList" "(" IntList "," IntList ")" [symbol(reverseIntList), function, total]
   // KRS zkir-krs/src/semantics/mod.rs: RtTypeCtor::TBool
@@ -778,14 +990,54 @@ module ZKIR
   syntax RtType ::= "#" "tByte" [symbol(rtTypeCtorTByte), format(%1%2)]
   // KRS zkir-krs/src/semantics/mod.rs: RtTypeCtor::TBytes { len }
   syntax RtType ::= "#" "tBytes" "(" Int ")" [symbol(rtTypeCtorTBytes), format(%1%2%3%4%5)]
+  // KRS zkir-krs/src/semantics/mod.rs: RtTypeCtor::TCurve25519Base
+  syntax RtType ::= "#" "tCurve25519Base" [symbol(rtTypeCtorTCurve25519Base), format(%1%2)]
+  // KRS zkir-krs/src/semantics/mod.rs: RtTypeCtor::TCurve25519Point
+  syntax RtType ::= "#" "tCurve25519Point" [symbol(rtTypeCtorTCurve25519Point), format(%1%2)]
+  // KRS zkir-krs/src/semantics/mod.rs: RtTypeCtor::TCurve25519Scalar
+  syntax RtType ::= "#" "tCurve25519Scalar" [symbol(rtTypeCtorTCurve25519Scalar), format(%1%2)]
+  // KRS zkir-krs/src/semantics/mod.rs: RtTypeCtor::TJubjubPoint
+  syntax RtType ::= "#" "tJubjubPoint" [symbol(rtTypeCtorTJubjubPoint), format(%1%2)]
+  // KRS zkir-krs/src/semantics/mod.rs: RtTypeCtor::TJubjubScalar
+  syntax RtType ::= "#" "tJubjubScalar" [symbol(rtTypeCtorTJubjubScalar), format(%1%2)]
   // KRS zkir-krs/src/semantics/mod.rs: RtTypeCtor::TNative
   syntax RtType ::= "#" "tNative" [symbol(rtTypeCtorTNative), format(%1%2)]
+  // KRS zkir-krs/src/semantics/mod.rs: RtTypeCtor::TSecp256k1Base
+  syntax RtType ::= "#" "tSecp256k1Base" [symbol(rtTypeCtorTSecp256k1Base), format(%1%2)]
+  // KRS zkir-krs/src/semantics/mod.rs: RtTypeCtor::TSecp256k1Point
+  syntax RtType ::= "#" "tSecp256k1Point" [symbol(rtTypeCtorTSecp256k1Point), format(%1%2)]
+  // KRS zkir-krs/src/semantics/mod.rs: RtTypeCtor::TSecp256k1Scalar
+  syntax RtType ::= "#" "tSecp256k1Scalar" [symbol(rtTypeCtorTSecp256k1Scalar), format(%1%2)]
+  // KRS zkir-krs/src/semantics/mod.rs: RtTypeCtor::TSecp256r1Base
+  syntax RtType ::= "#" "tSecp256r1Base" [symbol(rtTypeCtorTSecp256r1Base), format(%1%2)]
+  // KRS zkir-krs/src/semantics/mod.rs: RtTypeCtor::TSecp256r1Point
+  syntax RtType ::= "#" "tSecp256r1Point" [symbol(rtTypeCtorTSecp256r1Point), format(%1%2)]
+  // KRS zkir-krs/src/semantics/mod.rs: RtTypeCtor::TSecp256r1Scalar
+  syntax RtType ::= "#" "tSecp256r1Scalar" [symbol(rtTypeCtorTSecp256r1Scalar), format(%1%2)]
   // KRS zkir-krs/src/semantics/mod.rs: RtTypeListCtor::Cons { head, tail }
   syntax RtTypeList ::= "#" "tcons" "(" RtType "," RtTypeList ")" [symbol(rtTypeListCtorCons), group(krsgroup-4f06bbd9d2be8ae1adc4911e), format(%1%2%3%4%5 %6%7)]
   // KRS zkir-krs/src/semantics/mod.rs: RtTypeListCtor::Nil
   syntax RtTypeList ::= "." "RtTypeList" [symbol(rtTypeListCtorNil), group(krsgroup-4f06bbd9d2be8ae1adc4911e), format(%1%2)]
   // KRS zkir-krs/src/semantics/mod.rs: RtTypeOfVal
   syntax RtType ::= "rtTypeOfVal" "(" ZkirVal ")" [symbol(rtTypeOfVal), function, total]
+  // KRS zkir-krs/src/semantics/curves.rs: Secp256k1BaseMod
+  syntax Int ::= "secp256k1BaseMod" "(" ")" [symbol(secp256k1BaseMod), function, total]
+  // KRS zkir-krs/src/semantics/curves.rs: Secp256k1GenX
+  syntax Int ::= "secp256k1GenX" "(" ")" [symbol(secp256k1GenX), function, total]
+  // KRS zkir-krs/src/semantics/curves.rs: Secp256k1GenY
+  syntax Int ::= "secp256k1GenY" "(" ")" [symbol(secp256k1GenY), function, total]
+  // KRS zkir-krs/src/semantics/curves.rs: Secp256k1ScalarMod
+  syntax Int ::= "secp256k1ScalarMod" "(" ")" [symbol(secp256k1ScalarMod), function, total]
+  // KRS zkir-krs/src/semantics/curves.rs: Secp256r1B
+  syntax Int ::= "secp256r1B" "(" ")" [symbol(secp256r1B), function, total]
+  // KRS zkir-krs/src/semantics/curves.rs: Secp256r1BaseMod
+  syntax Int ::= "secp256r1BaseMod" "(" ")" [symbol(secp256r1BaseMod), function, total]
+  // KRS zkir-krs/src/semantics/curves.rs: Secp256r1GenX
+  syntax Int ::= "secp256r1GenX" "(" ")" [symbol(secp256r1GenX), function, total]
+  // KRS zkir-krs/src/semantics/curves.rs: Secp256r1GenY
+  syntax Int ::= "secp256r1GenY" "(" ")" [symbol(secp256r1GenY), function, total]
+  // KRS zkir-krs/src/semantics/curves.rs: Secp256r1ScalarMod
+  syntax Int ::= "secp256r1ScalarMod" "(" ")" [symbol(secp256r1ScalarMod), function, total]
   // KRS zkir-krs/src/semantics/mod.rs: SkipItemCtor::SkipNone
   syntax SkipItem ::= "#" "skipNone" [symbol(skipItemCtorSkipNone), format(%1%2)]
   // KRS zkir-krs/src/semantics/mod.rs: SkipItemCtor::SkipSome { count }
@@ -794,6 +1046,17 @@ module ZKIR
   syntax SkipList ::= "#" "scons" "(" SkipItem "," SkipList ")" [symbol(skipListCtorCons), group(krsgroup-274de2da2202a3934315b60e), format(%1%2%3%4%5 %6%7)]
   // KRS zkir-krs/src/semantics/mod.rs: SkipListCtor::Nil
   syntax SkipList ::= "." "SkipList" [symbol(skipListCtorNil), group(krsgroup-274de2da2202a3934315b60e), format(%1%2)]
+  // KRS zkir-krs/src/semantics/curves.rs: SqrtCurve25519
+  // Square root modulo `p = 2^255 - 19` (`p = 5 mod 8`); returns `-1` if non-residue.
+  syntax Int ::= "sqrtCurve25519" "(" Int ")" [symbol(sqrtCurve25519), function, total]
+  // KRS zkir-krs/src/semantics/curves.rs: SqrtCurve25519Alt
+  syntax Int ::= "sqrtCurve25519Alt" "(" Int "," Int "," Int ")" [symbol(sqrtCurve25519Alt), function, total]
+  // KRS zkir-krs/src/semantics/curves.rs: SqrtCurve25519Check
+  syntax Int ::= "sqrtCurve25519Check" "(" Int "," Int "," Int ")" [symbol(sqrtCurve25519Check), function, total]
+  // KRS zkir-krs/src/semantics/curves.rs: SqrtFr
+  // Square root modulo BLS12-381 `Fr` (`p - 1 = 2^32 * q`, `z = 7` non-residue) via Tonelli-Shanks.
+  // Returns `-1` if `n` is not a quadratic residue.
+  syntax Int ::= "sqrtFr" "(" Int ")" [symbol(sqrtFr), function, total]
   // KRS zkir-krs/src/semantics/mod.rs: StrListCtor::Cons { head, tail }
   syntax StrList ::= "#" "strcons" "(" String "," StrList ")" [symbol(strListCtorCons), group(krsgroup-48035ff0d52456e336c5cca1), format(%1%2%3%4%5 %6%7)]
   // KRS zkir-krs/src/semantics/mod.rs: StrListCtor::Nil
@@ -812,6 +1075,16 @@ module ZKIR
   syntax TakeRes ::= "#" "takeErr" "(" String ")" [symbol(takeResCtorTakeErr), format(%1%2%3%4%5)]
   // KRS zkir-krs/src/semantics/eval.rs: TakeResCtor::TakeOk { val, rest }
   syntax TakeRes ::= "#" "takeOk" "(" ZkirVal "," IntList ")" [symbol(takeResCtorTakeOk), format(%1%2%3%4%5 %6%7)]
+  // KRS zkir-krs/src/semantics/curves.rs: TonelliAdvance
+  syntax Int ::= "tonelliAdvance" "(" Int "," Int "," Int "," Int "," Int ")" [symbol(tonelliAdvance), function, total]
+  // KRS zkir-krs/src/semantics/curves.rs: TonelliFindI
+  syntax Int ::= "tonelliFindI" "(" Int "," Int "," Int ")" [symbol(tonelliFindI), function, total]
+  // KRS zkir-krs/src/semantics/curves.rs: TonelliLoop
+  syntax Int ::= "tonelliLoop" "(" Int "," Int "," Int "," Int "," Int ")" [symbol(tonelliLoop), function, total]
+  // KRS zkir-krs/src/semantics/curves.rs: TonelliStart
+  syntax Int ::= "tonelliStart" "(" Int "," Int "," Int ")" [symbol(tonelliStart), function, total]
+  // KRS zkir-krs/src/semantics/curves.rs: TonelliStep
+  syntax Int ::= "tonelliStep" "(" Int "," Int "," Int "," Int "," Int "," Int ")" [symbol(tonelliStep), function, total]
   // KRS zkir-krs/src/semantics/field.rs: TyBytesToRawStr
   syntax String ::= "tyBytesToRawStr" "(" TyBytes ")" [symbol(tyBytesToRawStr), function, total, hook(STRING.token2string)]
   // KRS zkir-krs/src/semantics/mod.rs: ValListCtor::Cons { head, tail }
@@ -824,6 +1097,20 @@ module ZKIR
   syntax ValOrErr ::= "#" "okVal" "(" ZkirVal ")" [symbol(valOrErrCtorOkVal), format(%1%2%3%4%5)]
   // KRS zkir-krs/src/semantics/field.rs: VarToRawStr
   syntax String ::= "varToRawStr" "(" VarStr ")" [symbol(varToRawStr), function, total, hook(STRING.token2string)]
+  // KRS zkir-krs/src/semantics/curves.rs: WeierstrassAdd
+  syntax ZkirVal ::= "weierstrassAdd" "(" RtType "," ZkirVal "," ZkirVal "," Int "," Int ")" [symbol(weierstrassAdd), function, total]
+  // KRS zkir-krs/src/semantics/curves.rs: WeierstrassAddAffine
+  syntax ZkirVal ::= "weierstrassAddAffine" "(" RtType "," Int "," Int "," Int "," Int "," Int "," Int ")" [symbol(weierstrassAddAffine), function, total]
+  // KRS zkir-krs/src/semantics/curves.rs: WeierstrassFinish
+  syntax ZkirVal ::= "weierstrassFinish" "(" RtType "," Int "," Int "," Int "," Int "," Int ")" [symbol(weierstrassFinish), function, total]
+  // KRS zkir-krs/src/semantics/curves.rs: WeierstrassFromSlope
+  syntax ZkirVal ::= "weierstrassFromSlope" "(" RtType "," Int "," Int "," Int "," Int "," Int ")" [symbol(weierstrassFromSlope), function, total]
+  // KRS zkir-krs/src/semantics/curves.rs: WeierstrassOnCurve
+  syntax Bool ::= "weierstrassOnCurve" "(" Int "," Int "," Int "," Int "," Int ")" [symbol(weierstrassOnCurve), function, total]
+  // KRS zkir-krs/src/semantics/curves.rs: WeierstrassScalarMul
+  syntax ZkirVal ::= "weierstrassScalarMul" "(" RtType "," ZkirVal "," Int "," Int "," Int ")" [symbol(weierstrassScalarMul), function, total]
+  // KRS zkir-krs/src/semantics/curves.rs: WeierstrassScalarMulLoop
+  syntax ZkirVal ::= "weierstrassScalarMulLoop" "(" RtType "," ZkirVal "," ZkirVal "," Int "," Int "," Int ")" [symbol(weierstrassScalarMulLoop), function, total]
   // KRS zkir-krs/src/semantics/bytes.rs: WrapBytesOrErr
   syntax ValOrErr ::= "wrapBytesOrErr" "(" IntsOrErr ")" [symbol(wrapBytesOrErr), function, total]
   // KRS zkir-krs/src/semantics/eval.rs: WrapTakeDecode
@@ -834,8 +1121,14 @@ module ZKIR
   syntax ZkirVal ::= "#" "vByte" "(" Int ")" [symbol(zkirValCtorVByte), format(%1%2%3%4%5)]
   // KRS zkir-krs/src/semantics/mod.rs: ZkirValCtor::VBytes { bs }
   syntax ZkirVal ::= "#" "vBytes" "(" IntList ")" [symbol(zkirValCtorVBytes), format(%1%2%3%4%5)]
+  // KRS zkir-krs/src/semantics/mod.rs: ZkirValCtor::VField { ty, v }
+  syntax ZkirVal ::= "#" "vField" "(" RtType "," Int ")" [symbol(zkirValCtorVField), format(%1%2%3%4%5 %6%7)]
   // KRS zkir-krs/src/semantics/mod.rs: ZkirValCtor::VNative { v }
   syntax ZkirVal ::= "#" "vNative" "(" Int ")" [symbol(zkirValCtorVNative), format(%1%2%3%4%5)]
+  // KRS zkir-krs/src/semantics/mod.rs: ZkirValCtor::VPointAffine { ty, x, y }
+  syntax ZkirVal ::= "#" "vPointAffine" "(" RtType "," Int "," Int ")" [symbol(zkirValCtorVPointAffine), format(%1%2%3%4%5 %6%7 %8%9)]
+  // KRS zkir-krs/src/semantics/mod.rs: ZkirValCtor::VPointInf { ty }
+  syntax ZkirVal ::= "#" "vPointInf" "(" RtType ")" [symbol(zkirValCtorVPointInf), format(%1%2%3%4%5)]
 
   syntax KItem ::= OpLessThan
   syntax KItem ::= OpFromBytes
@@ -847,16 +1140,31 @@ module ZKIR
   syntax KItem ::= OpFromBytes32
   syntax KItem ::= OpIntoBytes32
   syntax KItem ::= OpPublicInput
+  syntax KItem ::= TyJubjubPoint
   syntax KItem ::= OpLoadConstant
   syntax KItem ::= OpPrivateInput
   syntax KItem ::= OpReconstitute
   syntax KItem ::= OpReverseBytes
+  syntax KItem ::= TyJubjubScalar
   syntax KItem ::= OpConstrainBits
   syntax KItem ::= OpConstrainBool
+  syntax KItem ::= TySecp256k1Base
+  syntax KItem ::= TySecp256r1Base
+  syntax KItem ::= OpEcMulGenerator
+  syntax KItem ::= TyCurve25519Base
+  syntax KItem ::= TySecp256k1Point
+  syntax KItem ::= TySecp256r1Point
+  syntax KItem ::= OpFromCoordinates
+  syntax KItem ::= OpIntoCoordinates
+  syntax KItem ::= TyCurve25519Point
+  syntax KItem ::= TySecp256k1Scalar
+  syntax KItem ::= TySecp256r1Scalar
   syntax KItem ::= OpBytesFromNatives
   syntax KItem ::= OpBytesIntoNatives
+  syntax KItem ::= TyCurve25519Scalar
   syntax KItem ::= OpBytes32FromLowHigh
   syntax KItem ::= OpBytes32IntoLowHigh
+  syntax KItem ::= OpJubjubScalarFromNative
   syntax KItem ::= KA
   syntax KItem ::= KB
   syntax KItem ::= KOp
@@ -883,6 +1191,7 @@ module ZKIR
   syntax KItem ::= KInput
   syntax KItem ::= KMajor
   syntax KItem ::= KMinor
+  syntax KItem ::= KPoint
   syntax KItem ::= KStart
   syntax KItem ::= NatLit
   syntax KItem ::= OpCopy
@@ -891,8 +1200,11 @@ module ZKIR
   syntax KItem ::= VarStr
   syntax KItem ::= KDoComm
   syntax KItem ::= KInputs
+  syntax KItem ::= KNative
   syntax KItem ::= KOutput
   syntax KItem ::= KPrivTx
+  syntax KItem ::= KScalar
+  syntax KItem ::= OpEcMul
   syntax KItem ::= OpSlice
   syntax KItem ::= TyBytes
   syntax KItem ::= KCircuit
@@ -942,16 +1254,31 @@ module ZKIR
   syntax KResult ::= OpFromBytes32
   syntax KResult ::= OpIntoBytes32
   syntax KResult ::= OpPublicInput
+  syntax KResult ::= TyJubjubPoint
   syntax KResult ::= OpLoadConstant
   syntax KResult ::= OpPrivateInput
   syntax KResult ::= OpReconstitute
   syntax KResult ::= OpReverseBytes
+  syntax KResult ::= TyJubjubScalar
   syntax KResult ::= OpConstrainBits
   syntax KResult ::= OpConstrainBool
+  syntax KResult ::= TySecp256k1Base
+  syntax KResult ::= TySecp256r1Base
+  syntax KResult ::= OpEcMulGenerator
+  syntax KResult ::= TyCurve25519Base
+  syntax KResult ::= TySecp256k1Point
+  syntax KResult ::= TySecp256r1Point
+  syntax KResult ::= OpFromCoordinates
+  syntax KResult ::= OpIntoCoordinates
+  syntax KResult ::= TyCurve25519Point
+  syntax KResult ::= TySecp256k1Scalar
+  syntax KResult ::= TySecp256r1Scalar
   syntax KResult ::= OpBytesFromNatives
   syntax KResult ::= OpBytesIntoNatives
+  syntax KResult ::= TyCurve25519Scalar
   syntax KResult ::= OpBytes32FromLowHigh
   syntax KResult ::= OpBytes32IntoLowHigh
+  syntax KResult ::= OpJubjubScalarFromNative
   syntax KResult ::= KA
   syntax KResult ::= KB
   syntax KResult ::= KOp
@@ -978,6 +1305,7 @@ module ZKIR
   syntax KResult ::= KInput
   syntax KResult ::= KMajor
   syntax KResult ::= KMinor
+  syntax KResult ::= KPoint
   syntax KResult ::= KStart
   syntax KResult ::= NatLit
   syntax KResult ::= OpCopy
@@ -986,8 +1314,11 @@ module ZKIR
   syntax KResult ::= VarStr
   syntax KResult ::= KDoComm
   syntax KResult ::= KInputs
+  syntax KResult ::= KNative
   syntax KResult ::= KOutput
   syntax KResult ::= KPrivTx
+  syntax KResult ::= KScalar
+  syntax KResult ::= OpEcMul
   syntax KResult ::= OpSlice
   syntax KResult ::= TyBytes
   syntax KResult ::= KCircuit
@@ -1291,6 +1622,16 @@ module ZKIR
     <k> # execInstr ( { _:KOp : _:OpDivModPow2 , _:KVal : V:Operand , _:KBits : Bits:NatLit , _:KOutputs : Outs:VarList } ) => # applyMapOrFail ( bindNativesMap ( M:Map , evalDivMod ( resolveOp ( M:Map , V:Operand ) , decodeNat ( Bits:NatLit ) ) , lowerVarList ( Outs:VarList ) ) ) ... </k>
     <mem> M:Map </mem>
     <status> # running </status>
+  // KRS zkir-krs/src/semantics/eval.rs: exec_ec_mul
+  rule [exec-ec-mul]:
+    <k> # execInstr ( { _:KOp : _:OpEcMul , _:KA : A:Operand , _:KScalar : Scalar:Operand , _:KOutput : Out:VarStr } ) => # storeOrFail ( decodeVar ( Out:VarStr ) , evalEcMul ( resolveOp ( M:Map , A:Operand ) , resolveOp ( M:Map , Scalar:Operand ) ) ) ... </k>
+    <mem> M:Map </mem>
+    <status> # running </status>
+  // KRS zkir-krs/src/semantics/eval.rs: exec_ec_mul_generator
+  rule [exec-ec-mul-generator]:
+    <k> # execInstr ( { _:KOp : _:OpEcMulGenerator , _:KScalar : Scalar:Operand , _:KOutput : Out:VarStr } ) => # storeOrFail ( decodeVar ( Out:VarStr ) , evalEcMulGenerator ( resolveOp ( M:Map , Scalar:Operand ) ) ) ... </k>
+    <mem> M:Map </mem>
+    <status> # running </status>
   // KRS zkir-krs/src/semantics/eval.rs: exec_encode
   rule [exec-encode]:
     <k> # execInstr ( { _:KOp : _:OpEncode , _:KInput : Inp:Operand , _:KOutputs : Outs:VarList } ) => # applyMapOrFail ( bindNativesMap ( M:Map , evalEncode ( resolveOp ( M:Map , Inp:Operand ) ) , lowerVarList ( Outs:VarList ) ) ) ... </k>
@@ -1304,6 +1645,11 @@ module ZKIR
   // KRS zkir-krs/src/semantics/eval.rs: exec_from_bytes32
   rule [exec-from-bytes32]:
     <k> # execInstr ( { _:KOp : _:OpFromBytes32 , _:KBytes : Bs:Operand , _:KType : Ty:ZkirType , _:KOutput : Out:VarStr } ) => # storeOrFail ( decodeVar ( Out:VarStr ) , evalFromBytes ( resolveOp ( M:Map , Bs:Operand ) , lowerType ( Ty:ZkirType ) , true ) ) ... </k>
+    <mem> M:Map </mem>
+    <status> # running </status>
+  // KRS zkir-krs/src/semantics/eval.rs: exec_from_coordinates
+  rule [exec-from-coordinates]:
+    <k> # execInstr ( { _:KOp : _:OpFromCoordinates , _:KInputs : [ X:Operand , Y:Operand ] , _:KOutput : Out:VarStr } ) => # storeOrFail ( decodeVar ( Out:VarStr ) , evalFromCoordinates ( resolveOp ( M:Map , X:Operand ) , resolveOp ( M:Map , Y:Operand ) ) ) ... </k>
     <mem> M:Map </mem>
     <status> # running </status>
   // KRS zkir-krs/src/semantics/eval.rs: exec_impact
@@ -1322,12 +1668,22 @@ module ZKIR
     <status> # running </status>
   // KRS zkir-krs/src/semantics/eval.rs: exec_into_bytes32
   rule [exec-into-bytes32]:
-    <k> # execInstr ( { _:KOp : _:OpIntoBytes32 , _:KInput : Inp:Operand , _:KOutput : Out:VarStr } ) => # storeOrFail ( decodeVar ( Out:VarStr ) , evalToBytes ( resolveOp ( M:Map , Inp:Operand ) ) ) ... </k>
+    <k> # execInstr ( { _:KOp : _:OpIntoBytes32 , _:KInput : Inp:Operand , _:KOutput : Out:VarStr } ) => # storeOrFail ( decodeVar ( Out:VarStr ) , evalToBytes ( resolveOp ( M:Map , Inp:Operand ) , true ) ) ... </k>
+    <mem> M:Map </mem>
+    <status> # running </status>
+  // KRS zkir-krs/src/semantics/eval.rs: exec_into_coordinates
+  rule [exec-into-coordinates]:
+    <k> # execInstr ( { _:KOp : _:OpIntoCoordinates , _:KPoint : Pt:Operand , _:KOutputs : [ XOut:VarStr , YOut:VarStr ] } ) => # applyMapOrFail ( bindIntoCoordsMap ( M:Map , resolveOp ( M:Map , Pt:Operand ) , decodeVar ( XOut:VarStr ) , decodeVar ( YOut:VarStr ) ) ) ... </k>
     <mem> M:Map </mem>
     <status> # running </status>
   // KRS zkir-krs/src/semantics/eval.rs: exec_inv
   rule [exec-inv]:
     <k> # execInstr ( { _:KOp : _:OpInv , _:KA : A:Operand , _:KOutput : Out:VarStr } ) => # storeOrFail ( decodeVar ( Out:VarStr ) , evalInv ( resolveOp ( M:Map , A:Operand ) ) ) ... </k>
+    <mem> M:Map </mem>
+    <status> # running </status>
+  // KRS zkir-krs/src/semantics/eval.rs: exec_jubjub_scalar_from_native
+  rule [exec-jubjub-scalar-from-native]:
+    <k> # execInstr ( { _:KOp : _:OpJubjubScalarFromNative , _:KNative : Nat:Operand , _:KOutput : Out:VarStr } ) => # storeOrFail ( decodeVar ( Out:VarStr ) , evalJubjubScalarFromNative ( resolveOp ( M:Map , Nat:Operand ) ) ) ... </k>
     <mem> M:Map </mem>
     <status> # running </status>
   // KRS zkir-krs/src/semantics/eval.rs: exec_less_than
@@ -1432,7 +1788,7 @@ module ZKIR
     <status> # running </status>
   // KRS zkir-krs/src/semantics/eval.rs: exec_to_bytes
   rule [exec-to-bytes]:
-    <k> # execInstr ( { _:KOp : _:OpToBytes , _:KInput : Inp:Operand , _:KOutput : Out:VarStr } ) => # storeOrFail ( decodeVar ( Out:VarStr ) , evalToBytes ( resolveOp ( M:Map , Inp:Operand ) ) ) ... </k>
+    <k> # execInstr ( { _:KOp : _:OpToBytes , _:KInput : Inp:Operand , _:KOutput : Out:VarStr } ) => # storeOrFail ( decodeVar ( Out:VarStr ) , evalToBytes ( resolveOp ( M:Map , Inp:Operand ) , false ) ) ... </k>
     <mem> M:Map </mem>
     <status> # running </status>
   // KRS zkir-krs/src/semantics/eval.rs: exec_xor
@@ -1709,8 +2065,6 @@ module ZKIR
   // KRS zkir-krs/src/semantics/bytes.rs: DecodeBytesVal, branch 3
   rule decodeBytesVal ( N:Int , Xs:IntList ) => wrapBytesOrErr ( decodeBytesLimbs ( Xs:IntList , N:Int ) )
     requires (notBool ((N:Int <Int 1) orElseBool (N:Int >Int 16777216 /* MAX_BYTES_LEN */))) andThenBool (notBool (intListLen ( Xs:IntList ) =/=Int bytesEncodedLen ( N:Int ))) [label(zkir--semantics--bytes--decode_bytes_val_3)]
-  // KRS zkir-krs/src/semantics/bytes.rs: decode_frs_bad_len
-  rule decodeTypedFrs ( _:RtType , _:IntList ) => # errVal ( #token("\"invalid encoded length\"","String")::String ) [owise, label(zkir--semantics--bytes--decode_frs_bad_len)]
   // KRS zkir-krs/src/semantics/bytes.rs: decode_frs_bool_0
   rule decodeTypedFrs ( # tBool , # icons ( 0 , . IntList ) ) => # okVal ( # vBool ( false ) ) [label(zkir--semantics--bytes--decode_frs_bool_0)]
   // KRS zkir-krs/src/semantics/bytes.rs: decode_frs_bool_1
@@ -1724,6 +2078,8 @@ module ZKIR
   rule decodeTypedFrs ( # tBytes ( N:Int ) , Xs:IntList ) => decodeBytesVal ( N:Int , Xs:IntList ) [label(zkir--semantics--bytes--decode_frs_bytes)]
   // KRS zkir-krs/src/semantics/bytes.rs: decode_frs_native
   rule decodeTypedFrs ( # tNative , # icons ( X:Int , . IntList ) ) => # okVal ( # vNative ( X:Int ) ) [label(zkir--semantics--bytes--decode_frs_native)]
+  // KRS zkir-krs/src/semantics/bytes.rs: decode_frs_other
+  rule decodeTypedFrs ( Ty:RtType , Xs:IntList ) => decodeCurveTypedFrs ( Ty:RtType , Xs:IntList ) [owise, label(zkir--semantics--bytes--decode_frs_other)]
   // KRS zkir-krs/src/semantics/bytes.rs: drop_il_cons
   rule dropIntList ( N:Int , # icons ( _:Int , T:IntList ) ) => dropIntList ( N:Int -Int 1 , T:IntList )
     requires N:Int >Int 0 [label(zkir--semantics--bytes--drop_il_cons)]
@@ -1733,20 +2089,44 @@ module ZKIR
   // KRS zkir-krs/src/semantics/bytes.rs: drop_il_zero
   rule dropIntList ( N:Int , Xs:IntList ) => Xs:IntList
     requires N:Int <=Int 0 [label(zkir--semantics--bytes--drop_il_zero)]
+  // KRS zkir-krs/src/semantics/bytes.rs: enclen_25519_b
+  rule encodedLen ( # tCurve25519Base ) => 2 [label(zkir--semantics--bytes--enclen_25519_b)]
+  // KRS zkir-krs/src/semantics/bytes.rs: enclen_25519_pt
+  rule encodedLen ( # tCurve25519Point ) => 4 [label(zkir--semantics--bytes--enclen_25519_pt)]
+  // KRS zkir-krs/src/semantics/bytes.rs: enclen_25519_s
+  rule encodedLen ( # tCurve25519Scalar ) => 2 [label(zkir--semantics--bytes--enclen_25519_s)]
   // KRS zkir-krs/src/semantics/bytes.rs: enclen_bool
   rule encodedLen ( # tBool ) => 1 [label(zkir--semantics--bytes--enclen_bool)]
   // KRS zkir-krs/src/semantics/bytes.rs: enclen_byte
   rule encodedLen ( # tByte ) => 1 [label(zkir--semantics--bytes--enclen_byte)]
   // KRS zkir-krs/src/semantics/bytes.rs: enclen_bytes
   rule encodedLen ( # tBytes ( N:Int ) ) => bytesEncodedLen ( N:Int ) [label(zkir--semantics--bytes--enclen_bytes)]
+  // KRS zkir-krs/src/semantics/bytes.rs: enclen_jj_pt
+  rule encodedLen ( # tJubjubPoint ) => 2 [label(zkir--semantics--bytes--enclen_jj_pt)]
+  // KRS zkir-krs/src/semantics/bytes.rs: enclen_jj_s
+  rule encodedLen ( # tJubjubScalar ) => 1 [label(zkir--semantics--bytes--enclen_jj_s)]
+  // KRS zkir-krs/src/semantics/bytes.rs: enclen_k256_b
+  rule encodedLen ( # tSecp256k1Base ) => 2 [label(zkir--semantics--bytes--enclen_k256_b)]
+  // KRS zkir-krs/src/semantics/bytes.rs: enclen_k256_pt
+  rule encodedLen ( # tSecp256k1Point ) => 5 [label(zkir--semantics--bytes--enclen_k256_pt)]
+  // KRS zkir-krs/src/semantics/bytes.rs: enclen_k256_s
+  rule encodedLen ( # tSecp256k1Scalar ) => 2 [label(zkir--semantics--bytes--enclen_k256_s)]
   // KRS zkir-krs/src/semantics/bytes.rs: enclen_native
   rule encodedLen ( # tNative ) => 1 [label(zkir--semantics--bytes--enclen_native)]
+  // KRS zkir-krs/src/semantics/bytes.rs: enclen_p256_b
+  rule encodedLen ( # tSecp256r1Base ) => 2 [label(zkir--semantics--bytes--enclen_p256_b)]
+  // KRS zkir-krs/src/semantics/bytes.rs: enclen_p256_pt
+  rule encodedLen ( # tSecp256r1Point ) => 5 [label(zkir--semantics--bytes--enclen_p256_pt)]
+  // KRS zkir-krs/src/semantics/bytes.rs: enclen_p256_s
+  rule encodedLen ( # tSecp256r1Scalar ) => 2 [label(zkir--semantics--bytes--enclen_p256_s)]
   // KRS zkir-krs/src/semantics/bytes.rs: encode_val_bool
   rule encodeVal ( # vBool ( B:Bool ) ) => # icons ( boolToInt ( B:Bool ) , . IntList ) [label(zkir--semantics--bytes--encode_val_bool)]
   // KRS zkir-krs/src/semantics/bytes.rs: encode_val_byte
   rule encodeVal ( # vByte ( B:Int ) ) => # icons ( B:Int , . IntList ) [label(zkir--semantics--bytes--encode_val_byte)]
   // KRS zkir-krs/src/semantics/bytes.rs: encode_val_bytes
   rule encodeVal ( # vBytes ( Bs:IntList ) ) => packBytesChunks ( Bs:IntList ) [label(zkir--semantics--bytes--encode_val_bytes)]
+  // KRS zkir-krs/src/semantics/bytes.rs: encode_val_curve
+  rule encodeVal ( V:ZkirVal ) => encodeCurveVal ( V:ZkirVal ) [owise, label(zkir--semantics--bytes--encode_val_curve)]
   // KRS zkir-krs/src/semantics/bytes.rs: encode_val_native
   rule encodeVal ( # vNative ( X:Int ) ) => # icons ( X:Int , . IntList ) [label(zkir--semantics--bytes--encode_val_native)]
   // KRS zkir-krs/src/semantics/bytes.rs: eval_b32flh_bad
@@ -1799,9 +2179,12 @@ module ZKIR
   // KRS zkir-krs/src/semantics/bytes.rs: eval_fb_bad
   rule evalFromBytes ( _:ValOrErr , _:RtType , _:Bool ) => # errVal ( #token("\"unsupported from_bytes operand or target type\"","String")::String ) [owise, label(zkir--semantics--bytes--eval_fb_bad)]
   // KRS zkir-krs/src/semantics/bytes.rs: eval_fb_bytes
-  rule evalFromBytes ( # okVal ( # vBytes ( Bs:IntList ) ) , # tNative , Req32:Bool ) => evalFromBytesNative ( Bs:IntList , Req32:Bool ) [label(zkir--semantics--bytes--eval_fb_bytes)]
+  rule evalFromBytes ( # okVal ( # vBytes ( Bs:IntList ) ) , Ty:RtType , Req32:Bool ) => curveFromBytes ( Bs:IntList , Ty:RtType , Req32:Bool )
+    requires Ty:RtType =/=K # tNative [label(zkir--semantics--bytes--eval_fb_bytes)]
   // KRS zkir-krs/src/semantics/bytes.rs: eval_fb_err
   rule evalFromBytes ( # errVal ( Msg:String ) , _:RtType , _:Bool ) => # errVal ( Msg:String ) [label(zkir--semantics--bytes--eval_fb_err)]
+  // KRS zkir-krs/src/semantics/bytes.rs: eval_fb_native
+  rule evalFromBytes ( # okVal ( # vBytes ( Bs:IntList ) ) , # tNative , Req32:Bool ) => evalFromBytesNative ( Bs:IntList , Req32:Bool ) [label(zkir--semantics--bytes--eval_fb_native)]
   // KRS zkir-krs/src/semantics/bytes.rs: EvalFromBytesNative, branch 1
   rule evalFromBytesNative ( Bs:IntList , Require32:Bool ) => # errVal ( #token("\"from_bytes32 requires Bytes<32>\"","String")::String )
     requires Require32:Bool andThenBool (intListLen ( Bs:IntList ) =/=Int 32 /* FR_BYTES */) [label(zkir--semantics--bytes--eval_from_bytes_native_1)]
@@ -1841,12 +2224,12 @@ module ZKIR
     requires (notBool (Len:Int <Int 1)) andThenBool (notBool ((Start:Int <Int 0) orElseBool ((Start:Int +Int Len:Int) >Int intListLen ( Bs:IntList )))) [label(zkir--semantics--bytes--eval_slice_bytes_3)]
   // KRS zkir-krs/src/semantics/bytes.rs: eval_slice_err
   rule evalSlice ( # errVal ( Msg:String ) , _:Int , _:Int ) => # errVal ( Msg:String ) [label(zkir--semantics--bytes--eval_slice_err)]
-  // KRS zkir-krs/src/semantics/bytes.rs: eval_tb_bad
-  rule evalToBytes ( _:ValOrErr ) => # errVal ( #token("\"unsupported to_bytes type\"","String")::String ) [owise, label(zkir--semantics--bytes--eval_tb_bad)]
   // KRS zkir-krs/src/semantics/bytes.rs: eval_tb_err
-  rule evalToBytes ( # errVal ( Msg:String ) ) => # errVal ( Msg:String ) [label(zkir--semantics--bytes--eval_tb_err)]
+  rule evalToBytes ( # errVal ( Msg:String ) , _:Bool ) => # errVal ( Msg:String ) [label(zkir--semantics--bytes--eval_tb_err)]
   // KRS zkir-krs/src/semantics/bytes.rs: eval_tb_nat
-  rule evalToBytes ( # okVal ( # vNative ( X:Int ) ) ) => # okVal ( # vBytes ( intToLeBytes ( X:Int , 32 /* FR_BYTES */ ) ) ) [label(zkir--semantics--bytes--eval_tb_nat)]
+  rule evalToBytes ( # okVal ( # vNative ( X:Int ) ) , _:Bool ) => # okVal ( # vBytes ( intToLeBytes ( X:Int , 32 /* FR_BYTES */ ) ) ) [label(zkir--semantics--bytes--eval_tb_nat)]
+  // KRS zkir-krs/src/semantics/bytes.rs: eval_tb_other
+  rule evalToBytes ( # okVal ( Val:ZkirVal ) , Req32:Bool ) => curveToBytes ( Val:ZkirVal , Req32:Bool ) [owise, label(zkir--semantics--bytes--eval_tb_other)]
   // KRS zkir-krs/src/semantics/bytes.rs: fin_bfn_err
   rule finalizeBytesFromNatives ( _:Int , # errInts ( Msg:String ) ) => # errVal ( Msg:String ) [label(zkir--semantics--bytes--fin_bfn_err)]
   // KRS zkir-krs/src/semantics/bytes.rs: fin_bfn_ok
@@ -1936,6 +2319,504 @@ module ZKIR
   // KRS zkir-krs/src/semantics/mod.rs: comb_hex_ok
   rule combineDecodedHex ( Val:Int , # okInts ( Xs:IntList ) ) => # okInts ( # icons ( Val:Int , Xs:IntList ) )
     requires Val:Int >=Int 0 [label(zkir--semantics--comb_hex_ok)]
+  // KRS zkir-krs/src/semantics/curves.rs: azb_cons
+  rule allZeroBytes ( # icons ( B:Int , T:IntList ) ) => (B:Int ==Int 0) andThenBool allZeroBytes ( T:IntList ) [label(zkir--semantics--curves--azb_cons)]
+  // KRS zkir-krs/src/semantics/curves.rs: azb_nil
+  rule allZeroBytes ( . IntList ) => true [label(zkir--semantics--curves--azb_nil)]
+  // KRS zkir-krs/src/semantics/curves.rs: be_b2i_cons
+  rule beBytesToInt ( # icons ( B:Int , T:IntList ) , Acc:Int ) => beBytesToInt ( T:IntList , (Acc:Int *Int 256) +Int B:Int ) [label(zkir--semantics--curves--be_b2i_cons)]
+  // KRS zkir-krs/src/semantics/curves.rs: be_b2i_nil
+  rule beBytesToInt ( . IntList , Acc:Int ) => Acc:Int [label(zkir--semantics--curves--be_b2i_nil)]
+  // KRS zkir-krs/src/semantics/curves.rs: cadd_c25519
+  rule curveAddPoints ( # tCurve25519Point , P1:ZkirVal , P2:ZkirVal ) => edwardsAddVals ( # tCurve25519Point , P1:ZkirVal , P2:ZkirVal , curve25519BaseMod ( ) , curve25519EdwardsD ( ) ) [label(zkir--semantics--curves--cadd_c25519)]
+  // KRS zkir-krs/src/semantics/curves.rs: cadd_jj
+  rule curveAddPoints ( # tJubjubPoint , P1:ZkirVal , P2:ZkirVal ) => edwardsAddVals ( # tJubjubPoint , P1:ZkirVal , P2:ZkirVal , frModulus ( ) , jubjubEdwardsD ( ) ) [label(zkir--semantics--curves--cadd_jj)]
+  // KRS zkir-krs/src/semantics/curves.rs: cadd_k256
+  rule curveAddPoints ( # tSecp256k1Point , P1:ZkirVal , P2:ZkirVal ) => weierstrassAdd ( # tSecp256k1Point , P1:ZkirVal , P2:ZkirVal , secp256k1BaseMod ( ) , 0 ) [label(zkir--semantics--curves--cadd_k256)]
+  // KRS zkir-krs/src/semantics/curves.rs: cadd_other
+  rule curveAddPoints ( _:RtType , P1:ZkirVal , _:ZkirVal ) => P1:ZkirVal [owise, label(zkir--semantics--curves--cadd_other)]
+  // KRS zkir-krs/src/semantics/curves.rs: cadd_p256
+  rule curveAddPoints ( # tSecp256r1Point , P1:ZkirVal , P2:ZkirVal ) => weierstrassAdd ( # tSecp256r1Point , P1:ZkirVal , P2:ZkirVal , secp256r1BaseMod ( ) , secp256r1BaseMod ( ) -Int 3 ) [label(zkir--semantics--curves--cadd_p256)]
+  // KRS zkir-krs/src/semantics/curves.rs: cfb_25519_b
+  rule curveFromBytes ( Bs:IntList , # tCurve25519Base , Req32:Bool ) => fromBytesField ( Bs:IntList , # tCurve25519Base , curve25519BaseMod ( ) , Req32:Bool ) [label(zkir--semantics--curves--cfb_25519_b)]
+  // KRS zkir-krs/src/semantics/curves.rs: cfb_25519_pt
+  rule curveFromBytes ( Bs:IntList , # tCurve25519Point , _:Bool ) => decompressEdwards ( # tCurve25519Point , Bs:IntList , curve25519BaseMod ( ) , curve25519EdwardsD ( ) , curve25519ScalarMod ( ) , false ) [label(zkir--semantics--curves--cfb_25519_pt)]
+  // KRS zkir-krs/src/semantics/curves.rs: cfb_25519_s
+  rule curveFromBytes ( Bs:IntList , # tCurve25519Scalar , Req32:Bool ) => fromBytesField ( Bs:IntList , # tCurve25519Scalar , curve25519ScalarMod ( ) , Req32:Bool ) [label(zkir--semantics--curves--cfb_25519_s)]
+  // KRS zkir-krs/src/semantics/curves.rs: cfb_jj_pt
+  rule curveFromBytes ( Bs:IntList , # tJubjubPoint , _:Bool ) => decompressEdwards ( # tJubjubPoint , Bs:IntList , frModulus ( ) , jubjubEdwardsD ( ) , jubjubScalarMod ( ) , true ) [label(zkir--semantics--curves--cfb_jj_pt)]
+  // KRS zkir-krs/src/semantics/curves.rs: cfb_jj_s
+  rule curveFromBytes ( Bs:IntList , # tJubjubScalar , Req32:Bool ) => fromBytesField ( Bs:IntList , # tJubjubScalar , jubjubScalarMod ( ) , Req32:Bool ) [label(zkir--semantics--curves--cfb_jj_s)]
+  // KRS zkir-krs/src/semantics/curves.rs: cfb_k256_b
+  rule curveFromBytes ( Bs:IntList , # tSecp256k1Base , Req32:Bool ) => fromBytesField ( Bs:IntList , # tSecp256k1Base , secp256k1BaseMod ( ) , Req32:Bool ) [label(zkir--semantics--curves--cfb_k256_b)]
+  // KRS zkir-krs/src/semantics/curves.rs: cfb_k256_pt
+  rule curveFromBytes ( Bs:IntList , # tSecp256k1Point , Req32:Bool ) => fromBytesSec1 ( # tSecp256k1Point , Bs:IntList , secp256k1BaseMod ( ) , 0 , 7 , Req32:Bool ) [label(zkir--semantics--curves--cfb_k256_pt)]
+  // KRS zkir-krs/src/semantics/curves.rs: cfb_k256_s
+  rule curveFromBytes ( Bs:IntList , # tSecp256k1Scalar , Req32:Bool ) => fromBytesField ( Bs:IntList , # tSecp256k1Scalar , secp256k1ScalarMod ( ) , Req32:Bool ) [label(zkir--semantics--curves--cfb_k256_s)]
+  // KRS zkir-krs/src/semantics/curves.rs: cfb_other
+  rule curveFromBytes ( _:IntList , _:RtType , _:Bool ) => # errVal ( #token("\"unsupported from_bytes target type\"","String")::String ) [owise, label(zkir--semantics--curves--cfb_other)]
+  // KRS zkir-krs/src/semantics/curves.rs: cfb_p256_b
+  rule curveFromBytes ( Bs:IntList , # tSecp256r1Base , Req32:Bool ) => fromBytesField ( Bs:IntList , # tSecp256r1Base , secp256r1BaseMod ( ) , Req32:Bool ) [label(zkir--semantics--curves--cfb_p256_b)]
+  // KRS zkir-krs/src/semantics/curves.rs: cfb_p256_pt
+  rule curveFromBytes ( Bs:IntList , # tSecp256r1Point , Req32:Bool ) => fromBytesSec1 ( # tSecp256r1Point , Bs:IntList , secp256r1BaseMod ( ) , secp256r1BaseMod ( ) -Int 3 , secp256r1B ( ) , Req32:Bool ) [label(zkir--semantics--curves--cfb_p256_pt)]
+  // KRS zkir-krs/src/semantics/curves.rs: cfb_p256_s
+  rule curveFromBytes ( Bs:IntList , # tSecp256r1Scalar , Req32:Bool ) => fromBytesField ( Bs:IntList , # tSecp256r1Scalar , secp256r1ScalarMod ( ) , Req32:Bool ) [label(zkir--semantics--curves--cfb_p256_s)]
+  // KRS zkir-krs/src/semantics/curves.rs: CheckFromCoordsEdwards, branch 1
+  rule checkFromCoordsEdwards ( Ty:RtType , X:Int , Y:Int , P:Int , D:Int , R:Int ) => # okVal ( # vPointAffine ( Ty:RtType , X:Int , Y:Int ) )
+    requires edwardsInSubgroup ( Ty:RtType , X:Int , Y:Int , P:Int , D:Int , R:Int ) [label(zkir--semantics--curves--check_from_coords_edwards_1)]
+  // KRS zkir-krs/src/semantics/curves.rs: CheckFromCoordsEdwards, branch 2
+  rule checkFromCoordsEdwards ( Ty:RtType , X:Int , Y:Int , P:Int , D:Int , R:Int ) => # errVal ( #token("\"coordinates not in Edwards prime-order subgroup\"","String")::String )
+    requires notBool edwardsInSubgroup ( Ty:RtType , X:Int , Y:Int , P:Int , D:Int , R:Int ) [label(zkir--semantics--curves--check_from_coords_edwards_2)]
+  // KRS zkir-krs/src/semantics/curves.rs: CheckFromCoordsWeierstrass, branch 1
+  rule checkFromCoordsWeierstrass ( Ty:RtType , X:Int , Y:Int , P:Int , A:Int , B:Int ) => # okVal ( # vPointAffine ( Ty:RtType , X:Int , Y:Int ) )
+    requires weierstrassOnCurve ( X:Int , Y:Int , P:Int , A:Int , B:Int ) [label(zkir--semantics--curves--check_from_coords_weierstrass_1)]
+  // KRS zkir-krs/src/semantics/curves.rs: CheckFromCoordsWeierstrass, branch 2
+  rule checkFromCoordsWeierstrass ( _:RtType , X:Int , Y:Int , P:Int , A:Int , B:Int ) => # errVal ( #token("\"coordinates not on Weierstrass curve\"","String")::String )
+    requires notBool weierstrassOnCurve ( X:Int , Y:Int , P:Int , A:Int , B:Int ) [label(zkir--semantics--curves--check_from_coords_weierstrass_2)]
+  // KRS zkir-krs/src/semantics/curves.rs: cneg_c25519
+  rule curveNegPoint ( # vPointAffine ( # tCurve25519Point , X:Int , Y:Int ) ) => # vPointAffine ( # tCurve25519Point , modNeg ( X:Int , curve25519BaseMod ( ) ) , Y:Int ) [label(zkir--semantics--curves--cneg_c25519)]
+  // KRS zkir-krs/src/semantics/curves.rs: cneg_inf
+  rule curveNegPoint ( # vPointInf ( Ty:RtType ) ) => # vPointInf ( Ty:RtType ) [label(zkir--semantics--curves--cneg_inf)]
+  // KRS zkir-krs/src/semantics/curves.rs: cneg_jj
+  rule curveNegPoint ( # vPointAffine ( # tJubjubPoint , X:Int , Y:Int ) ) => # vPointAffine ( # tJubjubPoint , modNeg ( X:Int , frModulus ( ) ) , Y:Int ) [label(zkir--semantics--curves--cneg_jj)]
+  // KRS zkir-krs/src/semantics/curves.rs: cneg_k256
+  rule curveNegPoint ( # vPointAffine ( # tSecp256k1Point , X:Int , Y:Int ) ) => # vPointAffine ( # tSecp256k1Point , X:Int , modNeg ( Y:Int , secp256k1BaseMod ( ) ) ) [label(zkir--semantics--curves--cneg_k256)]
+  // KRS zkir-krs/src/semantics/curves.rs: cneg_other
+  rule curveNegPoint ( P:ZkirVal ) => P:ZkirVal [owise, label(zkir--semantics--curves--cneg_other)]
+  // KRS zkir-krs/src/semantics/curves.rs: cneg_p256
+  rule curveNegPoint ( # vPointAffine ( # tSecp256r1Point , X:Int , Y:Int ) ) => # vPointAffine ( # tSecp256r1Point , X:Int , modNeg ( Y:Int , secp256r1BaseMod ( ) ) ) [label(zkir--semantics--curves--cneg_p256)]
+  // KRS zkir-krs/src/semantics/curves.rs: CompressEdwards
+  rule compressEdwards ( X:Int , Y:Int ) => compressEdwardsSetSign ( intToLeBytes ( Y:Int , 32 ) , X:Int modInt 2 ) [label(zkir--semantics--curves--compress_edwards)]
+  // KRS zkir-krs/src/semantics/curves.rs: CompressEdwardsSetSign
+  rule compressEdwardsSetSign ( YBytes:IntList , Sign:Int ) => appendIntList ( takeIntList ( 31 , YBytes:IntList ) , # icons ( nthIntList ( 31 , YBytes:IntList ) +Int (128 *Int Sign:Int) , . IntList ) ) [label(zkir--semantics--curves--compress_edwards_set_sign)]
+  // KRS zkir-krs/src/semantics/curves.rs: CompressSec1Affine
+  rule compressSec1Affine ( X:Int , Y:Int ) => # icons ( 2 +Int (Y:Int modInt 2) , reverseIntList ( intToLeBytes ( X:Int , 32 ) , . IntList ) ) [label(zkir--semantics--curves--compress_sec1_affine)]
+  // KRS zkir-krs/src/semantics/curves.rs: ctb_c25519
+  rule curveToBytes ( # vPointAffine ( # tCurve25519Point , X:Int , Y:Int ) , _:Bool ) => # okVal ( # vBytes ( compressEdwards ( X:Int , Y:Int ) ) ) [label(zkir--semantics--curves--ctb_c25519)]
+  // KRS zkir-krs/src/semantics/curves.rs: ctb_field
+  rule curveToBytes ( # vField ( _:RtType , V:Int ) , _:Bool ) => # okVal ( # vBytes ( intToLeBytes ( V:Int , 32 ) ) ) [label(zkir--semantics--curves--ctb_field)]
+  // KRS zkir-krs/src/semantics/curves.rs: ctb_jj
+  rule curveToBytes ( # vPointAffine ( # tJubjubPoint , X:Int , Y:Int ) , _:Bool ) => # okVal ( # vBytes ( compressEdwards ( X:Int , Y:Int ) ) ) [label(zkir--semantics--curves--ctb_jj)]
+  // KRS zkir-krs/src/semantics/curves.rs: ctb_k256_aff
+  rule curveToBytes ( # vPointAffine ( # tSecp256k1Point , X:Int , Y:Int ) , Req32:Bool ) => returnSec1Bytes ( compressSec1Affine ( X:Int , Y:Int ) , Req32:Bool ) [label(zkir--semantics--curves--ctb_k256_aff)]
+  // KRS zkir-krs/src/semantics/curves.rs: ctb_k256_inf
+  rule curveToBytes ( # vPointInf ( # tSecp256k1Point ) , Req32:Bool ) => returnSec1Bytes ( repeatZeros ( 33 ) , Req32:Bool ) [label(zkir--semantics--curves--ctb_k256_inf)]
+  // KRS zkir-krs/src/semantics/curves.rs: ctb_other
+  rule curveToBytes ( _:ZkirVal , _:Bool ) => # errVal ( #token("\"unsupported to_bytes type\"","String")::String ) [owise, label(zkir--semantics--curves--ctb_other)]
+  // KRS zkir-krs/src/semantics/curves.rs: ctb_p256_aff
+  rule curveToBytes ( # vPointAffine ( # tSecp256r1Point , X:Int , Y:Int ) , Req32:Bool ) => returnSec1Bytes ( compressSec1Affine ( X:Int , Y:Int ) , Req32:Bool ) [label(zkir--semantics--curves--ctb_p256_aff)]
+  // KRS zkir-krs/src/semantics/curves.rs: ctb_p256_inf
+  rule curveToBytes ( # vPointInf ( # tSecp256r1Point ) , Req32:Bool ) => returnSec1Bytes ( repeatZeros ( 33 ) , Req32:Bool ) [label(zkir--semantics--curves--ctb_p256_inf)]
+  // KRS zkir-krs/src/semantics/curves.rs: Curve25519BaseMod
+  rule curve25519BaseMod ( ) => strToBase ( #token("\"7fffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffed\"","String")::String , 16 ) [label(zkir--semantics--curves--curve25519_base_mod)]
+  // KRS zkir-krs/src/semantics/curves.rs: Curve25519EdwardsD
+  rule curve25519EdwardsD ( ) => strToBase ( #token("\"52036cee2b6ffe738cc740797779e89800700a4d4141d8ab75eb4dca135978a3\"","String")::String , 16 ) [label(zkir--semantics--curves--curve25519_edwards_d)]
+  // KRS zkir-krs/src/semantics/curves.rs: Curve25519GenX
+  rule curve25519GenX ( ) => strToBase ( #token("\"216936d3cd6e53fec0a4e231fdd6dc5c692cc7609525a7b2c9562d608f25d51a\"","String")::String , 16 ) [label(zkir--semantics--curves--curve25519_gen_x)]
+  // KRS zkir-krs/src/semantics/curves.rs: Curve25519GenY
+  rule curve25519GenY ( ) => strToBase ( #token("\"6666666666666666666666666666666666666666666666666666666666666658\"","String")::String , 16 ) [label(zkir--semantics--curves--curve25519_gen_y)]
+  // KRS zkir-krs/src/semantics/curves.rs: Curve25519ScalarMod
+  rule curve25519ScalarMod ( ) => strToBase ( #token("\"1000000000000000000000000000000014def9dea2f79cd65812631a5cf5d3ed\"","String")::String , 16 ) [label(zkir--semantics--curves--curve25519_scalar_mod)]
+  // KRS zkir-krs/src/semantics/curves.rs: dec_c25519_bad
+  rule decodeCurve25519PointCoords ( _:ValOrErr , _:ValOrErr ) => # errVal ( #token("\"invalid Curve25519 point coordinates\"","String")::String ) [owise, label(zkir--semantics--curves--dec_c25519_bad)]
+  // KRS zkir-krs/src/semantics/curves.rs: dec_c25519_err_x
+  rule decodeCurve25519PointCoords ( # errVal ( Msg:String ) , _:ValOrErr ) => # errVal ( Msg:String ) [label(zkir--semantics--curves--dec_c25519_err_x)]
+  // KRS zkir-krs/src/semantics/curves.rs: dec_c25519_err_y
+  rule decodeCurve25519PointCoords ( # okVal ( _:ZkirVal ) , # errVal ( Msg:String ) ) => # errVal ( Msg:String ) [label(zkir--semantics--curves--dec_c25519_err_y)]
+  // KRS zkir-krs/src/semantics/curves.rs: dec_c25519_ok
+  rule decodeCurve25519PointCoords ( # okVal ( # vField ( _:RtType , X:Int ) ) , # okVal ( # vField ( _:RtType , Y:Int ) ) ) => checkFromCoordsEdwards ( # tCurve25519Point , X:Int , Y:Int , curve25519BaseMod ( ) , curve25519EdwardsD ( ) , curve25519ScalarMod ( ) ) [label(zkir--semantics--curves--dec_c25519_ok)]
+  // KRS zkir-krs/src/semantics/curves.rs: dec_c_25519_b
+  rule decodeCurveTypedFrs ( # tCurve25519Base , # icons ( F0:Int , # icons ( F1:Int , . IntList ) ) ) => decodeForeignField ( # tCurve25519Base , F0:Int , F1:Int ) [label(zkir--semantics--curves--dec_c_25519_b)]
+  // KRS zkir-krs/src/semantics/curves.rs: dec_c_25519_pt
+  rule decodeCurveTypedFrs ( # tCurve25519Point , # icons ( X0:Int , # icons ( X1:Int , # icons ( Y0:Int , # icons ( Y1:Int , . IntList ) ) ) ) ) => decodeCurve25519PointCoords ( decodeForeignField ( # tCurve25519Base , X0:Int , X1:Int ) , decodeForeignField ( # tCurve25519Base , Y0:Int , Y1:Int ) ) [label(zkir--semantics--curves--dec_c_25519_pt)]
+  // KRS zkir-krs/src/semantics/curves.rs: dec_c_25519_s
+  rule decodeCurveTypedFrs ( # tCurve25519Scalar , # icons ( F0:Int , # icons ( F1:Int , . IntList ) ) ) => decodeForeignField ( # tCurve25519Scalar , F0:Int , F1:Int ) [label(zkir--semantics--curves--dec_c_25519_s)]
+  // KRS zkir-krs/src/semantics/curves.rs: dec_c_bad
+  rule decodeCurveTypedFrs ( _:RtType , _:IntList ) => # errVal ( #token("\"invalid curve encoded length\"","String")::String ) [owise, label(zkir--semantics--curves--dec_c_bad)]
+  // KRS zkir-krs/src/semantics/curves.rs: dec_c_jj_pt
+  rule decodeCurveTypedFrs ( # tJubjubPoint , # icons ( X:Int , # icons ( Y:Int , . IntList ) ) ) => checkFromCoordsEdwards ( # tJubjubPoint , X:Int , Y:Int , frModulus ( ) , jubjubEdwardsD ( ) , jubjubScalarMod ( ) ) [label(zkir--semantics--curves--dec_c_jj_pt)]
+  // KRS zkir-krs/src/semantics/curves.rs: dec_c_jj_s
+  rule decodeCurveTypedFrs ( # tJubjubScalar , # icons ( S:Int , . IntList ) ) => decodeJubjubScalar ( S:Int ) [label(zkir--semantics--curves--dec_c_jj_s)]
+  // KRS zkir-krs/src/semantics/curves.rs: dec_c_k256_b
+  rule decodeCurveTypedFrs ( # tSecp256k1Base , # icons ( F0:Int , # icons ( F1:Int , . IntList ) ) ) => decodeForeignField ( # tSecp256k1Base , F0:Int , F1:Int ) [label(zkir--semantics--curves--dec_c_k256_b)]
+  // KRS zkir-krs/src/semantics/curves.rs: dec_c_k256_pt
+  rule decodeCurveTypedFrs ( # tSecp256k1Point , # icons ( X0:Int , # icons ( X1:Int , # icons ( Y0:Int , # icons ( Y1:Int , # icons ( IsId:Int , . IntList ) ) ) ) ) ) => decodeWeierstrassPointCoords ( # tSecp256k1Point , decodeForeignField ( # tSecp256k1Base , X0:Int , X1:Int ) , decodeForeignField ( # tSecp256k1Base , Y0:Int , Y1:Int ) , IsId:Int , secp256k1BaseMod ( ) , 0 , 7 ) [label(zkir--semantics--curves--dec_c_k256_pt)]
+  // KRS zkir-krs/src/semantics/curves.rs: dec_c_k256_s
+  rule decodeCurveTypedFrs ( # tSecp256k1Scalar , # icons ( F0:Int , # icons ( F1:Int , . IntList ) ) ) => decodeForeignField ( # tSecp256k1Scalar , F0:Int , F1:Int ) [label(zkir--semantics--curves--dec_c_k256_s)]
+  // KRS zkir-krs/src/semantics/curves.rs: dec_c_p256_b
+  rule decodeCurveTypedFrs ( # tSecp256r1Base , # icons ( F0:Int , # icons ( F1:Int , . IntList ) ) ) => decodeForeignField ( # tSecp256r1Base , F0:Int , F1:Int ) [label(zkir--semantics--curves--dec_c_p256_b)]
+  // KRS zkir-krs/src/semantics/curves.rs: dec_c_p256_pt
+  rule decodeCurveTypedFrs ( # tSecp256r1Point , # icons ( X0:Int , # icons ( X1:Int , # icons ( Y0:Int , # icons ( Y1:Int , # icons ( IsId:Int , . IntList ) ) ) ) ) ) => decodeWeierstrassPointCoords ( # tSecp256r1Point , decodeForeignField ( # tSecp256r1Base , X0:Int , X1:Int ) , decodeForeignField ( # tSecp256r1Base , Y0:Int , Y1:Int ) , IsId:Int , secp256r1BaseMod ( ) , secp256r1BaseMod ( ) -Int 3 , secp256r1B ( ) ) [label(zkir--semantics--curves--dec_c_p256_pt)]
+  // KRS zkir-krs/src/semantics/curves.rs: dec_c_p256_s
+  rule decodeCurveTypedFrs ( # tSecp256r1Scalar , # icons ( F0:Int , # icons ( F1:Int , . IntList ) ) ) => decodeForeignField ( # tSecp256r1Scalar , F0:Int , F1:Int ) [label(zkir--semantics--curves--dec_c_p256_s)]
+  // KRS zkir-krs/src/semantics/curves.rs: dec_w_bad
+  rule decodeWeierstrassPointCoords ( _:RtType , _:ValOrErr , _:ValOrErr , _:Int , _:Int , _:Int , _:Int ) => # errVal ( #token("\"invalid Weierstrass point coordinates\"","String")::String ) [owise, label(zkir--semantics--curves--dec_w_bad)]
+  // KRS zkir-krs/src/semantics/curves.rs: dec_w_err_x
+  rule decodeWeierstrassPointCoords ( _:RtType , # errVal ( Msg:String ) , _:ValOrErr , _:Int , _:Int , _:Int , _:Int ) => # errVal ( Msg:String ) [label(zkir--semantics--curves--dec_w_err_x)]
+  // KRS zkir-krs/src/semantics/curves.rs: dec_w_err_y
+  rule decodeWeierstrassPointCoords ( _:RtType , # okVal ( _:ZkirVal ) , # errVal ( Msg:String ) , _:Int , _:Int , _:Int , _:Int ) => # errVal ( Msg:String ) [label(zkir--semantics--curves--dec_w_err_y)]
+  // KRS zkir-krs/src/semantics/curves.rs: dec_w_ok
+  rule decodeWeierstrassPointCoords ( Ty:RtType , # okVal ( # vField ( _:RtType , X:Int ) ) , # okVal ( # vField ( _:RtType , Y:Int ) ) , IsId:Int , P:Int , A:Int , B:Int ) => decodeWeierstrassPointCheck ( Ty:RtType , X:Int , Y:Int , IsId:Int , P:Int , A:Int , B:Int ) [label(zkir--semantics--curves--dec_w_ok)]
+  // KRS zkir-krs/src/semantics/curves.rs: DecodeForeignField
+  rule decodeForeignField ( Ty:RtType , F0:Int , F1:Int ) => decodeForeignFieldParams ( Ty:RtType , F0:Int , F1:Int , fieldModulus ( Ty:RtType ) , pow2 ( foreignLoBits ( Ty:RtType ) ) , pow2 ( foreignHiBits ( Ty:RtType ) ) ) [label(zkir--semantics--curves--decode_foreign_field)]
+  // KRS zkir-krs/src/semantics/curves.rs: DecodeForeignFieldParams, branch 1
+  rule decodeForeignFieldParams ( _:RtType , F0:Int , F1:Int , _:Int , LoBound:Int , HiBound:Int ) => # errVal ( #token("\"foreign field limb out of range\"","String")::String )
+    requires (((F0:Int <Int 0) orElseBool (F0:Int >=Int LoBound:Int)) orElseBool (F1:Int <Int 0)) orElseBool (F1:Int >=Int HiBound:Int) [label(zkir--semantics--curves--decode_foreign_field_params_1)]
+  // KRS zkir-krs/src/semantics/curves.rs: DecodeForeignFieldParams, branch 2
+  rule decodeForeignFieldParams ( _:RtType , F0:Int , F1:Int , M:Int , LoBound:Int , HiBound:Int ) => # errVal ( #token("\"non-canonical foreign field encoding\"","String")::String )
+    requires (notBool ((((F0:Int <Int 0) orElseBool (F0:Int >=Int LoBound:Int)) orElseBool (F1:Int <Int 0)) orElseBool (F1:Int >=Int HiBound:Int))) andThenBool ((F0:Int +Int (F1:Int *Int LoBound:Int)) >=Int M:Int) [label(zkir--semantics--curves--decode_foreign_field_params_2)]
+  // KRS zkir-krs/src/semantics/curves.rs: DecodeForeignFieldParams, branch 3
+  rule decodeForeignFieldParams ( Ty:RtType , F0:Int , F1:Int , M:Int , LoBound:Int , HiBound:Int ) => # okVal ( # vField ( Ty:RtType , modAdd ( F0:Int +Int (F1:Int *Int LoBound:Int) , 1 , M:Int ) ) )
+    requires (notBool ((((F0:Int <Int 0) orElseBool (F0:Int >=Int LoBound:Int)) orElseBool (F1:Int <Int 0)) orElseBool (F1:Int >=Int HiBound:Int))) andThenBool (notBool ((F0:Int +Int (F1:Int *Int LoBound:Int)) >=Int M:Int)) [label(zkir--semantics--curves--decode_foreign_field_params_3)]
+  // KRS zkir-krs/src/semantics/curves.rs: DecodeJubjubScalar, branch 1
+  rule decodeJubjubScalar ( S:Int ) => # okVal ( # vField ( # tJubjubScalar , S:Int ) )
+    requires (S:Int >=Int 0) andThenBool (S:Int <Int jubjubScalarMod ( )) [label(zkir--semantics--curves--decode_jubjub_scalar_1)]
+  // KRS zkir-krs/src/semantics/curves.rs: DecodeJubjubScalar, branch 2
+  rule decodeJubjubScalar ( S:Int ) => # errVal ( #token("\"non-canonical JubjubScalar encoding\"","String")::String )
+    requires notBool ((S:Int >=Int 0) andThenBool (S:Int <Int jubjubScalarMod ( ))) [label(zkir--semantics--curves--decode_jubjub_scalar_2)]
+  // KRS zkir-krs/src/semantics/curves.rs: DecodeWeierstrassPointCheck, branch 1.1
+  rule decodeWeierstrassPointCheck ( Ty:RtType , X:Int , Y:Int , IsId:Int , _:Int , _:Int , _:Int ) => # okVal ( # vPointInf ( Ty:RtType ) )
+    requires ((IsId:Int ==Int 1) andThenBool (X:Int ==Int 0)) andThenBool (Y:Int ==Int 0) [label(zkir--semantics--curves--decode_weierstrass_point_check_1_1)]
+  // KRS zkir-krs/src/semantics/curves.rs: DecodeWeierstrassPointCheck, branch 1.2
+  rule decodeWeierstrassPointCheck ( _:RtType , X:Int , Y:Int , IsId:Int , _:Int , _:Int , _:Int ) => # errVal ( #token("\"non-canonical Weierstrass identity encoding\"","String")::String )
+    requires (IsId:Int ==Int 1) andThenBool (notBool ((X:Int ==Int 0) andThenBool (Y:Int ==Int 0))) [label(zkir--semantics--curves--decode_weierstrass_point_check_1_2)]
+  // KRS zkir-krs/src/semantics/curves.rs: DecodeWeierstrassPointCheck, branch 2
+  rule decodeWeierstrassPointCheck ( Ty:RtType , X:Int , Y:Int , IsId:Int , P:Int , A:Int , B:Int ) => checkFromCoordsWeierstrass ( Ty:RtType , X:Int , Y:Int , P:Int , A:Int , B:Int )
+    requires (notBool (IsId:Int ==Int 1)) andThenBool (IsId:Int ==Int 0) [label(zkir--semantics--curves--decode_weierstrass_point_check_2)]
+  // KRS zkir-krs/src/semantics/curves.rs: DecodeWeierstrassPointCheck, branch 3
+  rule decodeWeierstrassPointCheck ( _:RtType , _:Int , _:Int , IsId:Int , _:Int , _:Int , _:Int ) => # errVal ( #token("\"non-canonical Weierstrass is_id flag\"","String")::String )
+    requires (notBool (IsId:Int ==Int 1)) andThenBool (notBool (IsId:Int ==Int 0)) [label(zkir--semantics--curves--decode_weierstrass_point_check_3)]
+  // KRS zkir-krs/src/semantics/curves.rs: DecompressEdwards, branch 1
+  rule decompressEdwards ( _:RtType , Bs:IntList , _:Int , _:Int , _:Int , _:Bool ) => # errVal ( #token("\"compressed Edwards point must be 32 bytes\"","String")::String )
+    requires intListLen ( Bs:IntList ) =/=Int 32 [label(zkir--semantics--curves--decompress_edwards_1)]
+  // KRS zkir-krs/src/semantics/curves.rs: DecompressEdwards, branch 2
+  rule decompressEdwards ( Ty:RtType , Bs:IntList , P:Int , D:Int , R:Int , IsJubjub:Bool ) => decompressEdwardsParsed ( Ty:RtType , leBytesToInt ( appendIntList ( takeIntList ( 31 , Bs:IntList ) , # icons ( nthIntList ( 31 , Bs:IntList ) modInt 128 , . IntList ) ) , 1 , 0 ) , nthIntList ( 31 , Bs:IntList ) divInt 128 , P:Int , D:Int , R:Int , IsJubjub:Bool )
+    requires notBool (intListLen ( Bs:IntList ) =/=Int 32) [label(zkir--semantics--curves--decompress_edwards_2)]
+  // KRS zkir-krs/src/semantics/curves.rs: DecompressEdwardsFinish, branch 1
+  rule decompressEdwardsFinish ( _:RtType , XRoot:Int , _:Int , _:Int , _:Int , _:Int , _:Int ) => # errVal ( #token("\"invalid Edwards point encoding (no sqrt)\"","String")::String )
+    requires XRoot:Int <Int 0 [label(zkir--semantics--curves--decompress_edwards_finish_1)]
+  // KRS zkir-krs/src/semantics/curves.rs: DecompressEdwardsFinish, branch 2
+  rule decompressEdwardsFinish ( _:RtType , XRoot:Int , _:Int , Sign:Int , _:Int , _:Int , _:Int ) => # errVal ( #token("\"non-canonical Edwards negative zero x\"","String")::String )
+    requires ((notBool (XRoot:Int <Int 0)) andThenBool (XRoot:Int ==Int 0)) andThenBool (Sign:Int ==Int 1) [label(zkir--semantics--curves--decompress_edwards_finish_2)]
+  // KRS zkir-krs/src/semantics/curves.rs: DecompressEdwardsFinish, branch 3
+  rule decompressEdwardsFinish ( Ty:RtType , XRoot:Int , Y:Int , Sign:Int , P:Int , D:Int , R:Int ) => checkFromCoordsEdwards ( Ty:RtType , XRoot:Int , Y:Int , P:Int , D:Int , R:Int )
+    requires ((notBool (XRoot:Int <Int 0)) andThenBool (notBool ((XRoot:Int ==Int 0) andThenBool (Sign:Int ==Int 1)))) andThenBool ((XRoot:Int modInt 2) ==Int Sign:Int) [label(zkir--semantics--curves--decompress_edwards_finish_3)]
+  // KRS zkir-krs/src/semantics/curves.rs: DecompressEdwardsFinish, branch 4
+  rule decompressEdwardsFinish ( Ty:RtType , XRoot:Int , Y:Int , Sign:Int , P:Int , D:Int , R:Int ) => checkFromCoordsEdwards ( Ty:RtType , modNeg ( XRoot:Int , P:Int ) , Y:Int , P:Int , D:Int , R:Int )
+    requires ((notBool (XRoot:Int <Int 0)) andThenBool (notBool ((XRoot:Int ==Int 0) andThenBool (Sign:Int ==Int 1)))) andThenBool (notBool ((XRoot:Int modInt 2) ==Int Sign:Int)) [label(zkir--semantics--curves--decompress_edwards_finish_4)]
+  // KRS zkir-krs/src/semantics/curves.rs: DecompressEdwardsParsed, branch 1
+  rule decompressEdwardsParsed ( _:RtType , Y:Int , _:Int , P:Int , _:Int , _:Int , _:Bool ) => # errVal ( #token("\"non-canonical compressed Edwards y coordinate\"","String")::String )
+    requires Y:Int >=Int P:Int [label(zkir--semantics--curves--decompress_edwards_parsed_1)]
+  // KRS zkir-krs/src/semantics/curves.rs: DecompressEdwardsParsed, branch 2
+  rule decompressEdwardsParsed ( Ty:RtType , Y:Int , Sign:Int , P:Int , D:Int , R:Int , IsJubjub:Bool ) => decompressEdwardsSolve ( Ty:RtType , Y:Int , Sign:Int , modSub ( modMul ( Y:Int , Y:Int , P:Int ) , 1 , P:Int ) , modAdd ( 1 , modMul ( D:Int , modMul ( Y:Int , Y:Int , P:Int ) , P:Int ) , P:Int ) , P:Int , D:Int , R:Int , IsJubjub:Bool )
+    requires notBool (Y:Int >=Int P:Int) [label(zkir--semantics--curves--decompress_edwards_parsed_2)]
+  // KRS zkir-krs/src/semantics/curves.rs: DecompressEdwardsSolve, branch 1
+  rule decompressEdwardsSolve ( _:RtType , _:Int , _:Int , _:Int , Den:Int , _:Int , _:Int , _:Int , _:Bool ) => # errVal ( #token("\"invalid Edwards point encoding\"","String")::String )
+    requires Den:Int ==Int 0 [label(zkir--semantics--curves--decompress_edwards_solve_1)]
+  // KRS zkir-krs/src/semantics/curves.rs: DecompressEdwardsSolve, branch 2
+  rule decompressEdwardsSolve ( Ty:RtType , Y:Int , Sign:Int , Num:Int , Den:Int , P:Int , D:Int , R:Int , IsJubjub:Bool ) => decompressEdwardsFinish ( Ty:RtType , sqrtFr ( modMul ( Num:Int , modInv ( Den:Int , P:Int ) , P:Int ) ) , Y:Int , Sign:Int , P:Int , D:Int , R:Int )
+    requires (notBool (Den:Int ==Int 0)) andThenBool IsJubjub:Bool [label(zkir--semantics--curves--decompress_edwards_solve_2)]
+  // KRS zkir-krs/src/semantics/curves.rs: DecompressEdwardsSolve, branch 3
+  rule decompressEdwardsSolve ( Ty:RtType , Y:Int , Sign:Int , Num:Int , Den:Int , P:Int , D:Int , R:Int , IsJubjub:Bool ) => decompressEdwardsFinish ( Ty:RtType , sqrtCurve25519 ( modMul ( Num:Int , modInv ( Den:Int , P:Int ) , P:Int ) ) , Y:Int , Sign:Int , P:Int , D:Int , R:Int )
+    requires (notBool (Den:Int ==Int 0)) andThenBool (notBool IsJubjub:Bool) [label(zkir--semantics--curves--decompress_edwards_solve_3)]
+  // KRS zkir-krs/src/semantics/curves.rs: DecompressSec1, branch 1
+  rule decompressSec1 ( _:RtType , Bs:IntList , _:Int , _:Int , _:Int ) => # errVal ( #token("\"SEC1 compressed point must be 33 bytes\"","String")::String )
+    requires intListLen ( Bs:IntList ) =/=Int 33 [label(zkir--semantics--curves--decompress_sec1_1)]
+  // KRS zkir-krs/src/semantics/curves.rs: DecompressSec1, branch 2
+  rule decompressSec1 ( Ty:RtType , Bs:IntList , _:Int , _:Int , _:Int ) => # okVal ( # vPointInf ( Ty:RtType ) )
+    requires (notBool (intListLen ( Bs:IntList ) =/=Int 33)) andThenBool allZeroBytes ( Bs:IntList ) [label(zkir--semantics--curves--decompress_sec1_2)]
+  // KRS zkir-krs/src/semantics/curves.rs: DecompressSec1, branch 3
+  rule decompressSec1 ( Ty:RtType , Bs:IntList , P:Int , A:Int , B:Int ) => decompressSec1NonId ( Ty:RtType , nthIntList ( 0 , Bs:IntList ) , beBytesToInt ( dropIntList ( 1 , Bs:IntList ) , 0 ) , P:Int , A:Int , B:Int )
+    requires (notBool (intListLen ( Bs:IntList ) =/=Int 33)) andThenBool (notBool allZeroBytes ( Bs:IntList )) [label(zkir--semantics--curves--decompress_sec1_3)]
+  // KRS zkir-krs/src/semantics/curves.rs: DecompressSec1Finish, branch 1
+  rule decompressSec1Finish ( _:RtType , _:Int , _:Int , Y2:Int , YRoot:Int , P:Int ) => # errVal ( #token("\"SEC1 x coordinate not on curve\"","String")::String )
+    requires modMul ( YRoot:Int , YRoot:Int , P:Int ) =/=Int Y2:Int [label(zkir--semantics--curves--decompress_sec1_finish_1)]
+  // KRS zkir-krs/src/semantics/curves.rs: DecompressSec1Finish, branch 2
+  rule decompressSec1Finish ( _:RtType , _:Int , Sign:Int , Y2:Int , YRoot:Int , P:Int ) => # errVal ( #token("\"non-canonical SEC1 negative zero y\"","String")::String )
+    requires ((notBool (modMul ( YRoot:Int , YRoot:Int , P:Int ) =/=Int Y2:Int)) andThenBool (YRoot:Int ==Int 0)) andThenBool (Sign:Int ==Int 1) [label(zkir--semantics--curves--decompress_sec1_finish_2)]
+  // KRS zkir-krs/src/semantics/curves.rs: DecompressSec1Finish, branch 3
+  rule decompressSec1Finish ( Ty:RtType , X:Int , Sign:Int , Y2:Int , YRoot:Int , P:Int ) => # okVal ( # vPointAffine ( Ty:RtType , X:Int , YRoot:Int ) )
+    requires ((notBool (modMul ( YRoot:Int , YRoot:Int , P:Int ) =/=Int Y2:Int)) andThenBool (notBool ((YRoot:Int ==Int 0) andThenBool (Sign:Int ==Int 1)))) andThenBool ((YRoot:Int modInt 2) ==Int Sign:Int) [label(zkir--semantics--curves--decompress_sec1_finish_3)]
+  // KRS zkir-krs/src/semantics/curves.rs: DecompressSec1Finish, branch 4
+  rule decompressSec1Finish ( Ty:RtType , X:Int , Sign:Int , Y2:Int , YRoot:Int , P:Int ) => # okVal ( # vPointAffine ( Ty:RtType , X:Int , modNeg ( YRoot:Int , P:Int ) ) )
+    requires ((notBool (modMul ( YRoot:Int , YRoot:Int , P:Int ) =/=Int Y2:Int)) andThenBool (notBool ((YRoot:Int ==Int 0) andThenBool (Sign:Int ==Int 1)))) andThenBool (notBool ((YRoot:Int modInt 2) ==Int Sign:Int)) [label(zkir--semantics--curves--decompress_sec1_finish_4)]
+  // KRS zkir-krs/src/semantics/curves.rs: DecompressSec1NonId, branch 1
+  rule decompressSec1NonId ( _:RtType , Prefix:Int , X:Int , P:Int , _:Int , _:Int ) => # errVal ( #token("\"invalid SEC1 compressed point\"","String")::String )
+    requires ((Prefix:Int =/=Int 2) andThenBool (Prefix:Int =/=Int 3)) orElseBool (X:Int >=Int P:Int) [label(zkir--semantics--curves--decompress_sec1_non_id_1)]
+  // KRS zkir-krs/src/semantics/curves.rs: DecompressSec1NonId, branch 2
+  rule decompressSec1NonId ( Ty:RtType , Prefix:Int , X:Int , P:Int , A:Int , B:Int ) => decompressSec1Root ( Ty:RtType , X:Int , Prefix:Int -Int 2 , modAdd ( modAdd ( modMul ( modMul ( X:Int , X:Int , P:Int ) , X:Int , P:Int ) , modMul ( A:Int , X:Int , P:Int ) , P:Int ) , B:Int , P:Int ) , P:Int )
+    requires notBool (((Prefix:Int =/=Int 2) andThenBool (Prefix:Int =/=Int 3)) orElseBool (X:Int >=Int P:Int)) [label(zkir--semantics--curves--decompress_sec1_non_id_2)]
+  // KRS zkir-krs/src/semantics/curves.rs: DecompressSec1Root
+  rule decompressSec1Root ( Ty:RtType , X:Int , Sign:Int , Y2:Int , P:Int ) => decompressSec1Finish ( Ty:RtType , X:Int , Sign:Int , Y2:Int , powMod ( Y2:Int , (P:Int +Int 1) divInt 4 , P:Int ) , P:Int ) [label(zkir--semantics--curves--decompress_sec1_root)]
+  // KRS zkir-krs/src/semantics/curves.rs: ed_av_ok
+  rule edwardsAddVals ( Ty:RtType , # vPointAffine ( _:RtType , X1:Int , Y1:Int ) , # vPointAffine ( _:RtType , X2:Int , Y2:Int ) , P:Int , D:Int ) => edwardsAdd ( Ty:RtType , X1:Int , Y1:Int , X2:Int , Y2:Int , P:Int , D:Int ) [label(zkir--semantics--curves--ed_av_ok)]
+  // KRS zkir-krs/src/semantics/curves.rs: ed_av_other
+  rule edwardsAddVals ( Ty:RtType , _:ZkirVal , _:ZkirVal , _:Int , _:Int ) => # vPointAffine ( Ty:RtType , 0 , 1 ) [owise, label(zkir--semantics--curves--ed_av_other)]
+  // KRS zkir-krs/src/semantics/curves.rs: EdwardsAdd
+  rule edwardsAdd ( Ty:RtType , X1:Int , Y1:Int , X2:Int , Y2:Int , P:Int , D:Int ) => edwardsAddWithT ( Ty:RtType , X1:Int , Y1:Int , X2:Int , Y2:Int , modMul ( D:Int , modMul ( modMul ( X1:Int , X2:Int , P:Int ) , modMul ( Y1:Int , Y2:Int , P:Int ) , P:Int ) , P:Int ) , P:Int ) [label(zkir--semantics--curves--edwards_add)]
+  // KRS zkir-krs/src/semantics/curves.rs: EdwardsAddWithT
+  rule edwardsAddWithT ( Ty:RtType , X1:Int , Y1:Int , X2:Int , Y2:Int , T:Int , P:Int ) => # vPointAffine ( Ty:RtType , modMul ( modAdd ( modMul ( X1:Int , Y2:Int , P:Int ) , modMul ( Y1:Int , X2:Int , P:Int ) , P:Int ) , modInv ( modAdd ( 1 , T:Int , P:Int ) , P:Int ) , P:Int ) , modMul ( modAdd ( modMul ( Y1:Int , Y2:Int , P:Int ) , modMul ( X1:Int , X2:Int , P:Int ) , P:Int ) , modInv ( modSub ( 1 , T:Int , P:Int ) , P:Int ) , P:Int ) ) [label(zkir--semantics--curves--edwards_add_with_t)]
+  // KRS zkir-krs/src/semantics/curves.rs: EdwardsInSubgroup, branch 1
+  rule edwardsInSubgroup ( _:RtType , X:Int , Y:Int , P:Int , D:Int , _:Int ) => false
+    requires notBool edwardsOnCurve ( X:Int , Y:Int , P:Int , D:Int ) [label(zkir--semantics--curves--edwards_in_subgroup_1)]
+  // KRS zkir-krs/src/semantics/curves.rs: EdwardsInSubgroup, branch 2
+  rule edwardsInSubgroup ( Ty:RtType , X:Int , Y:Int , P:Int , D:Int , R:Int ) => isEdwardsIdentity ( edwardsScalarMul ( Ty:RtType , X:Int , Y:Int , R:Int , P:Int , D:Int ) )
+    requires notBool (notBool edwardsOnCurve ( X:Int , Y:Int , P:Int , D:Int )) [label(zkir--semantics--curves--edwards_in_subgroup_2)]
+  // KRS zkir-krs/src/semantics/curves.rs: EdwardsOnCurve
+  rule edwardsOnCurve ( X:Int , Y:Int , P:Int , D:Int ) => modSub ( modMul ( Y:Int , Y:Int , P:Int ) , modMul ( X:Int , X:Int , P:Int ) , P:Int ) ==Int modAdd ( 1 , modMul ( D:Int , modMul ( modMul ( X:Int , X:Int , P:Int ) , modMul ( Y:Int , Y:Int , P:Int ) , P:Int ) , P:Int ) , P:Int ) [label(zkir--semantics--curves--edwards_on_curve)]
+  // KRS zkir-krs/src/semantics/curves.rs: EdwardsScalarMul
+  rule edwardsScalarMul ( Ty:RtType , Px:Int , Py:Int , S:Int , P:Int , D:Int ) => edwardsScalarMulLoop ( Ty:RtType , # vPointAffine ( Ty:RtType , 0 , 1 ) , # vPointAffine ( Ty:RtType , Px:Int , Py:Int ) , S:Int , P:Int , D:Int ) [label(zkir--semantics--curves--edwards_scalar_mul)]
+  // KRS zkir-krs/src/semantics/curves.rs: EdwardsScalarMulLoop, branch 1
+  rule edwardsScalarMulLoop ( _:RtType , Acc:ZkirVal , _:ZkirVal , S:Int , _:Int , _:Int ) => Acc:ZkirVal
+    requires S:Int <=Int 0 [label(zkir--semantics--curves--edwards_scalar_mul_loop_1)]
+  // KRS zkir-krs/src/semantics/curves.rs: EdwardsScalarMulLoop, branch 2
+  rule edwardsScalarMulLoop ( Ty:RtType , Acc:ZkirVal , Base:ZkirVal , S:Int , P:Int , D:Int ) => edwardsScalarMulLoop ( Ty:RtType , edwardsAddVals ( Ty:RtType , Acc:ZkirVal , Base:ZkirVal , P:Int , D:Int ) , edwardsAddVals ( Ty:RtType , Base:ZkirVal , Base:ZkirVal , P:Int , D:Int ) , S:Int divInt 2 , P:Int , D:Int )
+    requires (notBool (S:Int <=Int 0)) andThenBool ((S:Int modInt 2) ==Int 1) [label(zkir--semantics--curves--edwards_scalar_mul_loop_2)]
+  // KRS zkir-krs/src/semantics/curves.rs: EdwardsScalarMulLoop, branch 3
+  rule edwardsScalarMulLoop ( Ty:RtType , Acc:ZkirVal , Base:ZkirVal , S:Int , P:Int , D:Int ) => edwardsScalarMulLoop ( Ty:RtType , Acc:ZkirVal , edwardsAddVals ( Ty:RtType , Base:ZkirVal , Base:ZkirVal , P:Int , D:Int ) , S:Int divInt 2 , P:Int , D:Int )
+    requires (notBool (S:Int <=Int 0)) andThenBool (notBool ((S:Int modInt 2) ==Int 1)) [label(zkir--semantics--curves--edwards_scalar_mul_loop_3)]
+  // KRS zkir-krs/src/semantics/curves.rs: enc_cv_c25519_pt
+  rule encodeCurveVal ( # vPointAffine ( # tCurve25519Point , X:Int , Y:Int ) ) => appendIntList ( encodeForeignField ( X:Int , curve25519BaseMod ( ) , 192 ) , encodeForeignField ( Y:Int , curve25519BaseMod ( ) , 192 ) ) [label(zkir--semantics--curves--enc_cv_c25519_pt)]
+  // KRS zkir-krs/src/semantics/curves.rs: enc_cv_foreign
+  rule encodeCurveVal ( # vField ( Ty:RtType , V:Int ) ) => encodeForeignField ( V:Int , fieldModulus ( Ty:RtType ) , foreignLoBits ( Ty:RtType ) )
+    requires Ty:RtType =/=K # tJubjubScalar [label(zkir--semantics--curves--enc_cv_foreign)]
+  // KRS zkir-krs/src/semantics/curves.rs: enc_cv_jj_pt
+  rule encodeCurveVal ( # vPointAffine ( # tJubjubPoint , X:Int , Y:Int ) ) => # icons ( X:Int , # icons ( Y:Int , . IntList ) ) [label(zkir--semantics--curves--enc_cv_jj_pt)]
+  // KRS zkir-krs/src/semantics/curves.rs: enc_cv_jj_s
+  rule encodeCurveVal ( # vField ( # tJubjubScalar , S:Int ) ) => # icons ( S:Int , . IntList ) [label(zkir--semantics--curves--enc_cv_jj_s)]
+  // KRS zkir-krs/src/semantics/curves.rs: enc_cv_k256_inf
+  rule encodeCurveVal ( # vPointInf ( # tSecp256k1Point ) ) => appendIntList ( encodeForeignField ( 0 , secp256k1BaseMod ( ) , 192 ) , appendIntList ( encodeForeignField ( 0 , secp256k1BaseMod ( ) , 192 ) , # icons ( 1 , . IntList ) ) ) [label(zkir--semantics--curves--enc_cv_k256_inf)]
+  // KRS zkir-krs/src/semantics/curves.rs: enc_cv_k256_pt
+  rule encodeCurveVal ( # vPointAffine ( # tSecp256k1Point , X:Int , Y:Int ) ) => appendIntList ( encodeForeignField ( X:Int , secp256k1BaseMod ( ) , 192 ) , appendIntList ( encodeForeignField ( Y:Int , secp256k1BaseMod ( ) , 192 ) , # icons ( 0 , . IntList ) ) ) [label(zkir--semantics--curves--enc_cv_k256_pt)]
+  // KRS zkir-krs/src/semantics/curves.rs: enc_cv_other
+  rule encodeCurveVal ( _:ZkirVal ) => . IntList [owise, label(zkir--semantics--curves--enc_cv_other)]
+  // KRS zkir-krs/src/semantics/curves.rs: enc_cv_p256_inf
+  rule encodeCurveVal ( # vPointInf ( # tSecp256r1Point ) ) => appendIntList ( encodeForeignField ( 0 , secp256r1BaseMod ( ) , 192 ) , appendIntList ( encodeForeignField ( 0 , secp256r1BaseMod ( ) , 192 ) , # icons ( 1 , . IntList ) ) ) [label(zkir--semantics--curves--enc_cv_p256_inf)]
+  // KRS zkir-krs/src/semantics/curves.rs: enc_cv_p256_pt
+  rule encodeCurveVal ( # vPointAffine ( # tSecp256r1Point , X:Int , Y:Int ) ) => appendIntList ( encodeForeignField ( X:Int , secp256r1BaseMod ( ) , 192 ) , appendIntList ( encodeForeignField ( Y:Int , secp256r1BaseMod ( ) , 192 ) , # icons ( 0 , . IntList ) ) ) [label(zkir--semantics--curves--enc_cv_p256_pt)]
+  // KRS zkir-krs/src/semantics/curves.rs: EncodeForeignField
+  rule encodeForeignField ( V:Int , M:Int , LoBits:Int ) => encodeForeignShifted ( modSub ( V:Int , 1 , M:Int ) , pow2 ( LoBits:Int ) ) [label(zkir--semantics--curves--encode_foreign_field)]
+  // KRS zkir-krs/src/semantics/curves.rs: EncodeForeignShifted
+  rule encodeForeignShifted ( Shifted:Int , Base:Int ) => # icons ( Shifted:Int modInt Base:Int , # icons ( Shifted:Int divInt Base:Int , . IntList ) ) [label(zkir--semantics--curves--encode_foreign_shifted)]
+  // KRS zkir-krs/src/semantics/curves.rs: eval_ecmul_bad
+  rule evalEcMul ( _:ValOrErr , _:ValOrErr ) => # errVal ( #token("\"unsupported ec_mul types\"","String")::String ) [owise, label(zkir--semantics--curves--eval_ecmul_bad)]
+  // KRS zkir-krs/src/semantics/curves.rs: eval_ecmul_c25519
+  rule evalEcMul ( # okVal ( # vPointAffine ( # tCurve25519Point , X:Int , Y:Int ) ) , # okVal ( # vField ( # tCurve25519Scalar , S:Int ) ) ) => # okVal ( edwardsScalarMul ( # tCurve25519Point , X:Int , Y:Int , S:Int , curve25519BaseMod ( ) , curve25519EdwardsD ( ) ) ) [label(zkir--semantics--curves--eval_ecmul_c25519)]
+  // KRS zkir-krs/src/semantics/curves.rs: eval_ecmul_err_p
+  rule evalEcMul ( # errVal ( Msg:String ) , _:ValOrErr ) => # errVal ( Msg:String ) [label(zkir--semantics--curves--eval_ecmul_err_p)]
+  // KRS zkir-krs/src/semantics/curves.rs: eval_ecmul_err_s
+  rule evalEcMul ( # okVal ( _:ZkirVal ) , # errVal ( Msg:String ) ) => # errVal ( Msg:String ) [label(zkir--semantics--curves--eval_ecmul_err_s)]
+  // KRS zkir-krs/src/semantics/curves.rs: eval_ecmul_jj
+  rule evalEcMul ( # okVal ( # vPointAffine ( # tJubjubPoint , X:Int , Y:Int ) ) , # okVal ( # vField ( # tJubjubScalar , S:Int ) ) ) => # okVal ( edwardsScalarMul ( # tJubjubPoint , X:Int , Y:Int , S:Int , frModulus ( ) , jubjubEdwardsD ( ) ) ) [label(zkir--semantics--curves--eval_ecmul_jj)]
+  // KRS zkir-krs/src/semantics/curves.rs: eval_ecmul_k256_aff
+  rule evalEcMul ( # okVal ( # vPointAffine ( # tSecp256k1Point , X:Int , Y:Int ) ) , # okVal ( # vField ( # tSecp256k1Scalar , S:Int ) ) ) => # okVal ( weierstrassScalarMul ( # tSecp256k1Point , # vPointAffine ( # tSecp256k1Point , X:Int , Y:Int ) , S:Int , secp256k1BaseMod ( ) , 0 ) ) [label(zkir--semantics--curves--eval_ecmul_k256_aff)]
+  // KRS zkir-krs/src/semantics/curves.rs: eval_ecmul_k256_inf
+  rule evalEcMul ( # okVal ( # vPointInf ( # tSecp256k1Point ) ) , # okVal ( # vField ( # tSecp256k1Scalar , _:Int ) ) ) => # okVal ( # vPointInf ( # tSecp256k1Point ) ) [label(zkir--semantics--curves--eval_ecmul_k256_inf)]
+  // KRS zkir-krs/src/semantics/curves.rs: eval_ecmul_p256_aff
+  rule evalEcMul ( # okVal ( # vPointAffine ( # tSecp256r1Point , X:Int , Y:Int ) ) , # okVal ( # vField ( # tSecp256r1Scalar , S:Int ) ) ) => # okVal ( weierstrassScalarMul ( # tSecp256r1Point , # vPointAffine ( # tSecp256r1Point , X:Int , Y:Int ) , S:Int , secp256r1BaseMod ( ) , secp256r1BaseMod ( ) -Int 3 ) ) [label(zkir--semantics--curves--eval_ecmul_p256_aff)]
+  // KRS zkir-krs/src/semantics/curves.rs: eval_ecmul_p256_inf
+  rule evalEcMul ( # okVal ( # vPointInf ( # tSecp256r1Point ) ) , # okVal ( # vField ( # tSecp256r1Scalar , _:Int ) ) ) => # okVal ( # vPointInf ( # tSecp256r1Point ) ) [label(zkir--semantics--curves--eval_ecmul_p256_inf)]
+  // KRS zkir-krs/src/semantics/curves.rs: eval_ecmulg_bad
+  rule evalEcMulGenerator ( _:ValOrErr ) => # errVal ( #token("\"unsupported ec_mul_generator scalar type\"","String")::String ) [owise, label(zkir--semantics--curves--eval_ecmulg_bad)]
+  // KRS zkir-krs/src/semantics/curves.rs: eval_ecmulg_c25519
+  rule evalEcMulGenerator ( # okVal ( # vField ( # tCurve25519Scalar , S:Int ) ) ) => # okVal ( edwardsScalarMul ( # tCurve25519Point , curve25519GenX ( ) , curve25519GenY ( ) , S:Int , curve25519BaseMod ( ) , curve25519EdwardsD ( ) ) ) [label(zkir--semantics--curves--eval_ecmulg_c25519)]
+  // KRS zkir-krs/src/semantics/curves.rs: eval_ecmulg_err
+  rule evalEcMulGenerator ( # errVal ( Msg:String ) ) => # errVal ( Msg:String ) [label(zkir--semantics--curves--eval_ecmulg_err)]
+  // KRS zkir-krs/src/semantics/curves.rs: eval_ecmulg_jj
+  rule evalEcMulGenerator ( # okVal ( # vField ( # tJubjubScalar , S:Int ) ) ) => # okVal ( edwardsScalarMul ( # tJubjubPoint , jubjubGenX ( ) , jubjubGenY ( ) , S:Int , frModulus ( ) , jubjubEdwardsD ( ) ) ) [label(zkir--semantics--curves--eval_ecmulg_jj)]
+  // KRS zkir-krs/src/semantics/curves.rs: eval_ecmulg_k256
+  rule evalEcMulGenerator ( # okVal ( # vField ( # tSecp256k1Scalar , S:Int ) ) ) => # okVal ( weierstrassScalarMul ( # tSecp256k1Point , # vPointAffine ( # tSecp256k1Point , secp256k1GenX ( ) , secp256k1GenY ( ) ) , S:Int , secp256k1BaseMod ( ) , 0 ) ) [label(zkir--semantics--curves--eval_ecmulg_k256)]
+  // KRS zkir-krs/src/semantics/curves.rs: eval_ecmulg_p256
+  rule evalEcMulGenerator ( # okVal ( # vField ( # tSecp256r1Scalar , S:Int ) ) ) => # okVal ( weierstrassScalarMul ( # tSecp256r1Point , # vPointAffine ( # tSecp256r1Point , secp256r1GenX ( ) , secp256r1GenY ( ) ) , S:Int , secp256r1BaseMod ( ) , secp256r1BaseMod ( ) -Int 3 ) ) [label(zkir--semantics--curves--eval_ecmulg_p256)]
+  // KRS zkir-krs/src/semantics/curves.rs: eval_fc_bad
+  rule evalFromCoordinates ( _:ValOrErr , _:ValOrErr ) => # errVal ( #token("\"unsupported from_coordinates types\"","String")::String ) [owise, label(zkir--semantics--curves--eval_fc_bad)]
+  // KRS zkir-krs/src/semantics/curves.rs: eval_fc_c25519
+  rule evalFromCoordinates ( # okVal ( # vField ( # tCurve25519Base , X:Int ) ) , # okVal ( # vField ( # tCurve25519Base , Y:Int ) ) ) => checkFromCoordsEdwards ( # tCurve25519Point , X:Int , Y:Int , curve25519BaseMod ( ) , curve25519EdwardsD ( ) , curve25519ScalarMod ( ) ) [label(zkir--semantics--curves--eval_fc_c25519)]
+  // KRS zkir-krs/src/semantics/curves.rs: eval_fc_err_x
+  rule evalFromCoordinates ( # errVal ( Msg:String ) , _:ValOrErr ) => # errVal ( Msg:String ) [label(zkir--semantics--curves--eval_fc_err_x)]
+  // KRS zkir-krs/src/semantics/curves.rs: eval_fc_err_y
+  rule evalFromCoordinates ( # okVal ( _:ZkirVal ) , # errVal ( Msg:String ) ) => # errVal ( Msg:String ) [label(zkir--semantics--curves--eval_fc_err_y)]
+  // KRS zkir-krs/src/semantics/curves.rs: eval_fc_jj
+  rule evalFromCoordinates ( # okVal ( # vNative ( X:Int ) ) , # okVal ( # vNative ( Y:Int ) ) ) => checkFromCoordsEdwards ( # tJubjubPoint , X:Int , Y:Int , frModulus ( ) , jubjubEdwardsD ( ) , jubjubScalarMod ( ) ) [label(zkir--semantics--curves--eval_fc_jj)]
+  // KRS zkir-krs/src/semantics/curves.rs: eval_fc_k256
+  rule evalFromCoordinates ( # okVal ( # vField ( # tSecp256k1Base , X:Int ) ) , # okVal ( # vField ( # tSecp256k1Base , Y:Int ) ) ) => checkFromCoordsWeierstrass ( # tSecp256k1Point , X:Int , Y:Int , secp256k1BaseMod ( ) , 0 , 7 ) [label(zkir--semantics--curves--eval_fc_k256)]
+  // KRS zkir-krs/src/semantics/curves.rs: eval_fc_p256
+  rule evalFromCoordinates ( # okVal ( # vField ( # tSecp256r1Base , X:Int ) ) , # okVal ( # vField ( # tSecp256r1Base , Y:Int ) ) ) => checkFromCoordsWeierstrass ( # tSecp256r1Point , X:Int , Y:Int , secp256r1BaseMod ( ) , secp256r1BaseMod ( ) -Int 3 , secp256r1B ( ) ) [label(zkir--semantics--curves--eval_fc_p256)]
+  // KRS zkir-krs/src/semantics/curves.rs: eval_jsfn_bad
+  rule evalJubjubScalarFromNative ( _:ValOrErr ) => # errVal ( #token("\"jubjub_scalar_from_native expects Native operand\"","String")::String ) [owise, label(zkir--semantics--curves--eval_jsfn_bad)]
+  // KRS zkir-krs/src/semantics/curves.rs: eval_jsfn_err
+  rule evalJubjubScalarFromNative ( # errVal ( Msg:String ) ) => # errVal ( Msg:String ) [label(zkir--semantics--curves--eval_jsfn_err)]
+  // KRS zkir-krs/src/semantics/curves.rs: eval_jsfn_ok
+  rule evalJubjubScalarFromNative ( # okVal ( # vNative ( X:Int ) ) ) => # okVal ( # vField ( # tJubjubScalar , X:Int modInt jubjubScalarMod ( ) ) ) [label(zkir--semantics--curves--eval_jsfn_ok)]
+  // KRS zkir-krs/src/semantics/curves.rs: fhibits_c25519_s
+  rule foreignHiBits ( # tCurve25519Scalar ) => 51 [label(zkir--semantics--curves--fhibits_c25519_s)]
+  // KRS zkir-krs/src/semantics/curves.rs: fhibits_other
+  rule foreignHiBits ( _:RtType ) => 64 [owise, label(zkir--semantics--curves--fhibits_other)]
+  // KRS zkir-krs/src/semantics/curves.rs: flobits_c25519_s
+  rule foreignLoBits ( # tCurve25519Scalar ) => 204 [label(zkir--semantics--curves--flobits_c25519_s)]
+  // KRS zkir-krs/src/semantics/curves.rs: flobits_other
+  rule foreignLoBits ( _:RtType ) => 192 [owise, label(zkir--semantics--curves--flobits_other)]
+  // KRS zkir-krs/src/semantics/curves.rs: fmod_25519_b
+  rule fieldModulus ( # tCurve25519Base ) => curve25519BaseMod ( ) [label(zkir--semantics--curves--fmod_25519_b)]
+  // KRS zkir-krs/src/semantics/curves.rs: fmod_25519_s
+  rule fieldModulus ( # tCurve25519Scalar ) => curve25519ScalarMod ( ) [label(zkir--semantics--curves--fmod_25519_s)]
+  // KRS zkir-krs/src/semantics/curves.rs: fmod_jj_s
+  rule fieldModulus ( # tJubjubScalar ) => jubjubScalarMod ( ) [label(zkir--semantics--curves--fmod_jj_s)]
+  // KRS zkir-krs/src/semantics/curves.rs: fmod_k256_b
+  rule fieldModulus ( # tSecp256k1Base ) => secp256k1BaseMod ( ) [label(zkir--semantics--curves--fmod_k256_b)]
+  // KRS zkir-krs/src/semantics/curves.rs: fmod_k256_s
+  rule fieldModulus ( # tSecp256k1Scalar ) => secp256k1ScalarMod ( ) [label(zkir--semantics--curves--fmod_k256_s)]
+  // KRS zkir-krs/src/semantics/curves.rs: fmod_native
+  rule fieldModulus ( # tNative ) => frModulus ( ) [label(zkir--semantics--curves--fmod_native)]
+  // KRS zkir-krs/src/semantics/curves.rs: fmod_other
+  rule fieldModulus ( _:RtType ) => 0 [owise, label(zkir--semantics--curves--fmod_other)]
+  // KRS zkir-krs/src/semantics/curves.rs: fmod_p256_b
+  rule fieldModulus ( # tSecp256r1Base ) => secp256r1BaseMod ( ) [label(zkir--semantics--curves--fmod_p256_b)]
+  // KRS zkir-krs/src/semantics/curves.rs: fmod_p256_s
+  rule fieldModulus ( # tSecp256r1Scalar ) => secp256r1ScalarMod ( ) [label(zkir--semantics--curves--fmod_p256_s)]
+  // KRS zkir-krs/src/semantics/curves.rs: FromBytesField, branch 1
+  rule fromBytesField ( Bs:IntList , _:RtType , _:Int , Require32:Bool ) => # errVal ( #token("\"from_bytes32 requires Bytes<32>\"","String")::String )
+    requires Require32:Bool andThenBool (intListLen ( Bs:IntList ) =/=Int 32) [label(zkir--semantics--curves--from_bytes_field_1)]
+  // KRS zkir-krs/src/semantics/curves.rs: FromBytesField, branch 2
+  rule fromBytesField ( Bs:IntList , Ty:RtType , M:Int , Require32:Bool ) => # okVal ( # vField ( Ty:RtType , leBytesToIntModP ( Bs:IntList , 1 , 0 , M:Int ) ) )
+    requires notBool (Require32:Bool andThenBool (intListLen ( Bs:IntList ) =/=Int 32)) [label(zkir--semantics--curves--from_bytes_field_2)]
+  // KRS zkir-krs/src/semantics/curves.rs: FromBytesSec1, branch 1
+  rule fromBytesSec1 ( _:RtType , _:IntList , _:Int , _:Int , _:Int , Require32:Bool ) => # errVal ( #token("\"from_bytes32 cannot decode 33-byte SEC1 point\"","String")::String )
+    requires Require32:Bool [label(zkir--semantics--curves--from_bytes_sec1_1)]
+  // KRS zkir-krs/src/semantics/curves.rs: FromBytesSec1, branch 2
+  rule fromBytesSec1 ( Ty:RtType , Bs:IntList , P:Int , A:Int , B:Int , Require32:Bool ) => decompressSec1 ( Ty:RtType , Bs:IntList , P:Int , A:Int , B:Int )
+    requires notBool Require32:Bool [label(zkir--semantics--curves--from_bytes_sec1_2)]
+  // KRS zkir-krs/src/semantics/curves.rs: is_ed_id_ok
+  rule isEdwardsIdentity ( # vPointAffine ( _:RtType , X:Int , Y:Int ) ) => (X:Int ==Int 0) andThenBool (Y:Int ==Int 1) [label(zkir--semantics--curves--is_ed_id_ok)]
+  // KRS zkir-krs/src/semantics/curves.rs: is_ed_id_other
+  rule isEdwardsIdentity ( _:ZkirVal ) => false [owise, label(zkir--semantics--curves--is_ed_id_other)]
+  // KRS zkir-krs/src/semantics/curves.rs: JubjubEdwardsD
+  rule jubjubEdwardsD ( ) => strToBase ( #token("\"2a9318e74bfa2b48f5fd9207e6bd7fd4292d7f6d37579d2601065fd6d6343eb1\"","String")::String , 16 ) [label(zkir--semantics--curves--jubjub_edwards_d)]
+  // KRS zkir-krs/src/semantics/curves.rs: JubjubGenX
+  rule jubjubGenX ( ) => strToBase ( #token("\"03ea5c4673a121ca35ed37ee3b172f5ee04315c657fbe375f512dfea318d56fe5\"","String")::String , 16 ) [label(zkir--semantics--curves--jubjub_gen_x)]
+  // KRS zkir-krs/src/semantics/curves.rs: JubjubGenY
+  rule jubjubGenY ( ) => strToBase ( #token("\"57137b83ea6edb4f78f7d30d3f616cb3b9aa6e8e40808413c10cea38d50c55cb\"","String")::String , 16 ) [label(zkir--semantics--curves--jubjub_gen_y)]
+  // KRS zkir-krs/src/semantics/curves.rs: JubjubScalarMod
+  rule jubjubScalarMod ( ) => strToBase ( #token("\"0e7db4ea6533afa906673b0101343b00a6682093ccc81082d0970e5ed6f72cb7\"","String")::String , 16 ) [label(zkir--semantics--curves--jubjub_scalar_mod)]
+  // KRS zkir-krs/src/semantics/curves.rs: le_b2imp_cons
+  rule leBytesToIntModP ( # icons ( B:Int , T:IntList ) , Mult:Int , Acc:Int , M:Int ) => leBytesToIntModP ( T:IntList , modMul ( Mult:Int , 256 , M:Int ) , modAdd ( Acc:Int , modMul ( B:Int , Mult:Int , M:Int ) , M:Int ) , M:Int ) [label(zkir--semantics--curves--le_b2imp_cons)]
+  // KRS zkir-krs/src/semantics/curves.rs: le_b2imp_nil
+  rule leBytesToIntModP ( . IntList , _:Int , Acc:Int , _:Int ) => Acc:Int [label(zkir--semantics--curves--le_b2imp_nil)]
+  // KRS zkir-krs/src/semantics/curves.rs: ModAdd
+  rule modAdd ( A:Int , B:Int , M:Int ) => (A:Int +Int B:Int) modInt M:Int [label(zkir--semantics--curves--mod_add)]
+  // KRS zkir-krs/src/semantics/curves.rs: ModInv
+  rule modInv ( A:Int , M:Int ) => powMod ( A:Int , M:Int -Int 2 , M:Int ) [label(zkir--semantics--curves--mod_inv)]
+  // KRS zkir-krs/src/semantics/curves.rs: ModMul
+  rule modMul ( A:Int , B:Int , M:Int ) => (A:Int *Int B:Int) modInt M:Int [label(zkir--semantics--curves--mod_mul)]
+  // KRS zkir-krs/src/semantics/curves.rs: ModNeg, branch 1
+  rule modNeg ( A:Int , _:Int ) => 0
+    requires A:Int ==Int 0 [label(zkir--semantics--curves--mod_neg_1)]
+  // KRS zkir-krs/src/semantics/curves.rs: ModNeg, branch 2
+  rule modNeg ( A:Int , M:Int ) => M:Int -Int A:Int
+    requires notBool (A:Int ==Int 0) [label(zkir--semantics--curves--mod_neg_2)]
+  // KRS zkir-krs/src/semantics/curves.rs: ModSub
+  rule modSub ( A:Int , B:Int , M:Int ) => (A:Int -Int B:Int) modInt M:Int [label(zkir--semantics--curves--mod_sub)]
+  // KRS zkir-krs/src/semantics/curves.rs: ReturnSec1Bytes, branch 1
+  rule returnSec1Bytes ( _:IntList , Require32:Bool ) => # errVal ( #token("\"into_bytes32 requires 32-byte encoding\"","String")::String )
+    requires Require32:Bool [label(zkir--semantics--curves--return_sec1_bytes_1)]
+  // KRS zkir-krs/src/semantics/curves.rs: ReturnSec1Bytes, branch 2
+  rule returnSec1Bytes ( Bs:IntList , Require32:Bool ) => # okVal ( # vBytes ( Bs:IntList ) )
+    requires notBool Require32:Bool [label(zkir--semantics--curves--return_sec1_bytes_2)]
+  // KRS zkir-krs/src/semantics/curves.rs: Secp256k1BaseMod
+  rule secp256k1BaseMod ( ) => strToBase ( #token("\"fffffffffffffffffffffffffffffffffffffffffffffffffffffffefffffc2f\"","String")::String , 16 ) [label(zkir--semantics--curves--secp256k1_base_mod)]
+  // KRS zkir-krs/src/semantics/curves.rs: Secp256k1GenX
+  rule secp256k1GenX ( ) => strToBase ( #token("\"79be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798\"","String")::String , 16 ) [label(zkir--semantics--curves--secp256k1_gen_x)]
+  // KRS zkir-krs/src/semantics/curves.rs: Secp256k1GenY
+  rule secp256k1GenY ( ) => strToBase ( #token("\"483ada7726a3c4655da4fbfc0e1108a8fd17b448a68554199c47d08ffb10d4b8\"","String")::String , 16 ) [label(zkir--semantics--curves--secp256k1_gen_y)]
+  // KRS zkir-krs/src/semantics/curves.rs: Secp256k1ScalarMod
+  rule secp256k1ScalarMod ( ) => strToBase ( #token("\"fffffffffffffffffffffffffffffffebaaedce6af48a03bbfd25e8cd0364141\"","String")::String , 16 ) [label(zkir--semantics--curves--secp256k1_scalar_mod)]
+  // KRS zkir-krs/src/semantics/curves.rs: Secp256r1B
+  rule secp256r1B ( ) => strToBase ( #token("\"5ac635d8aa3a93e7b3ebbd55769886bc651d06b0cc53b0f63bce3c3e27d2604b\"","String")::String , 16 ) [label(zkir--semantics--curves--secp256r1_b)]
+  // KRS zkir-krs/src/semantics/curves.rs: Secp256r1BaseMod
+  rule secp256r1BaseMod ( ) => strToBase ( #token("\"ffffffff00000001000000000000000000000000ffffffffffffffffffffffff\"","String")::String , 16 ) [label(zkir--semantics--curves--secp256r1_base_mod)]
+  // KRS zkir-krs/src/semantics/curves.rs: Secp256r1GenX
+  rule secp256r1GenX ( ) => strToBase ( #token("\"6b17d1f2e12c4247f8bce6e563a440f277037d812deb33a0f4a13945d898c296\"","String")::String , 16 ) [label(zkir--semantics--curves--secp256r1_gen_x)]
+  // KRS zkir-krs/src/semantics/curves.rs: Secp256r1GenY
+  rule secp256r1GenY ( ) => strToBase ( #token("\"4fe342e2fe1a7f9b8ee7eb4a7c0f9e162bce33576b315ececbb6406837bf51f5\"","String")::String , 16 ) [label(zkir--semantics--curves--secp256r1_gen_y)]
+  // KRS zkir-krs/src/semantics/curves.rs: Secp256r1ScalarMod
+  rule secp256r1ScalarMod ( ) => strToBase ( #token("\"ffffffff00000000ffffffffffffffffbce6faada7179e84f3b9cac2fc632551\"","String")::String , 16 ) [label(zkir--semantics--curves--secp256r1_scalar_mod)]
+  // KRS zkir-krs/src/semantics/curves.rs: SqrtCurve25519
+  rule sqrtCurve25519 ( Z:Int ) => sqrtCurve25519Check ( Z:Int , powMod ( Z:Int , (curve25519BaseMod ( ) +Int 3) divInt 8 , curve25519BaseMod ( ) ) , curve25519BaseMod ( ) ) [label(zkir--semantics--curves--sqrt_curve25519)]
+  // KRS zkir-krs/src/semantics/curves.rs: SqrtCurve25519Alt, branch 1
+  rule sqrtCurve25519Alt ( Z:Int , Cand:Int , P:Int ) => Cand:Int
+    requires modMul ( Cand:Int , Cand:Int , P:Int ) ==Int Z:Int [label(zkir--semantics--curves--sqrt_curve25519_alt_1)]
+  // KRS zkir-krs/src/semantics/curves.rs: SqrtCurve25519Alt, branch 2
+  rule sqrtCurve25519Alt ( Z:Int , Cand:Int , P:Int ) => -1
+    requires notBool (modMul ( Cand:Int , Cand:Int , P:Int ) ==Int Z:Int) [label(zkir--semantics--curves--sqrt_curve25519_alt_2)]
+  // KRS zkir-krs/src/semantics/curves.rs: SqrtCurve25519Check, branch 1
+  rule sqrtCurve25519Check ( Z:Int , Cand:Int , P:Int ) => Cand:Int
+    requires modMul ( Cand:Int , Cand:Int , P:Int ) ==Int Z:Int [label(zkir--semantics--curves--sqrt_curve25519_check_1)]
+  // KRS zkir-krs/src/semantics/curves.rs: SqrtCurve25519Check, branch 2
+  rule sqrtCurve25519Check ( Z:Int , Cand:Int , P:Int ) => sqrtCurve25519Alt ( Z:Int , modMul ( Cand:Int , powMod ( 2 , (P:Int -Int 1) divInt 4 , P:Int ) , P:Int ) , P:Int )
+    requires notBool (modMul ( Cand:Int , Cand:Int , P:Int ) ==Int Z:Int) [label(zkir--semantics--curves--sqrt_curve25519_check_2)]
+  // KRS zkir-krs/src/semantics/curves.rs: SqrtFr, branch 1
+  rule sqrtFr ( N:Int ) => 0
+    requires N:Int ==Int 0 [label(zkir--semantics--curves--sqrt_fr_1)]
+  // KRS zkir-krs/src/semantics/curves.rs: SqrtFr, branch 2
+  rule sqrtFr ( N:Int ) => -1
+    requires (notBool (N:Int ==Int 0)) andThenBool (powMod ( N:Int , (frModulus ( ) -Int 1) divInt 2 , frModulus ( ) ) =/=Int 1) [label(zkir--semantics--curves--sqrt_fr_2)]
+  // KRS zkir-krs/src/semantics/curves.rs: SqrtFr, branch 3
+  rule sqrtFr ( N:Int ) => tonelliStart ( N:Int , (frModulus ( ) -Int 1) divInt pow2 ( 32 ) , frModulus ( ) )
+    requires (notBool (N:Int ==Int 0)) andThenBool (notBool (powMod ( N:Int , (frModulus ( ) -Int 1) divInt 2 , frModulus ( ) ) =/=Int 1)) [label(zkir--semantics--curves--sqrt_fr_3)]
+  // KRS zkir-krs/src/semantics/curves.rs: TonelliAdvance
+  rule tonelliAdvance ( I:Int , B:Int , T:Int , R:Int , P:Int ) => tonelliLoop ( I:Int , modMul ( B:Int , B:Int , P:Int ) , modMul ( T:Int , modMul ( B:Int , B:Int , P:Int ) , P:Int ) , modMul ( R:Int , B:Int , P:Int ) , P:Int ) [label(zkir--semantics--curves--tonelli_advance)]
+  // KRS zkir-krs/src/semantics/curves.rs: TonelliFindI, branch 1
+  rule tonelliFindI ( Cur:Int , I:Int , _:Int ) => I:Int
+    requires Cur:Int ==Int 1 [label(zkir--semantics--curves--tonelli_find_i_1)]
+  // KRS zkir-krs/src/semantics/curves.rs: TonelliFindI, branch 2
+  rule tonelliFindI ( Cur:Int , I:Int , P:Int ) => tonelliFindI ( modMul ( Cur:Int , Cur:Int , P:Int ) , I:Int +Int 1 , P:Int )
+    requires notBool (Cur:Int ==Int 1) [label(zkir--semantics--curves--tonelli_find_i_2)]
+  // KRS zkir-krs/src/semantics/curves.rs: TonelliLoop, branch 1
+  rule tonelliLoop ( _:Int , _:Int , T:Int , R:Int , _:Int ) => R:Int
+    requires T:Int ==Int 1 [label(zkir--semantics--curves--tonelli_loop_1)]
+  // KRS zkir-krs/src/semantics/curves.rs: TonelliLoop, branch 2
+  rule tonelliLoop ( M:Int , C:Int , T:Int , R:Int , P:Int ) => tonelliStep ( M:Int , C:Int , T:Int , R:Int , tonelliFindI ( T:Int , 0 , P:Int ) , P:Int )
+    requires notBool (T:Int ==Int 1) [label(zkir--semantics--curves--tonelli_loop_2)]
+  // KRS zkir-krs/src/semantics/curves.rs: TonelliStart
+  rule tonelliStart ( N:Int , Q:Int , P:Int ) => tonelliLoop ( 32 , powMod ( 7 , Q:Int , P:Int ) , powMod ( N:Int , Q:Int , P:Int ) , powMod ( N:Int , (Q:Int +Int 1) divInt 2 , P:Int ) , P:Int ) [label(zkir--semantics--curves--tonelli_start)]
+  // KRS zkir-krs/src/semantics/curves.rs: TonelliStep
+  rule tonelliStep ( M:Int , C:Int , T:Int , R:Int , I:Int , P:Int ) => tonelliAdvance ( I:Int , powMod ( C:Int , pow2 ( (M:Int -Int I:Int) -Int 1 ) , P:Int ) , T:Int , R:Int , P:Int ) [label(zkir--semantics--curves--tonelli_step)]
+  // KRS zkir-krs/src/semantics/curves.rs: w_add_aff
+  rule weierstrassAdd ( Ty:RtType , # vPointAffine ( _:RtType , X1:Int , Y1:Int ) , # vPointAffine ( _:RtType , X2:Int , Y2:Int ) , P:Int , A:Int ) => weierstrassAddAffine ( Ty:RtType , X1:Int , Y1:Int , X2:Int , Y2:Int , P:Int , A:Int ) [label(zkir--semantics--curves--w_add_aff)]
+  // KRS zkir-krs/src/semantics/curves.rs: w_add_inf_both
+  rule weierstrassAdd ( Ty:RtType , # vPointInf ( _:RtType ) , # vPointInf ( _:RtType ) , _:Int , _:Int ) => # vPointInf ( Ty:RtType ) [label(zkir--semantics--curves--w_add_inf_both)]
+  // KRS zkir-krs/src/semantics/curves.rs: w_add_inf_l
+  rule weierstrassAdd ( _:RtType , # vPointInf ( _:RtType ) , # vPointAffine ( T:RtType , X:Int , Y:Int ) , _:Int , _:Int ) => # vPointAffine ( T:RtType , X:Int , Y:Int ) [label(zkir--semantics--curves--w_add_inf_l)]
+  // KRS zkir-krs/src/semantics/curves.rs: w_add_inf_r
+  rule weierstrassAdd ( _:RtType , # vPointAffine ( T:RtType , X:Int , Y:Int ) , # vPointInf ( _:RtType ) , _:Int , _:Int ) => # vPointAffine ( T:RtType , X:Int , Y:Int ) [label(zkir--semantics--curves--w_add_inf_r)]
+  // KRS zkir-krs/src/semantics/curves.rs: w_add_other
+  rule weierstrassAdd ( Ty:RtType , _:ZkirVal , _:ZkirVal , _:Int , _:Int ) => # vPointInf ( Ty:RtType ) [owise, label(zkir--semantics--curves--w_add_other)]
+  // KRS zkir-krs/src/semantics/curves.rs: WeierstrassAddAffine, branch 1.1
+  rule weierstrassAddAffine ( Ty:RtType , X1:Int , Y1:Int , X2:Int , Y2:Int , P:Int , _:Int ) => # vPointInf ( Ty:RtType )
+    requires (X1:Int ==Int X2:Int) andThenBool (modAdd ( Y1:Int , Y2:Int , P:Int ) ==Int 0) [label(zkir--semantics--curves--weierstrass_add_affine_1_1)]
+  // KRS zkir-krs/src/semantics/curves.rs: WeierstrassAddAffine, branch 1.2
+  rule weierstrassAddAffine ( Ty:RtType , X1:Int , Y1:Int , X2:Int , Y2:Int , P:Int , A:Int ) => weierstrassFromSlope ( Ty:RtType , X1:Int , Y1:Int , X2:Int , modMul ( modAdd ( modMul ( 3 , modMul ( X1:Int , X1:Int , P:Int ) , P:Int ) , A:Int , P:Int ) , modInv ( modMul ( 2 , Y1:Int , P:Int ) , P:Int ) , P:Int ) , P:Int )
+    requires (X1:Int ==Int X2:Int) andThenBool (notBool (modAdd ( Y1:Int , Y2:Int , P:Int ) ==Int 0)) [label(zkir--semantics--curves--weierstrass_add_affine_1_2)]
+  // KRS zkir-krs/src/semantics/curves.rs: WeierstrassAddAffine, branch 2
+  rule weierstrassAddAffine ( Ty:RtType , X1:Int , Y1:Int , X2:Int , Y2:Int , P:Int , _:Int ) => weierstrassFromSlope ( Ty:RtType , X1:Int , Y1:Int , X2:Int , modMul ( modSub ( Y2:Int , Y1:Int , P:Int ) , modInv ( modSub ( X2:Int , X1:Int , P:Int ) , P:Int ) , P:Int ) , P:Int )
+    requires notBool (X1:Int ==Int X2:Int) [label(zkir--semantics--curves--weierstrass_add_affine_2)]
+  // KRS zkir-krs/src/semantics/curves.rs: WeierstrassFinish
+  rule weierstrassFinish ( Ty:RtType , X1:Int , Y1:Int , Lam:Int , X3:Int , P:Int ) => # vPointAffine ( Ty:RtType , X3:Int , modSub ( modMul ( Lam:Int , modSub ( X1:Int , X3:Int , P:Int ) , P:Int ) , Y1:Int , P:Int ) ) [label(zkir--semantics--curves--weierstrass_finish)]
+  // KRS zkir-krs/src/semantics/curves.rs: WeierstrassFromSlope
+  rule weierstrassFromSlope ( Ty:RtType , X1:Int , Y1:Int , X2:Int , Lam:Int , P:Int ) => weierstrassFinish ( Ty:RtType , X1:Int , Y1:Int , Lam:Int , modSub ( modSub ( modMul ( Lam:Int , Lam:Int , P:Int ) , X1:Int , P:Int ) , X2:Int , P:Int ) , P:Int ) [label(zkir--semantics--curves--weierstrass_from_slope)]
+  // KRS zkir-krs/src/semantics/curves.rs: WeierstrassOnCurve
+  rule weierstrassOnCurve ( X:Int , Y:Int , P:Int , A:Int , B:Int ) => modMul ( Y:Int , Y:Int , P:Int ) ==Int modAdd ( modAdd ( modMul ( modMul ( X:Int , X:Int , P:Int ) , X:Int , P:Int ) , modMul ( A:Int , X:Int , P:Int ) , P:Int ) , B:Int , P:Int ) [label(zkir--semantics--curves--weierstrass_on_curve)]
+  // KRS zkir-krs/src/semantics/curves.rs: WeierstrassScalarMul
+  rule weierstrassScalarMul ( Ty:RtType , Pt:ZkirVal , S:Int , P:Int , A:Int ) => weierstrassScalarMulLoop ( Ty:RtType , # vPointInf ( Ty:RtType ) , Pt:ZkirVal , S:Int , P:Int , A:Int ) [label(zkir--semantics--curves--weierstrass_scalar_mul)]
+  // KRS zkir-krs/src/semantics/curves.rs: WeierstrassScalarMulLoop, branch 1
+  rule weierstrassScalarMulLoop ( _:RtType , Acc:ZkirVal , _:ZkirVal , S:Int , _:Int , _:Int ) => Acc:ZkirVal
+    requires S:Int <=Int 0 [label(zkir--semantics--curves--weierstrass_scalar_mul_loop_1)]
+  // KRS zkir-krs/src/semantics/curves.rs: WeierstrassScalarMulLoop, branch 2
+  rule weierstrassScalarMulLoop ( Ty:RtType , Acc:ZkirVal , Base:ZkirVal , S:Int , P:Int , A:Int ) => weierstrassScalarMulLoop ( Ty:RtType , weierstrassAdd ( Ty:RtType , Acc:ZkirVal , Base:ZkirVal , P:Int , A:Int ) , weierstrassAdd ( Ty:RtType , Base:ZkirVal , Base:ZkirVal , P:Int , A:Int ) , S:Int divInt 2 , P:Int , A:Int )
+    requires (notBool (S:Int <=Int 0)) andThenBool ((S:Int modInt 2) ==Int 1) [label(zkir--semantics--curves--weierstrass_scalar_mul_loop_2)]
+  // KRS zkir-krs/src/semantics/curves.rs: WeierstrassScalarMulLoop, branch 3
+  rule weierstrassScalarMulLoop ( Ty:RtType , Acc:ZkirVal , Base:ZkirVal , S:Int , P:Int , A:Int ) => weierstrassScalarMulLoop ( Ty:RtType , Acc:ZkirVal , weierstrassAdd ( Ty:RtType , Base:ZkirVal , Base:ZkirVal , P:Int , A:Int ) , S:Int divInt 2 , P:Int , A:Int )
+    requires (notBool (S:Int <=Int 0)) andThenBool (notBool ((S:Int modInt 2) ==Int 1)) [label(zkir--semantics--curves--weierstrass_scalar_mul_loop_3)]
   // KRS zkir-krs/src/semantics/mod.rs: decode_he_cons
   rule decodeHexImmElems ( H:HexImmStr , T:HexImmElems ) => combineDecodedHex ( decodeHexImm ( H:HexImmStr ) , decodeHexImmElems ( T:HexImmElems ) ) [label(zkir--semantics--decode_he_cons)]
   // KRS zkir-krs/src/semantics/mod.rs: decode_he_one
@@ -1945,14 +2826,50 @@ module ZKIR
   rule decodeHexImmList ( [ ] ) => # okInts ( . IntList ) [label(zkir--semantics--decode_hl_empty)]
   // KRS zkir-krs/src/semantics/mod.rs: decode_hl_ne
   rule decodeHexImmList ( [ Es:HexImmElems ] ) => decodeHexImmElems ( Es:HexImmElems ) [label(zkir--semantics--decode_hl_ne)]
+  // KRS zkir-krs/src/semantics/mod.rs: default_25519_b
+  rule defaultValForType ( # tCurve25519Base ) => # vField ( # tCurve25519Base , 0 ) [label(zkir--semantics--default_25519_b)]
+  // KRS zkir-krs/src/semantics/mod.rs: default_25519_pt
+  rule defaultValForType ( # tCurve25519Point ) => # vPointAffine ( # tCurve25519Point , 0 , 1 ) [label(zkir--semantics--default_25519_pt)]
+  // KRS zkir-krs/src/semantics/mod.rs: default_25519_s
+  rule defaultValForType ( # tCurve25519Scalar ) => # vField ( # tCurve25519Scalar , 0 ) [label(zkir--semantics--default_25519_s)]
   // KRS zkir-krs/src/semantics/mod.rs: default_bool
   rule defaultValForType ( # tBool ) => # vBool ( false ) [label(zkir--semantics--default_bool)]
   // KRS zkir-krs/src/semantics/mod.rs: default_byte
   rule defaultValForType ( # tByte ) => # vByte ( 0 ) [label(zkir--semantics--default_byte)]
   // KRS zkir-krs/src/semantics/mod.rs: default_bytes
   rule defaultValForType ( # tBytes ( N:Int ) ) => # vBytes ( repeatZeros ( N:Int ) ) [label(zkir--semantics--default_bytes)]
+  // KRS zkir-krs/src/semantics/mod.rs: default_jj_pt
+  rule defaultValForType ( # tJubjubPoint ) => # vPointAffine ( # tJubjubPoint , 0 , 1 ) [label(zkir--semantics--default_jj_pt)]
+  // KRS zkir-krs/src/semantics/mod.rs: default_jj_s
+  rule defaultValForType ( # tJubjubScalar ) => # vField ( # tJubjubScalar , 0 ) [label(zkir--semantics--default_jj_s)]
+  // KRS zkir-krs/src/semantics/mod.rs: default_k256_b
+  rule defaultValForType ( # tSecp256k1Base ) => # vField ( # tSecp256k1Base , 0 ) [label(zkir--semantics--default_k256_b)]
+  // KRS zkir-krs/src/semantics/mod.rs: default_k256_pt
+  rule defaultValForType ( # tSecp256k1Point ) => # vPointInf ( # tSecp256k1Point ) [label(zkir--semantics--default_k256_pt)]
+  // KRS zkir-krs/src/semantics/mod.rs: default_k256_s
+  rule defaultValForType ( # tSecp256k1Scalar ) => # vField ( # tSecp256k1Scalar , 0 ) [label(zkir--semantics--default_k256_s)]
   // KRS zkir-krs/src/semantics/mod.rs: default_native
   rule defaultValForType ( # tNative ) => # vNative ( 0 ) [label(zkir--semantics--default_native)]
+  // KRS zkir-krs/src/semantics/mod.rs: default_p256_b
+  rule defaultValForType ( # tSecp256r1Base ) => # vField ( # tSecp256r1Base , 0 ) [label(zkir--semantics--default_p256_b)]
+  // KRS zkir-krs/src/semantics/mod.rs: default_p256_pt
+  rule defaultValForType ( # tSecp256r1Point ) => # vPointInf ( # tSecp256r1Point ) [label(zkir--semantics--default_p256_pt)]
+  // KRS zkir-krs/src/semantics/mod.rs: default_p256_s
+  rule defaultValForType ( # tSecp256r1Scalar ) => # vField ( # tSecp256r1Scalar , 0 ) [label(zkir--semantics--default_p256_s)]
+  // KRS zkir-krs/src/semantics/eval.rs: bind_ic_25519
+  rule bindIntoCoordsMap ( Mem:Map , # okVal ( # vPointAffine ( # tCurve25519Point , X:Int , Y:Int ) ) , Xn:String , Yn:String ) => # okMap ( Mem:Map [ Xn:String <- # vField ( # tCurve25519Base , X:Int ) ] [ Yn:String <- # vField ( # tCurve25519Base , Y:Int ) ] ) [label(zkir--semantics--eval--bind_ic_25519)]
+  // KRS zkir-krs/src/semantics/eval.rs: bind_ic_bad
+  rule bindIntoCoordsMap ( _:Map , _:ValOrErr , _:String , _:String ) => # errMap ( #token("\"into_coordinates expects curve point\"","String")::String ) [owise, label(zkir--semantics--eval--bind_ic_bad)]
+  // KRS zkir-krs/src/semantics/eval.rs: bind_ic_err
+  rule bindIntoCoordsMap ( _:Map , # errVal ( Msg:String ) , _:String , _:String ) => # errMap ( Msg:String ) [label(zkir--semantics--eval--bind_ic_err)]
+  // KRS zkir-krs/src/semantics/eval.rs: bind_ic_inf
+  rule bindIntoCoordsMap ( _:Map , # okVal ( # vPointInf ( _:RtType ) ) , _:String , _:String ) => # errMap ( #token("\"cannot extract coordinates of Weierstrass identity\"","String")::String ) [label(zkir--semantics--eval--bind_ic_inf)]
+  // KRS zkir-krs/src/semantics/eval.rs: bind_ic_jj
+  rule bindIntoCoordsMap ( Mem:Map , # okVal ( # vPointAffine ( # tJubjubPoint , X:Int , Y:Int ) ) , Xn:String , Yn:String ) => # okMap ( Mem:Map [ Xn:String <- # vNative ( X:Int ) ] [ Yn:String <- # vNative ( Y:Int ) ] ) [label(zkir--semantics--eval--bind_ic_jj)]
+  // KRS zkir-krs/src/semantics/eval.rs: bind_ic_k256
+  rule bindIntoCoordsMap ( Mem:Map , # okVal ( # vPointAffine ( # tSecp256k1Point , X:Int , Y:Int ) ) , Xn:String , Yn:String ) => # okMap ( Mem:Map [ Xn:String <- # vField ( # tSecp256k1Base , X:Int ) ] [ Yn:String <- # vField ( # tSecp256k1Base , Y:Int ) ] ) [label(zkir--semantics--eval--bind_ic_k256)]
+  // KRS zkir-krs/src/semantics/eval.rs: bind_ic_p256
+  rule bindIntoCoordsMap ( Mem:Map , # okVal ( # vPointAffine ( # tSecp256r1Point , X:Int , Y:Int ) ) , Xn:String , Yn:String ) => # okMap ( Mem:Map [ Xn:String <- # vField ( # tSecp256r1Base , X:Int ) ] [ Yn:String <- # vField ( # tSecp256r1Base , Y:Int ) ] ) [label(zkir--semantics--eval--bind_ic_p256)]
   // KRS zkir-krs/src/semantics/eval.rs: bind_nl_arity
   rule bindNativesLoop ( _:Map , _:IntList , _:StrList ) => # errMap ( #token("\"unexpected output length\"","String")::String ) [owise, label(zkir--semantics--eval--bind_nl_arity)]
   // KRS zkir-krs/src/semantics/eval.rs: bind_nl_done
@@ -1987,8 +2904,18 @@ module ZKIR
   rule checkEqualVals ( # errVal ( Msg:String ) , _:ValOrErr ) => # errVal ( Msg:String ) [label(zkir--semantics--eval--check_eq_err_a)]
   // KRS zkir-krs/src/semantics/eval.rs: check_eq_err_b
   rule checkEqualVals ( # okVal ( _:ZkirVal ) , # errVal ( Msg:String ) ) => # errVal ( Msg:String ) [label(zkir--semantics--eval--check_eq_err_b)]
+  // KRS zkir-krs/src/semantics/eval.rs: check_eq_field
+  rule checkEqualVals ( # okVal ( # vField ( T1:RtType , A:Int ) ) , # okVal ( # vField ( T2:RtType , B:Int ) ) ) => checkEqualSameTy ( T1:RtType , T2:RtType , A:Int ==Int B:Int , # vField ( T1:RtType , A:Int ) ) [label(zkir--semantics--eval--check_eq_field)]
   // KRS zkir-krs/src/semantics/eval.rs: check_eq_nat
   rule checkEqualVals ( # okVal ( # vNative ( A:Int ) ) , # okVal ( # vNative ( B:Int ) ) ) => checkEqualNat ( A:Int , B:Int ) [label(zkir--semantics--eval--check_eq_nat)]
+  // KRS zkir-krs/src/semantics/eval.rs: check_eq_pt_aa
+  rule checkEqualVals ( # okVal ( # vPointAffine ( T1:RtType , X1:Int , Y1:Int ) ) , # okVal ( # vPointAffine ( T2:RtType , X2:Int , Y2:Int ) ) ) => checkEqualSameTy ( T1:RtType , T2:RtType , (X1:Int ==Int X2:Int) andThenBool (Y1:Int ==Int Y2:Int) , # vPointAffine ( T1:RtType , X1:Int , Y1:Int ) ) [label(zkir--semantics--eval--check_eq_pt_aa)]
+  // KRS zkir-krs/src/semantics/eval.rs: check_eq_pt_ai
+  rule checkEqualVals ( # okVal ( # vPointAffine ( T1:RtType , _:Int , _:Int ) ) , # okVal ( # vPointInf ( T2:RtType ) ) ) => checkEqualSameTy ( T1:RtType , T2:RtType , false , # vPointInf ( T2:RtType ) ) [label(zkir--semantics--eval--check_eq_pt_ai)]
+  // KRS zkir-krs/src/semantics/eval.rs: check_eq_pt_ia
+  rule checkEqualVals ( # okVal ( # vPointInf ( T1:RtType ) ) , # okVal ( # vPointAffine ( T2:RtType , _:Int , _:Int ) ) ) => checkEqualSameTy ( T1:RtType , T2:RtType , false , # vPointInf ( T1:RtType ) ) [label(zkir--semantics--eval--check_eq_pt_ia)]
+  // KRS zkir-krs/src/semantics/eval.rs: check_eq_pt_ii
+  rule checkEqualVals ( # okVal ( # vPointInf ( T1:RtType ) ) , # okVal ( # vPointInf ( T2:RtType ) ) ) => checkEqualSameTy ( T1:RtType , T2:RtType , true , # vPointInf ( T1:RtType ) ) [label(zkir--semantics--eval--check_eq_pt_ii)]
   // KRS zkir-krs/src/semantics/eval.rs: check_eq_type
   rule checkEqualVals ( _:ValOrErr , _:ValOrErr ) => # errVal ( #token("\"unsupported constrain_eq types\"","String")::String ) [owise, label(zkir--semantics--eval--check_eq_type)]
   // KRS zkir-krs/src/semantics/eval.rs: CheckEqualBool, branch 1
@@ -2018,25 +2945,52 @@ module ZKIR
   // KRS zkir-krs/src/semantics/eval.rs: CheckEqualNat, branch 2
   rule checkEqualNat ( A:Int , B:Int ) => # errVal ( #token("\"equality constraint failed\"","String")::String )
     requires notBool (A:Int ==Int B:Int) [label(zkir--semantics--eval--check_equal_nat_2)]
+  // KRS zkir-krs/src/semantics/eval.rs: CheckEqualSameTy, branch 1
+  rule checkEqualSameTy ( T1:RtType , T2:RtType , _:Bool , _:ZkirVal ) => # errVal ( #token("\"unsupported constrain_eq types\"","String")::String )
+    requires T1:RtType =/=K T2:RtType [label(zkir--semantics--eval--check_equal_same_ty_1)]
+  // KRS zkir-krs/src/semantics/eval.rs: CheckEqualSameTy, branch 2
+  rule checkEqualSameTy ( T1:RtType , T2:RtType , Eq:Bool , V:ZkirVal ) => # okVal ( V:ZkirVal )
+    requires (notBool (T1:RtType =/=K T2:RtType)) andThenBool Eq:Bool [label(zkir--semantics--eval--check_equal_same_ty_2)]
+  // KRS zkir-krs/src/semantics/eval.rs: CheckEqualSameTy, branch 3
+  rule checkEqualSameTy ( T1:RtType , T2:RtType , Eq:Bool , _:ZkirVal ) => # errVal ( #token("\"equality constraint failed\"","String")::String )
+    requires (notBool (T1:RtType =/=K T2:RtType)) andThenBool (notBool Eq:Bool) [label(zkir--semantics--eval--check_equal_same_ty_3)]
   // KRS zkir-krs/src/semantics/eval.rs: check_og_null
   rule checkOptGuard ( _:Map , null ) => # okVal ( # vNative ( 1 ) ) [label(zkir--semantics--eval--check_og_null)]
   // KRS zkir-krs/src/semantics/eval.rs: check_og_some
   rule checkOptGuard ( Mem:Map , Op:Operand ) => checkBoolNative ( resolveOp ( Mem:Map , Op:Operand ) )
     requires isOperand(Op:Operand) [label(zkir--semantics--eval--check_og_some)]
-  // KRS zkir-krs/src/semantics/eval.rs: cs_sup_bool
-  rule condSelectSupported ( # tBool ) => true [label(zkir--semantics--eval--cs_sup_bool)]
-  // KRS zkir-krs/src/semantics/eval.rs: cs_sup_byte
-  rule condSelectSupported ( # tByte ) => true [label(zkir--semantics--eval--cs_sup_byte)]
   // KRS zkir-krs/src/semantics/eval.rs: cs_sup_bytes
   rule condSelectSupported ( # tBytes ( _:Int ) ) => false [label(zkir--semantics--eval--cs_sup_bytes)]
-  // KRS zkir-krs/src/semantics/eval.rs: cs_sup_native
-  rule condSelectSupported ( # tNative ) => true [label(zkir--semantics--eval--cs_sup_native)]
+  // KRS zkir-krs/src/semantics/eval.rs: cs_sup_other
+  rule condSelectSupported ( _:RtType ) => true [owise, label(zkir--semantics--eval--cs_sup_other)]
   // KRS zkir-krs/src/semantics/eval.rs: eval_add_err_a
   rule evalAdd ( # errVal ( Msg:String ) , _:ValOrErr ) => # errVal ( Msg:String ) [label(zkir--semantics--eval--eval_add_err_a)]
   // KRS zkir-krs/src/semantics/eval.rs: eval_add_err_b
   rule evalAdd ( # okVal ( _:ZkirVal ) , # errVal ( Msg:String ) ) => # errVal ( Msg:String ) [label(zkir--semantics--eval--eval_add_err_b)]
+  // KRS zkir-krs/src/semantics/eval.rs: eval_add_field
+  rule evalAdd ( # okVal ( # vField ( T1:RtType , A:Int ) ) , # okVal ( # vField ( T2:RtType , B:Int ) ) ) => evalAddField ( T1:RtType , T2:RtType , A:Int , B:Int ) [label(zkir--semantics--eval--eval_add_field)]
+  // KRS zkir-krs/src/semantics/eval.rs: EvalAddField, branch 1
+  rule evalAddField ( T1:RtType , T2:RtType , A:Int , B:Int ) => # okVal ( # vField ( T1:RtType , modAdd ( A:Int , B:Int , fieldModulus ( T1:RtType ) ) ) )
+    requires T1:RtType ==K T2:RtType [label(zkir--semantics--eval--eval_add_field_1)]
+  // KRS zkir-krs/src/semantics/eval.rs: EvalAddField, branch 2
+  rule evalAddField ( T1:RtType , T2:RtType , _:Int , _:Int ) => # errVal ( #token("\"unsupported add types\"","String")::String )
+    requires notBool (T1:RtType ==K T2:RtType) [label(zkir--semantics--eval--eval_add_field_2)]
   // KRS zkir-krs/src/semantics/eval.rs: eval_add_ok
   rule evalAdd ( # okVal ( # vNative ( A:Int ) ) , # okVal ( # vNative ( B:Int ) ) ) => # okVal ( # vNative ( frAdd ( A:Int , B:Int ) ) ) [label(zkir--semantics--eval--eval_add_ok)]
+  // KRS zkir-krs/src/semantics/eval.rs: EvalAddPoint, branch 1
+  rule evalAddPoint ( T1:RtType , T2:RtType , P1:ZkirVal , P2:ZkirVal ) => # okVal ( curveAddPoints ( T1:RtType , P1:ZkirVal , P2:ZkirVal ) )
+    requires T1:RtType ==K T2:RtType [label(zkir--semantics--eval--eval_add_point_1)]
+  // KRS zkir-krs/src/semantics/eval.rs: EvalAddPoint, branch 2
+  rule evalAddPoint ( T1:RtType , T2:RtType , _:ZkirVal , _:ZkirVal ) => # errVal ( #token("\"unsupported add types\"","String")::String )
+    requires notBool (T1:RtType ==K T2:RtType) [label(zkir--semantics--eval--eval_add_point_2)]
+  // KRS zkir-krs/src/semantics/eval.rs: eval_add_pt_aa
+  rule evalAdd ( # okVal ( # vPointAffine ( T1:RtType , X1:Int , Y1:Int ) ) , # okVal ( # vPointAffine ( T2:RtType , X2:Int , Y2:Int ) ) ) => evalAddPoint ( T1:RtType , T2:RtType , # vPointAffine ( T1:RtType , X1:Int , Y1:Int ) , # vPointAffine ( T2:RtType , X2:Int , Y2:Int ) ) [label(zkir--semantics--eval--eval_add_pt_aa)]
+  // KRS zkir-krs/src/semantics/eval.rs: eval_add_pt_ai
+  rule evalAdd ( # okVal ( # vPointAffine ( T1:RtType , X1:Int , Y1:Int ) ) , # okVal ( # vPointInf ( T2:RtType ) ) ) => evalAddPoint ( T1:RtType , T2:RtType , # vPointAffine ( T1:RtType , X1:Int , Y1:Int ) , # vPointInf ( T2:RtType ) ) [label(zkir--semantics--eval--eval_add_pt_ai)]
+  // KRS zkir-krs/src/semantics/eval.rs: eval_add_pt_ia
+  rule evalAdd ( # okVal ( # vPointInf ( T1:RtType ) ) , # okVal ( # vPointAffine ( T2:RtType , X2:Int , Y2:Int ) ) ) => evalAddPoint ( T1:RtType , T2:RtType , # vPointInf ( T1:RtType ) , # vPointAffine ( T2:RtType , X2:Int , Y2:Int ) ) [label(zkir--semantics--eval--eval_add_pt_ia)]
+  // KRS zkir-krs/src/semantics/eval.rs: eval_add_pt_ii
+  rule evalAdd ( # okVal ( # vPointInf ( T1:RtType ) ) , # okVal ( # vPointInf ( T2:RtType ) ) ) => evalAddPoint ( T1:RtType , T2:RtType , # vPointInf ( T1:RtType ) , # vPointInf ( T2:RtType ) ) [label(zkir--semantics--eval--eval_add_pt_ii)]
   // KRS zkir-krs/src/semantics/eval.rs: eval_add_type
   rule evalAdd ( _:ValOrErr , _:ValOrErr ) => # errVal ( #token("\"unsupported add types\"","String")::String ) [owise, label(zkir--semantics--eval--eval_add_type)]
   // KRS zkir-krs/src/semantics/eval.rs: eval_bg_empty
@@ -2112,6 +3066,14 @@ module ZKIR
   rule evalDivMod ( # okVal ( # vNative ( V:Int ) ) , Bits:Int ) => evalDivModNat ( V:Int , Bits:Int ) [label(zkir--semantics--eval--eval_dm_nat)]
   // KRS zkir-krs/src/semantics/eval.rs: eval_inv_err
   rule evalInv ( # errVal ( Msg:String ) ) => # errVal ( Msg:String ) [label(zkir--semantics--eval--eval_inv_err)]
+  // KRS zkir-krs/src/semantics/eval.rs: eval_inv_field
+  rule evalInv ( # okVal ( # vField ( Ty:RtType , A:Int ) ) ) => evalInvField ( Ty:RtType , A:Int ) [label(zkir--semantics--eval--eval_inv_field)]
+  // KRS zkir-krs/src/semantics/eval.rs: EvalInvField, branch 1
+  rule evalInvField ( _:RtType , A:Int ) => # errVal ( #token("\"division by zero\"","String")::String )
+    requires A:Int ==Int 0 [label(zkir--semantics--eval--eval_inv_field_1)]
+  // KRS zkir-krs/src/semantics/eval.rs: EvalInvField, branch 2
+  rule evalInvField ( Ty:RtType , A:Int ) => # okVal ( # vField ( Ty:RtType , modInv ( A:Int , fieldModulus ( Ty:RtType ) ) ) )
+    requires notBool (A:Int ==Int 0) [label(zkir--semantics--eval--eval_inv_field_2)]
   // KRS zkir-krs/src/semantics/eval.rs: eval_inv_ok
   rule evalInv ( # okVal ( # vNative ( A:Int ) ) ) => # okVal ( # vNative ( frInv ( A:Int ) ) )
     requires A:Int =/=Int 0 [label(zkir--semantics--eval--eval_inv_ok)]
@@ -2144,14 +3106,30 @@ module ZKIR
   rule evalMul ( # errVal ( Msg:String ) , _:ValOrErr ) => # errVal ( Msg:String ) [label(zkir--semantics--eval--eval_mul_err_a)]
   // KRS zkir-krs/src/semantics/eval.rs: eval_mul_err_b
   rule evalMul ( # okVal ( _:ZkirVal ) , # errVal ( Msg:String ) ) => # errVal ( Msg:String ) [label(zkir--semantics--eval--eval_mul_err_b)]
+  // KRS zkir-krs/src/semantics/eval.rs: eval_mul_field
+  rule evalMul ( # okVal ( # vField ( T1:RtType , A:Int ) ) , # okVal ( # vField ( T2:RtType , B:Int ) ) ) => evalMulField ( T1:RtType , T2:RtType , A:Int , B:Int ) [label(zkir--semantics--eval--eval_mul_field)]
+  // KRS zkir-krs/src/semantics/eval.rs: EvalMulField, branch 1
+  rule evalMulField ( T1:RtType , T2:RtType , A:Int , B:Int ) => # okVal ( # vField ( T1:RtType , modMul ( A:Int , B:Int , fieldModulus ( T1:RtType ) ) ) )
+    requires T1:RtType ==K T2:RtType [label(zkir--semantics--eval--eval_mul_field_1)]
+  // KRS zkir-krs/src/semantics/eval.rs: EvalMulField, branch 2
+  rule evalMulField ( T1:RtType , T2:RtType , _:Int , _:Int ) => # errVal ( #token("\"unsupported mul types\"","String")::String )
+    requires notBool (T1:RtType ==K T2:RtType) [label(zkir--semantics--eval--eval_mul_field_2)]
   // KRS zkir-krs/src/semantics/eval.rs: eval_mul_ok
   rule evalMul ( # okVal ( # vNative ( A:Int ) ) , # okVal ( # vNative ( B:Int ) ) ) => # okVal ( # vNative ( frMul ( A:Int , B:Int ) ) ) [label(zkir--semantics--eval--eval_mul_ok)]
   // KRS zkir-krs/src/semantics/eval.rs: eval_mul_type
   rule evalMul ( _:ValOrErr , _:ValOrErr ) => # errVal ( #token("\"unsupported mul types\"","String")::String ) [owise, label(zkir--semantics--eval--eval_mul_type)]
+  // KRS zkir-krs/src/semantics/eval.rs: eval_neg_bool
+  rule evalNeg ( # okVal ( # vBool ( B:Bool ) ) ) => # okVal ( # vBool ( notBool B:Bool ) ) [label(zkir--semantics--eval--eval_neg_bool)]
   // KRS zkir-krs/src/semantics/eval.rs: eval_neg_err
   rule evalNeg ( # errVal ( Msg:String ) ) => # errVal ( Msg:String ) [label(zkir--semantics--eval--eval_neg_err)]
+  // KRS zkir-krs/src/semantics/eval.rs: eval_neg_field
+  rule evalNeg ( # okVal ( # vField ( Ty:RtType , A:Int ) ) ) => # okVal ( # vField ( Ty:RtType , modNeg ( A:Int , fieldModulus ( Ty:RtType ) ) ) ) [label(zkir--semantics--eval--eval_neg_field)]
   // KRS zkir-krs/src/semantics/eval.rs: eval_neg_ok
   rule evalNeg ( # okVal ( # vNative ( A:Int ) ) ) => # okVal ( # vNative ( frNeg ( A:Int ) ) ) [label(zkir--semantics--eval--eval_neg_ok)]
+  // KRS zkir-krs/src/semantics/eval.rs: eval_neg_pt_aff
+  rule evalNeg ( # okVal ( # vPointAffine ( Ty:RtType , X:Int , Y:Int ) ) ) => # okVal ( curveNegPoint ( # vPointAffine ( Ty:RtType , X:Int , Y:Int ) ) ) [label(zkir--semantics--eval--eval_neg_pt_aff)]
+  // KRS zkir-krs/src/semantics/eval.rs: eval_neg_pt_inf
+  rule evalNeg ( # okVal ( # vPointInf ( Ty:RtType ) ) ) => # okVal ( # vPointInf ( Ty:RtType ) ) [label(zkir--semantics--eval--eval_neg_pt_inf)]
   // KRS zkir-krs/src/semantics/eval.rs: eval_neg_type
   rule evalNeg ( _:ValOrErr ) => # errVal ( #token("\"unsupported neg type\"","String")::String ) [owise, label(zkir--semantics--eval--eval_neg_type)]
   // KRS zkir-krs/src/semantics/eval.rs: eval_not_0
@@ -2192,8 +3170,18 @@ module ZKIR
   rule evalTestEq ( # errVal ( Msg:String ) , _:ValOrErr ) => # errVal ( Msg:String ) [label(zkir--semantics--eval--eval_teq_err_a)]
   // KRS zkir-krs/src/semantics/eval.rs: eval_teq_err_b
   rule evalTestEq ( # okVal ( _:ZkirVal ) , # errVal ( Msg:String ) ) => # errVal ( Msg:String ) [label(zkir--semantics--eval--eval_teq_err_b)]
+  // KRS zkir-krs/src/semantics/eval.rs: eval_teq_field
+  rule evalTestEq ( # okVal ( # vField ( T1:RtType , A:Int ) ) , # okVal ( # vField ( T2:RtType , B:Int ) ) ) => evalTestEqSameTy ( T1:RtType , T2:RtType , A:Int ==Int B:Int ) [label(zkir--semantics--eval--eval_teq_field)]
   // KRS zkir-krs/src/semantics/eval.rs: eval_teq_native
   rule evalTestEq ( # okVal ( # vNative ( A:Int ) ) , # okVal ( # vNative ( B:Int ) ) ) => # okVal ( # vNative ( boolToInt ( A:Int ==Int B:Int ) ) ) [label(zkir--semantics--eval--eval_teq_native)]
+  // KRS zkir-krs/src/semantics/eval.rs: eval_teq_pt_aa
+  rule evalTestEq ( # okVal ( # vPointAffine ( T1:RtType , X1:Int , Y1:Int ) ) , # okVal ( # vPointAffine ( T2:RtType , X2:Int , Y2:Int ) ) ) => evalTestEqSameTy ( T1:RtType , T2:RtType , (X1:Int ==Int X2:Int) andThenBool (Y1:Int ==Int Y2:Int) ) [label(zkir--semantics--eval--eval_teq_pt_aa)]
+  // KRS zkir-krs/src/semantics/eval.rs: eval_teq_pt_ai
+  rule evalTestEq ( # okVal ( # vPointAffine ( T1:RtType , _:Int , _:Int ) ) , # okVal ( # vPointInf ( T2:RtType ) ) ) => evalTestEqSameTy ( T1:RtType , T2:RtType , false ) [label(zkir--semantics--eval--eval_teq_pt_ai)]
+  // KRS zkir-krs/src/semantics/eval.rs: eval_teq_pt_ia
+  rule evalTestEq ( # okVal ( # vPointInf ( T1:RtType ) ) , # okVal ( # vPointAffine ( T2:RtType , _:Int , _:Int ) ) ) => evalTestEqSameTy ( T1:RtType , T2:RtType , false ) [label(zkir--semantics--eval--eval_teq_pt_ia)]
+  // KRS zkir-krs/src/semantics/eval.rs: eval_teq_pt_ii
+  rule evalTestEq ( # okVal ( # vPointInf ( T1:RtType ) ) , # okVal ( # vPointInf ( T2:RtType ) ) ) => evalTestEqSameTy ( T1:RtType , T2:RtType , true ) [label(zkir--semantics--eval--eval_teq_pt_ii)]
   // KRS zkir-krs/src/semantics/eval.rs: eval_teq_type
   rule evalTestEq ( _:ValOrErr , _:ValOrErr ) => # errVal ( #token("\"unsupported test_eq types\"","String")::String ) [owise, label(zkir--semantics--eval--eval_teq_type)]
   // KRS zkir-krs/src/semantics/eval.rs: EvalTestEqBytes, branch 1
@@ -2202,6 +3190,12 @@ module ZKIR
   // KRS zkir-krs/src/semantics/eval.rs: EvalTestEqBytes, branch 2
   rule evalTestEqBytes ( Xs:IntList , Ys:IntList ) => # okVal ( # vNative ( boolToInt ( intListEq ( Xs:IntList , Ys:IntList ) ) ) )
     requires notBool (intListLen ( Xs:IntList ) =/=Int intListLen ( Ys:IntList )) [label(zkir--semantics--eval--eval_test_eq_bytes_2)]
+  // KRS zkir-krs/src/semantics/eval.rs: EvalTestEqSameTy, branch 1
+  rule evalTestEqSameTy ( T1:RtType , T2:RtType , Eq:Bool ) => # okVal ( # vNative ( boolToInt ( Eq:Bool ) ) )
+    requires T1:RtType ==K T2:RtType [label(zkir--semantics--eval--eval_test_eq_same_ty_1)]
+  // KRS zkir-krs/src/semantics/eval.rs: EvalTestEqSameTy, branch 2
+  rule evalTestEqSameTy ( T1:RtType , T2:RtType , Eq:Bool ) => # errVal ( #token("\"unsupported test_eq types\"","String")::String )
+    requires notBool (T1:RtType ==K T2:RtType) [label(zkir--semantics--eval--eval_test_eq_same_ty_2)]
   // KRS zkir-krs/src/semantics/eval.rs: resolve_hex
   rule resolveOp ( _:Map , H:HexImmStr ) => resolveHexInt ( decodeHexImm ( H:HexImmStr ) )
     requires isHexImmStr(H:HexImmStr) [label(zkir--semantics--eval--resolve_hex)]
@@ -2331,6 +3325,15 @@ module ZKIR
   rule lowerTypeList ( [ ] ) => . RtTypeList [label(zkir--semantics--lower_tl_empty)]
   // KRS zkir-krs/src/semantics/mod.rs: lower_tl_ne
   rule lowerTypeList ( [ Es:ZkirTypeElems ] ) => lowerTypeElems ( Es:ZkirTypeElems ) [label(zkir--semantics--lower_tl_ne)]
+  // KRS zkir-krs/src/semantics/mod.rs: lower_ty_25519_b
+  rule lowerType ( T:ZkirType ) => # tCurve25519Base
+    requires isTyCurve25519Base(T:ZkirType) [label(zkir--semantics--lower_ty_25519_b)]
+  // KRS zkir-krs/src/semantics/mod.rs: lower_ty_25519_pt
+  rule lowerType ( T:ZkirType ) => # tCurve25519Point
+    requires isTyCurve25519Point(T:ZkirType) [label(zkir--semantics--lower_ty_25519_pt)]
+  // KRS zkir-krs/src/semantics/mod.rs: lower_ty_25519_s
+  rule lowerType ( T:ZkirType ) => # tCurve25519Scalar
+    requires isTyCurve25519Scalar(T:ZkirType) [label(zkir--semantics--lower_ty_25519_s)]
   // KRS zkir-krs/src/semantics/mod.rs: lower_ty_bool
   rule lowerType ( T:ZkirType ) => # tBool
     requires isTyBool(T:ZkirType) [label(zkir--semantics--lower_ty_bool)]
@@ -2340,9 +3343,33 @@ module ZKIR
   // KRS zkir-krs/src/semantics/mod.rs: lower_ty_bytes
   rule lowerType ( T:TyBytes ) => # tBytes ( decodeBytesTypeLen ( T:TyBytes ) )
     requires isTyBytes(T:TyBytes) [label(zkir--semantics--lower_ty_bytes)]
+  // KRS zkir-krs/src/semantics/mod.rs: lower_ty_jj_pt
+  rule lowerType ( T:ZkirType ) => # tJubjubPoint
+    requires isTyJubjubPoint(T:ZkirType) [label(zkir--semantics--lower_ty_jj_pt)]
+  // KRS zkir-krs/src/semantics/mod.rs: lower_ty_jj_s
+  rule lowerType ( T:ZkirType ) => # tJubjubScalar
+    requires isTyJubjubScalar(T:ZkirType) [label(zkir--semantics--lower_ty_jj_s)]
+  // KRS zkir-krs/src/semantics/mod.rs: lower_ty_k256_b
+  rule lowerType ( T:ZkirType ) => # tSecp256k1Base
+    requires isTySecp256k1Base(T:ZkirType) [label(zkir--semantics--lower_ty_k256_b)]
+  // KRS zkir-krs/src/semantics/mod.rs: lower_ty_k256_pt
+  rule lowerType ( T:ZkirType ) => # tSecp256k1Point
+    requires isTySecp256k1Point(T:ZkirType) [label(zkir--semantics--lower_ty_k256_pt)]
+  // KRS zkir-krs/src/semantics/mod.rs: lower_ty_k256_s
+  rule lowerType ( T:ZkirType ) => # tSecp256k1Scalar
+    requires isTySecp256k1Scalar(T:ZkirType) [label(zkir--semantics--lower_ty_k256_s)]
   // KRS zkir-krs/src/semantics/mod.rs: lower_ty_native
   rule lowerType ( T:ZkirType ) => # tNative
     requires isTyNative(T:ZkirType) [label(zkir--semantics--lower_ty_native)]
+  // KRS zkir-krs/src/semantics/mod.rs: lower_ty_p256_b
+  rule lowerType ( T:ZkirType ) => # tSecp256r1Base
+    requires isTySecp256r1Base(T:ZkirType) [label(zkir--semantics--lower_ty_p256_b)]
+  // KRS zkir-krs/src/semantics/mod.rs: lower_ty_p256_pt
+  rule lowerType ( T:ZkirType ) => # tSecp256r1Point
+    requires isTySecp256r1Point(T:ZkirType) [label(zkir--semantics--lower_ty_p256_pt)]
+  // KRS zkir-krs/src/semantics/mod.rs: lower_ty_p256_s
+  rule lowerType ( T:ZkirType ) => # tSecp256r1Scalar
+    requires isTySecp256r1Scalar(T:ZkirType) [label(zkir--semantics--lower_ty_p256_s)]
   // KRS zkir-krs/src/semantics/mod.rs: lower_ve_cons
   rule lowerVarElems ( H:VarStr , T:VarElems ) => # strcons ( decodeVar ( H:VarStr ) , lowerVarElems ( T:VarElems ) ) [label(zkir--semantics--lower_ve_cons)]
   // KRS zkir-krs/src/semantics/mod.rs: lower_ve_one
@@ -2378,8 +3405,14 @@ module ZKIR
   rule rtTypeOfVal ( # vByte ( _:Int ) ) => # tByte [label(zkir--semantics--rtty_byte)]
   // KRS zkir-krs/src/semantics/mod.rs: rtty_bytes
   rule rtTypeOfVal ( # vBytes ( Bs:IntList ) ) => # tBytes ( intListLen ( Bs:IntList ) ) [label(zkir--semantics--rtty_bytes)]
+  // KRS zkir-krs/src/semantics/mod.rs: rtty_field
+  rule rtTypeOfVal ( # vField ( Ty:RtType , _:Int ) ) => Ty:RtType [label(zkir--semantics--rtty_field)]
   // KRS zkir-krs/src/semantics/mod.rs: rtty_native
   rule rtTypeOfVal ( # vNative ( _:Int ) ) => # tNative [label(zkir--semantics--rtty_native)]
+  // KRS zkir-krs/src/semantics/mod.rs: rtty_pt_aff
+  rule rtTypeOfVal ( # vPointAffine ( Ty:RtType , _:Int , _:Int ) ) => Ty:RtType [label(zkir--semantics--rtty_pt_aff)]
+  // KRS zkir-krs/src/semantics/mod.rs: rtty_pt_inf
+  rule rtTypeOfVal ( # vPointInf ( Ty:RtType ) ) => Ty:RtType [label(zkir--semantics--rtty_pt_inf)]
   // KRS zkir-krs/src/semantics/mod.rs: valid_ins_cons
   rule allInputTypesValid ( # dcons ( # inputDecl ( _:String , Ty:RtType ) , Rest:InputDeclList ) ) => isTypeValid ( Ty:RtType ) andThenBool allInputTypesValid ( Rest:InputDeclList ) [label(zkir--semantics--valid_ins_cons)]
   // KRS zkir-krs/src/semantics/mod.rs: valid_ins_nil
@@ -2388,12 +3421,8 @@ module ZKIR
   rule allOutputTypesValid ( # tcons ( Ty:RtType , Rest:RtTypeList ) ) => isTypeValid ( Ty:RtType ) andThenBool allOutputTypesValid ( Rest:RtTypeList ) [label(zkir--semantics--valid_outs_cons)]
   // KRS zkir-krs/src/semantics/mod.rs: valid_outs_nil
   rule allOutputTypesValid ( . RtTypeList ) => true [label(zkir--semantics--valid_outs_nil)]
-  // KRS zkir-krs/src/semantics/mod.rs: valid_ty_bool
-  rule isTypeValid ( # tBool ) => true [label(zkir--semantics--valid_ty_bool)]
-  // KRS zkir-krs/src/semantics/mod.rs: valid_ty_byte
-  rule isTypeValid ( # tByte ) => true [label(zkir--semantics--valid_ty_byte)]
   // KRS zkir-krs/src/semantics/mod.rs: valid_ty_bytes
   rule isTypeValid ( # tBytes ( N:Int ) ) => (N:Int >=Int 1) andThenBool (N:Int <=Int 16777216 /* MAX_BYTES_LEN */) [label(zkir--semantics--valid_ty_bytes)]
-  // KRS zkir-krs/src/semantics/mod.rs: valid_ty_native
-  rule isTypeValid ( # tNative ) => true [label(zkir--semantics--valid_ty_native)]
+  // KRS zkir-krs/src/semantics/mod.rs: valid_ty_other
+  rule isTypeValid ( _:RtType ) => true [owise, label(zkir--semantics--valid_ty_other)]
 endmodule

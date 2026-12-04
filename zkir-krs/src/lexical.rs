@@ -25,29 +25,39 @@ k::sorts! {
         KCircuit, KPreimage, KVersion, KMajor, KMinor, KInputs, KOutputs, KDoComm, KInstructions,
         KName, KType, KBindingInput, KPrivTx, KPubTxIn, KPubTxOut,
         TyNative, TyBool, TyByte, TyBytes,
+        TyJubjubPoint, TyJubjubScalar,
+        TySecp256k1Point, TySecp256k1Base, TySecp256k1Scalar,
+        TySecp256r1Point, TySecp256r1Base, TySecp256r1Scalar,
+        TyCurve25519Point, TyCurve25519Base, TyCurve25519Scalar,
         KOp, KA, KB, KOutput, KBit, KVal, KVals, KCond, KBits, KDivisor, KModulus, KEncoding,
-        KInput, KGuard, KBytes, KStart, KLen, KIndex,
+        KInput, KGuard, KBytes, KStart, KLen, KIndex, KScalar, KPoint, KNative,
         OpAdd, OpMul, OpNeg, OpInv, OpNot, OpAnd, OpOr, OpXor, OpTestEq, OpCondSelect, OpCopy,
         OpLessThan, OpAssert, OpConstrainEq, OpConstrainBool, OpConstrainBits, OpDivModPow2,
         OpReconstitute, OpLoadConstant, OpEncode, OpPublicInput, OpPrivateInput, OpImpact,
         OpOutput,
         OpToBytes, OpFromBytes, OpReverse, OpSlice, OpNth, OpConcat,
         OpBytesIntoNatives, OpBytesFromNatives,
-        OpIntoBytes32, OpFromBytes32, OpReverseBytes, OpBytes32IntoLowHigh, OpBytes32FromLowHigh;
+        OpIntoBytes32, OpFromBytes32, OpReverseBytes, OpBytes32IntoLowHigh, OpBytes32FromLowHigh,
+        OpEcMul, OpEcMulGenerator, OpIntoCoordinates, OpFromCoordinates, OpJubjubScalarFromNative;
     impl KResult for
         VarStr, HexImmStr, NatLit,
         KCircuit, KPreimage, KVersion, KMajor, KMinor, KInputs, KOutputs, KDoComm, KInstructions,
         KName, KType, KBindingInput, KPrivTx, KPubTxIn, KPubTxOut,
         TyNative, TyBool, TyByte, TyBytes,
+        TyJubjubPoint, TyJubjubScalar,
+        TySecp256k1Point, TySecp256k1Base, TySecp256k1Scalar,
+        TySecp256r1Point, TySecp256r1Base, TySecp256r1Scalar,
+        TyCurve25519Point, TyCurve25519Base, TyCurve25519Scalar,
         KOp, KA, KB, KOutput, KBit, KVal, KVals, KCond, KBits, KDivisor, KModulus, KEncoding,
-        KInput, KGuard, KBytes, KStart, KLen, KIndex,
+        KInput, KGuard, KBytes, KStart, KLen, KIndex, KScalar, KPoint, KNative,
         OpAdd, OpMul, OpNeg, OpInv, OpNot, OpAnd, OpOr, OpXor, OpTestEq, OpCondSelect, OpCopy,
         OpLessThan, OpAssert, OpConstrainEq, OpConstrainBool, OpConstrainBits, OpDivModPow2,
         OpReconstitute, OpLoadConstant, OpEncode, OpPublicInput, OpPrivateInput, OpImpact,
         OpOutput,
         OpToBytes, OpFromBytes, OpReverse, OpSlice, OpNth, OpConcat,
         OpBytesIntoNatives, OpBytesFromNatives,
-        OpIntoBytes32, OpFromBytes32, OpReverseBytes, OpBytes32IntoLowHigh, OpBytes32FromLowHigh;
+        OpIntoBytes32, OpFromBytes32, OpReverseBytes, OpBytes32IntoLowHigh, OpBytes32FromLowHigh,
+        OpEcMul, OpEcMulGenerator, OpIntoCoordinates, OpFromCoordinates, OpJubjubScalarFromNative;
 }
 
 // ---------------------------------------------------------------------------
@@ -91,6 +101,17 @@ pub struct NatLit(pub String);
 #[k::token(regex = r#"\"Byte\""#)] pub struct TyByte(pub String);
 /// Canonical `Bytes<n>` type token (`n >= 1`, no leading zeros; upper bound `<= 2^24` checked semantically).
 #[k::token(regex = r#"\"Bytes<[1-9][0-9]*>\""#)] pub struct TyBytes(pub String);
+#[k::token(regex = r#"\"Point<Jubjub>\""#)] pub struct TyJubjubPoint(pub String);
+#[k::token(regex = r#"\"Scalar<Jubjub>\""#)] pub struct TyJubjubScalar(pub String);
+#[k::token(regex = r#"\"Point<Secp256k1>\""#)] pub struct TySecp256k1Point(pub String);
+#[k::token(regex = r#"\"Base<Secp256k1>\""#)] pub struct TySecp256k1Base(pub String);
+#[k::token(regex = r#"\"Scalar<Secp256k1>\""#)] pub struct TySecp256k1Scalar(pub String);
+#[k::token(regex = r#"\"Point<Secp256r1>\""#)] pub struct TySecp256r1Point(pub String);
+#[k::token(regex = r#"\"Base<Secp256r1>\""#)] pub struct TySecp256r1Base(pub String);
+#[k::token(regex = r#"\"Scalar<Secp256r1>\""#)] pub struct TySecp256r1Scalar(pub String);
+#[k::token(regex = r#"\"Point<Curve25519>\""#)] pub struct TyCurve25519Point(pub String);
+#[k::token(regex = r#"\"Base<Curve25519>\""#)] pub struct TyCurve25519Base(pub String);
+#[k::token(regex = r#"\"Scalar<Curve25519>\""#)] pub struct TyCurve25519Scalar(pub String);
 
 #[k::token(regex = r#"\"op\""#)] pub struct KOp(pub String);
 #[k::token(regex = r#"\"a\""#)] pub struct KA(pub String);
@@ -110,6 +131,9 @@ pub struct NatLit(pub String);
 #[k::token(regex = r#"\"start\""#)] pub struct KStart(pub String);
 #[k::token(regex = r#"\"len\""#)] pub struct KLen(pub String);
 #[k::token(regex = r#"\"index\""#)] pub struct KIndex(pub String);
+#[k::token(regex = r#"\"scalar\""#)] pub struct KScalar(pub String);
+#[k::token(regex = r#"\"point\""#)] pub struct KPoint(pub String);
+#[k::token(regex = r#"\"native\""#)] pub struct KNative(pub String);
 
 #[k::token(regex = r#"\"add\""#)] pub struct OpAdd(pub String);
 #[k::token(regex = r#"\"mul\""#)] pub struct OpMul(pub String);
@@ -150,3 +174,10 @@ pub struct NatLit(pub String);
 #[k::token(regex = r#"\"reverse_bytes\""#)] pub struct OpReverseBytes(pub String);
 #[k::token(regex = r#"\"bytes32_into_low_high\""#)] pub struct OpBytes32IntoLowHigh(pub String);
 #[k::token(regex = r#"\"bytes32_from_low_high\""#)] pub struct OpBytes32FromLowHigh(pub String);
+
+// Elliptic-curve opcodes (M1.3)
+#[k::token(regex = r#"\"ec_mul\""#)] pub struct OpEcMul(pub String);
+#[k::token(regex = r#"\"ec_mul_generator\""#)] pub struct OpEcMulGenerator(pub String);
+#[k::token(regex = r#"\"into_coordinates\""#)] pub struct OpIntoCoordinates(pub String);
+#[k::token(regex = r#"\"from_coordinates\""#)] pub struct OpFromCoordinates(pub String);
+#[k::token(regex = r#"\"jubjub_scalar_from_native\""#)] pub struct OpJubjubScalarFromNative(pub String);
