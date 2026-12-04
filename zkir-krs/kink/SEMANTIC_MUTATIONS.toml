@@ -1,4 +1,4 @@
-# Semantic mutation suite for zkir-krs operational semantics (M1.1).
+# Semantic mutation suite for zkir-krs operational semantics (M1.1–M1.2).
 #
 # Each mutation encodes a realistic misunderstanding of Midnight ZKIR v3.0–3.2.
 # A kill proves the execution/refused corpus distinguishes the real spec from
@@ -104,7 +104,7 @@ misunderstanding = "Native boolean NOT maps 0 to 0 instead of 1"
 id = "cond-select-true-picks-b"
 misunderstanding = "cond_select with bit == 1 selects b instead of a"
   [[mutation.edit]]
-  rule = "zkir--semantics--eval--eval_cs_true"
+  rule = "zkir--semantics--eval--eval_cond_select_nat_3"
   find = "=> # okVal ( A:ZkirVal )"
   replace = "=> # okVal ( B:ZkirVal )"
 
@@ -120,17 +120,21 @@ misunderstanding = "less_than evaluates <= instead of strict <"
 id = "constrain-bits-off-by-one"
 misunderstanding = "constrain_bits allows value == 2^bits (<= instead of <)"
   [[mutation.edit]]
-  rule = "ZKIR.check-bits-ok"
-  find = "V:Int <Int pow2 ( Bits:Int )"
-  replace = "V:Int <=Int pow2 ( Bits:Int )"
+  rule = "zkir--semantics--eval--eval_check_bits_nat_2"
+  find = "V:Int >=Int pow2 ( Bits:Int )"
+  replace = "V:Int >Int pow2 ( Bits:Int )"
+  [[mutation.edit]]
+  rule = "zkir--semantics--eval--eval_check_bits_nat_3"
+  find = "V:Int >=Int pow2 ( Bits:Int )"
+  replace = "V:Int >Int pow2 ( Bits:Int )"
 
 [[mutation]]
 id = "divmod-swaps-q-and-r"
 misunderstanding = "div_mod_power_of_two swaps quotient and remainder outputs"
   [[mutation.edit]]
-  rule = "ZKIR.divmod-ok"
-  find = "[ QName:String <- # vNative ( V:Int divInt pow2 ( Bits:Int ) ) ] [ RName:String <- # vNative ( V:Int modInt pow2 ( Bits:Int ) ) ]"
-  replace = "[ QName:String <- # vNative ( V:Int modInt pow2 ( Bits:Int ) ) ] [ RName:String <- # vNative ( V:Int divInt pow2 ( Bits:Int ) ) ]"
+  rule = "zkir--semantics--eval--eval_div_mod_nat_2"
+  find = "# icons ( V:Int divInt pow2 ( Bits:Int ) , # icons ( V:Int modInt pow2 ( Bits:Int ) , . IntList ) )"
+  replace = "# icons ( V:Int modInt pow2 ( Bits:Int ) , # icons ( V:Int divInt pow2 ( Bits:Int ) , . IntList ) )"
 
 [[mutation]]
 id = "reconstitute-drops-modulus"
@@ -159,3 +163,117 @@ misunderstanding = "Guarded-off impact does not push zeroed public inputs to pis
   rule = "ZKIR.impact-guarded-off"
   find = "appendIntList ( Ps:IntList , repeatZeros ( opQueueLen ( Ops:OpQueue ) ) )"
   replace = "Ps:IntList"
+
+# -- M1.2 Byte & Bytes<n> semantic mutations --
+
+[[mutation]]
+id = "byte-decode-allows-256"
+misunderstanding = "Byte decoding accepts 256 (<= 256 instead of < 256)"
+  [[mutation.edit]]
+  rule = "zkir--semantics--bytes--decode_byte_int_1"
+  find = "X:Int <Int 256"
+  replace = "X:Int <=Int 256"
+  [[mutation.edit]]
+  rule = "zkir--semantics--bytes--decode_byte_int_2"
+  find = "X:Int <Int 256"
+  replace = "X:Int <=Int 256"
+
+[[mutation]]
+id = "bytes-limb-overflow-allowed"
+misunderstanding = "Bytes<n> limb decoding accepts limb == 2^(8*chunk_len) (> instead of >=)"
+  [[mutation.edit]]
+  rule = "zkir--semantics--bytes--decode_bytes_limb_step_1"
+  find = "Limb:Int >=Int pow2 ( ChunkLen:Int *Int 8 )"
+  replace = "Limb:Int >Int pow2 ( ChunkLen:Int *Int 8 )"
+  [[mutation.edit]]
+  rule = "zkir--semantics--bytes--decode_bytes_limb_step_2"
+  find = "Limb:Int >=Int pow2 ( ChunkLen:Int *Int 8 )"
+  replace = "Limb:Int >Int pow2 ( ChunkLen:Int *Int 8 )"
+
+[[mutation]]
+id = "bytes-le-pack-wrong-radix"
+misunderstanding = "Packing Bytes<n> into native limbs scales by 16 instead of 256"
+  [[mutation.edit]]
+  rule = "zkir--semantics--bytes--le_b2i_cons"
+  find = "Mult:Int *Int 256"
+  replace = "Mult:Int *Int 16"
+
+[[mutation]]
+id = "from-bytes-mod-wrong-radix"
+misunderstanding = "from_bytes little-endian modular reduction scales by 16 instead of 256"
+  [[mutation.edit]]
+  rule = "zkir--semantics--bytes--le_b2im_cons"
+  find = "frMul ( Mult:Int , 256 )"
+  replace = "frMul ( Mult:Int , 16 )"
+
+[[mutation]]
+id = "from-bytes32-ignores-len"
+misunderstanding = "from_bytes32 accepts non-32-byte Bytes<n> inputs"
+  [[mutation.edit]]
+  rule = "zkir--semantics--bytes--eval_from_bytes_native_1"
+  find = "Require32:Bool andThenBool (intListLen ( Bs:IntList ) =/=Int 32 /* FR_BYTES */)"
+  replace = "false"
+  [[mutation.edit]]
+  rule = "zkir--semantics--bytes--eval_from_bytes_native_2"
+  find = "Require32:Bool andThenBool (intListLen ( Bs:IntList ) =/=Int 32 /* FR_BYTES */)"
+  replace = "false"
+
+[[mutation]]
+id = "reverse-is-identity"
+misunderstanding = "reverse leaves byte order unchanged"
+  [[mutation.edit]]
+  rule = "zkir--semantics--bytes--eval_rev_bytes"
+  find = "reverseIntList ( Bs:IntList , . IntList )"
+  replace = "Bs:IntList"
+
+[[mutation]]
+id = "slice-drops-start-offset"
+misunderstanding = "slice ignores the start offset and always slices from index 0"
+  [[mutation.edit]]
+  rule = "zkir--semantics--bytes--eval_slice_bytes_3"
+  find = "dropIntList ( Start:Int , Bs:IntList )"
+  replace = "Bs:IntList"
+
+[[mutation]]
+id = "slice-allows-zero-len"
+misunderstanding = "slice permits zero-length slices (len < 0 instead of len < 1)"
+  [[mutation.edit]]
+  rule = "zkir--semantics--bytes--eval_slice_bytes_1"
+  find = "Len:Int <Int 1"
+  replace = "Len:Int <Int 0"
+  [[mutation.edit]]
+  rule = "zkir--semantics--bytes--eval_slice_bytes_2"
+  find = "Len:Int <Int 1"
+  replace = "Len:Int <Int 0"
+  [[mutation.edit]]
+  rule = "zkir--semantics--bytes--eval_slice_bytes_3"
+  find = "Len:Int <Int 1"
+  replace = "Len:Int <Int 0"
+
+[[mutation]]
+id = "nth-off-by-one"
+misunderstanding = "nth indexes with 1-based offset (idx + 1) instead of 0-based"
+  [[mutation.edit]]
+  rule = "zkir--semantics--bytes--eval_nth_bytes_2"
+  find = "nthIntList ( Idx:Int , Bs:IntList )"
+  replace = "nthIntList ( Idx:Int +Int 1 , Bs:IntList )"
+
+[[mutation]]
+id = "bytes32-from-low-high-allows-hi-256"
+misunderstanding = "bytes32_from_low_high accepts high == 256 (> 256 instead of >= 256)"
+  [[mutation.edit]]
+  rule = "zkir--semantics--bytes--eval_bytes32_from_low_high_nat_1"
+  find = "Hi:Int >=Int 256"
+  replace = "Hi:Int >Int 256"
+  [[mutation.edit]]
+  rule = "zkir--semantics--bytes--eval_bytes32_from_low_high_nat_2"
+  find = "Hi:Int >=Int 256"
+  replace = "Hi:Int >Int 256"
+
+[[mutation]]
+id = "bytes32-into-low-high-swaps-outputs"
+misunderstanding = "bytes32_into_low_high returns [high, low] instead of [low, high]"
+  [[mutation.edit]]
+  rule = "zkir--semantics--bytes--eval_bytes32_into_low_high_bytes_2"
+  find = "# icons ( leBytesToInt ( takeIntList ( 31 /* BYTES_PER_FIELD_ELEMENT */ , Bs:IntList ) , 1 , 0 ) , # icons ( nthIntList ( 31 /* BYTES_PER_FIELD_ELEMENT */ , Bs:IntList ) , . IntList ) )"
+  replace = "# icons ( nthIntList ( 31 /* BYTES_PER_FIELD_ELEMENT */ , Bs:IntList ) , # icons ( leBytesToInt ( takeIntList ( 31 /* BYTES_PER_FIELD_ELEMENT */ , Bs:IntList ) , 1 , 0 ) , . IntList ) )"

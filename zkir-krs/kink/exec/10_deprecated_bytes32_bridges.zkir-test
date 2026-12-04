@@ -1,0 +1,34 @@
+{
+  "circuit": {
+    "version": { "major": 3, "minor": 0 },
+    "inputs": [
+      { "name": "%x", "type": "Scalar<BLS12-381>" }
+    ],
+    "outputs": ["Scalar<BLS12-381>"],
+    "do_communications_commitment": false,
+    "instructions": [
+      { "op": "into_bytes32", "input": "%x", "output": "%b32" },
+      { "op": "reverse_bytes", "bytes": "%b32", "output": "%rev32" },
+      { "op": "reverse_bytes", "bytes": "%rev32", "output": "%rt32" },
+      { "op": "constrain_eq", "a": "%b32", "b": "%rt32" },
+      { "op": "bytes32_into_low_high", "bytes": "%b32", "outputs": ["%lo", "%hi"] },
+      { "op": "bytes32_from_low_high", "inputs": ["%lo", "%hi"], "output": "%rebuilt" },
+      { "op": "constrain_eq", "a": "%b32", "b": "%rebuilt" },
+      { "op": "from_bytes32", "bytes": "%rebuilt", "type": "Scalar<BLS12-381>", "output": "%x_out" },
+      { "op": "constrain_eq", "a": "%x", "b": "%x_out" },
+      { "op": "impact", "guard": "0x01", "inputs": ["%lo", "%hi", "%x_out"] },
+      { "op": "output", "vals": ["%x_out"] }
+    ]
+  },
+  "preimage": {
+    "binding_input": "0x0a",
+    "inputs": ["0x0100000000000000000000000000000000000000000000000000000000000002"],
+    "private_transcript": [],
+    "public_transcript_inputs": [
+      "0x01",
+      "0x02",
+      "0x0100000000000000000000000000000000000000000000000000000000000002"
+    ],
+    "public_transcript_outputs": []
+  }
+}

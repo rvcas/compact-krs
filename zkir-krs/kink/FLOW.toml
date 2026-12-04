@@ -1,4 +1,4 @@
-# kink-flow test corpus for zkir-krs concrete syntax and operational semantics (M1.1).
+# kink-flow test corpus for zkir-krs concrete syntax and operational semantics (M1.1–M1.2).
 
 [spec]
 entry = "ends.k"

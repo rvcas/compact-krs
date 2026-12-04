@@ -1,0 +1,9 @@
+{
+  "version": { "major": 3, "minor": 2 },
+  "inputs": [
+    { "name": "%z", "type": "Bytes<0>" }
+  ],
+  "outputs": [],
+  "do_communications_commitment": false,
+  "instructions": []
+}

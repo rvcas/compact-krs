@@ -25,6 +25,16 @@ outcome = "admitted"
 # its `killer` where it is killed there (kept while it still kills there), or undecided (`run`
 # does not judge that projection).
 [[run.mutation]]
+id = "tokens/narrow-regex/ZKIR-SYNTAX/TyBytes-token-6fee7e91/9.0"
+status = "killed"
+killer = "cases/05_byte_ops_syntax.zkir"
+projections = [
+  { name = "accepts", status = "killed", killer = "cases/05_byte_ops_syntax.zkir" },
+  { name = "pis", status = "killed", killer = "exec/07_byte_and_bytes_io.zkir-test" },
+  { name = "piskips", status = "killed", killer = "exec/07_byte_and_bytes_io.zkir-test" },
+]
+
+[[run.mutation]]
 id = "tokens/narrow-regex/ZKIR-SYNTAX/NatLit-token-052db91d/0.0"
 status = "killed"
 killer = "cases/01_empty_v3_0.zkir"
@@ -40,8 +50,8 @@ status = "killed"
 killer = "cases/01_empty_v3_0.zkir"
 projections = [
   { name = "accepts", status = "killed", killer = "cases/01_empty_v3_0.zkir" },
-  { name = "pis", status = "survived" },
-  { name = "piskips", status = "survived" },
+  { name = "pis", status = "killed", killer = "exec/09_slice_nth_concat_reverse.zkir-test" },
+  { name = "piskips", status = "killed", killer = "exec/09_slice_nth_concat_reverse.zkir-test" },
 ]
 
 [[run.mutation]]
@@ -188,18 +198,18 @@ projections = [
 # killed under it, and `survivors`, those that survived, timed out or are unknown under it.
 [[run.projection]]
 name = "accepts"
-killed = 16
+killed = 17
 survivors = 0
 
 [[run.projection]]
 name = "pis"
-killed = 10
-survivors = 6
+killed = 12
+survivors = 5
 
 [[run.projection]]
 name = "piskips"
-killed = 10
-survivors = 6
+killed = 12
+survivors = 5
 
 # Each [[run.program]] is a program of the corpus that states an expectation (`expect`, its
 # flow's `expect_for`, or that it is rejected before it runs), by its id, sorted, and whether
@@ -228,6 +238,14 @@ expectation = "holds"
 
 [[run.program]]
 id = "malformed/06_empty_hex.zkir"
+expectation = "holds"
+
+[[run.program]]
+id = "malformed/07_bytes_zero_len.zkir"
+expectation = "holds"
+
+[[run.program]]
+id = "malformed/08_bytes_leading_zero.zkir"
 expectation = "holds"
 
 [compare]
@@ -374,6 +392,35 @@ request_sha256 = "1bb53121491d9b668b02ba63f1da58a9d871be8a77889ae783584c8e827e02
 
 [[compare.verdict]]
 implementation = "midnight-zkir-offcircuit"
+program = "cases/05_byte_ops_syntax.zkir"
+view = "accepts"
+required = false
+verdict = "equal"
+outcome = "final"
+request_sha256 = "2e8f4a8c337594ebb982042fa8edc956690f24df10f663a17ff44893c702613a"
+
+[[compare.verdict]]
+implementation = "midnight-zkir-offcircuit"
+program = "cases/05_byte_ops_syntax.zkir"
+view = "pis"
+required = false
+verdict = "not-compared"
+reason = "outside-domain"
+outcome = "final"
+request_sha256 = "2e8f4a8c337594ebb982042fa8edc956690f24df10f663a17ff44893c702613a"
+
+[[compare.verdict]]
+implementation = "midnight-zkir-offcircuit"
+program = "cases/05_byte_ops_syntax.zkir"
+view = "piskips"
+required = false
+verdict = "not-compared"
+reason = "outside-domain"
+outcome = "final"
+request_sha256 = "2e8f4a8c337594ebb982042fa8edc956690f24df10f663a17ff44893c702613a"
+
+[[compare.verdict]]
+implementation = "midnight-zkir-offcircuit"
 program = "exec/01_empty_preimage.zkir-test"
 view = "accepts"
 required = false
@@ -533,6 +580,114 @@ required = false
 verdict = "equal"
 outcome = "final"
 request_sha256 = "1c8a72abf60dfdc4b335808930e675bab84fa4f2010f31502ec1b0e61974eb1c"
+
+[[compare.verdict]]
+implementation = "midnight-zkir-offcircuit"
+program = "exec/07_byte_and_bytes_io.zkir-test"
+view = "accepts"
+required = false
+verdict = "equal"
+outcome = "final"
+request_sha256 = "ee9e60ae842e1b875eae13cdd8fc987830cab2d5d5d3315e805fb73e947003ee"
+
+[[compare.verdict]]
+implementation = "midnight-zkir-offcircuit"
+program = "exec/07_byte_and_bytes_io.zkir-test"
+view = "pis"
+required = false
+verdict = "equal"
+outcome = "final"
+request_sha256 = "ee9e60ae842e1b875eae13cdd8fc987830cab2d5d5d3315e805fb73e947003ee"
+
+[[compare.verdict]]
+implementation = "midnight-zkir-offcircuit"
+program = "exec/07_byte_and_bytes_io.zkir-test"
+view = "piskips"
+required = false
+verdict = "equal"
+outcome = "final"
+request_sha256 = "ee9e60ae842e1b875eae13cdd8fc987830cab2d5d5d3315e805fb73e947003ee"
+
+[[compare.verdict]]
+implementation = "midnight-zkir-offcircuit"
+program = "exec/08_to_from_bytes_and_reduction.zkir-test"
+view = "accepts"
+required = false
+verdict = "equal"
+outcome = "final"
+request_sha256 = "13d7bc51b0526e3f1fc0d92e191dc618fb37952f0d3798aa33fd7d12be090bf3"
+
+[[compare.verdict]]
+implementation = "midnight-zkir-offcircuit"
+program = "exec/08_to_from_bytes_and_reduction.zkir-test"
+view = "pis"
+required = false
+verdict = "equal"
+outcome = "final"
+request_sha256 = "13d7bc51b0526e3f1fc0d92e191dc618fb37952f0d3798aa33fd7d12be090bf3"
+
+[[compare.verdict]]
+implementation = "midnight-zkir-offcircuit"
+program = "exec/08_to_from_bytes_and_reduction.zkir-test"
+view = "piskips"
+required = false
+verdict = "equal"
+outcome = "final"
+request_sha256 = "13d7bc51b0526e3f1fc0d92e191dc618fb37952f0d3798aa33fd7d12be090bf3"
+
+[[compare.verdict]]
+implementation = "midnight-zkir-offcircuit"
+program = "exec/09_slice_nth_concat_reverse.zkir-test"
+view = "accepts"
+required = false
+verdict = "equal"
+outcome = "final"
+request_sha256 = "4088b78bd604d9a1cbfd6b2978fe132c704e505cfbd5e7295435f455a919303e"
+
+[[compare.verdict]]
+implementation = "midnight-zkir-offcircuit"
+program = "exec/09_slice_nth_concat_reverse.zkir-test"
+view = "pis"
+required = false
+verdict = "equal"
+outcome = "final"
+request_sha256 = "4088b78bd604d9a1cbfd6b2978fe132c704e505cfbd5e7295435f455a919303e"
+
+[[compare.verdict]]
+implementation = "midnight-zkir-offcircuit"
+program = "exec/09_slice_nth_concat_reverse.zkir-test"
+view = "piskips"
+required = false
+verdict = "equal"
+outcome = "final"
+request_sha256 = "4088b78bd604d9a1cbfd6b2978fe132c704e505cfbd5e7295435f455a919303e"
+
+[[compare.verdict]]
+implementation = "midnight-zkir-offcircuit"
+program = "exec/10_deprecated_bytes32_bridges.zkir-test"
+view = "accepts"
+required = false
+verdict = "equal"
+outcome = "final"
+request_sha256 = "d52bd5854e51d7b66af3a726272c1b3c76bc5aea32509bf0adbf3ee8fea0178e"
+
+[[compare.verdict]]
+implementation = "midnight-zkir-offcircuit"
+program = "exec/10_deprecated_bytes32_bridges.zkir-test"
+view = "pis"
+required = false
+verdict = "equal"
+outcome = "final"
+request_sha256 = "d52bd5854e51d7b66af3a726272c1b3c76bc5aea32509bf0adbf3ee8fea0178e"
+
+[[compare.verdict]]
+implementation = "midnight-zkir-offcircuit"
+program = "exec/10_deprecated_bytes32_bridges.zkir-test"
+view = "piskips"
+required = false
+verdict = "equal"
+outcome = "final"
+request_sha256 = "d52bd5854e51d7b66af3a726272c1b3c76bc5aea32509bf0adbf3ee8fea0178e"
 
 [[compare.verdict]]
 implementation = "midnight-zkir-offcircuit"
@@ -1196,6 +1351,396 @@ request_sha256 = "f303744385027b7015c4a4579eecc6d2186e5e36ebb025320e9ca084b44e03
 
 [[compare.verdict]]
 implementation = "midnight-zkir-offcircuit"
+program = "refused/23_byte_input_non_canonical.zkir-test"
+view = "accepts"
+required = false
+verdict = "equal"
+refused = '{"end":"zkirRefused","reason":null}'
+outcome = "rejected"
+request_sha256 = "92a5db4f75e2e6547a06d1c28061d5e9b4c6718926feb94505ec34212b3b4099"
+
+[[compare.verdict]]
+implementation = "midnight-zkir-offcircuit"
+program = "refused/23_byte_input_non_canonical.zkir-test"
+view = "pis"
+required = false
+verdict = "equal"
+refused = '{"end":"zkirRefused","reason":null}'
+outcome = "rejected"
+request_sha256 = "92a5db4f75e2e6547a06d1c28061d5e9b4c6718926feb94505ec34212b3b4099"
+
+[[compare.verdict]]
+implementation = "midnight-zkir-offcircuit"
+program = "refused/23_byte_input_non_canonical.zkir-test"
+view = "piskips"
+required = false
+verdict = "equal"
+refused = '{"end":"zkirRefused","reason":null}'
+outcome = "rejected"
+request_sha256 = "92a5db4f75e2e6547a06d1c28061d5e9b4c6718926feb94505ec34212b3b4099"
+
+[[compare.verdict]]
+implementation = "midnight-zkir-offcircuit"
+program = "refused/24_bytes_limb_overflow.zkir-test"
+view = "accepts"
+required = false
+verdict = "equal"
+refused = '{"end":"zkirRefused","reason":null}'
+outcome = "rejected"
+request_sha256 = "71b90adbf8d4c8fb823d8b5c839a463f6da0e2e06839130806de0dbe4a1cd328"
+
+[[compare.verdict]]
+implementation = "midnight-zkir-offcircuit"
+program = "refused/24_bytes_limb_overflow.zkir-test"
+view = "pis"
+required = false
+verdict = "equal"
+refused = '{"end":"zkirRefused","reason":null}'
+outcome = "rejected"
+request_sha256 = "71b90adbf8d4c8fb823d8b5c839a463f6da0e2e06839130806de0dbe4a1cd328"
+
+[[compare.verdict]]
+implementation = "midnight-zkir-offcircuit"
+program = "refused/24_bytes_limb_overflow.zkir-test"
+view = "piskips"
+required = false
+verdict = "equal"
+refused = '{"end":"zkirRefused","reason":null}'
+outcome = "rejected"
+request_sha256 = "71b90adbf8d4c8fb823d8b5c839a463f6da0e2e06839130806de0dbe4a1cd328"
+
+[[compare.verdict]]
+implementation = "midnight-zkir-offcircuit"
+program = "refused/25_slice_zero_len.zkir-test"
+view = "accepts"
+required = false
+verdict = "equal"
+refused = '{"end":"zkirRefused","reason":null}'
+outcome = "rejected"
+request_sha256 = "1e74a795b4fed739e51b56d2167a23d959a0a9ded6e3a9b8c0c277ba8d5913b9"
+
+[[compare.verdict]]
+implementation = "midnight-zkir-offcircuit"
+program = "refused/25_slice_zero_len.zkir-test"
+view = "pis"
+required = false
+verdict = "equal"
+refused = '{"end":"zkirRefused","reason":null}'
+outcome = "rejected"
+request_sha256 = "1e74a795b4fed739e51b56d2167a23d959a0a9ded6e3a9b8c0c277ba8d5913b9"
+
+[[compare.verdict]]
+implementation = "midnight-zkir-offcircuit"
+program = "refused/25_slice_zero_len.zkir-test"
+view = "piskips"
+required = false
+verdict = "equal"
+refused = '{"end":"zkirRefused","reason":null}'
+outcome = "rejected"
+request_sha256 = "1e74a795b4fed739e51b56d2167a23d959a0a9ded6e3a9b8c0c277ba8d5913b9"
+
+[[compare.verdict]]
+implementation = "midnight-zkir-offcircuit"
+program = "refused/26_slice_oob.zkir-test"
+view = "accepts"
+required = false
+verdict = "equal"
+refused = '{"end":"zkirRefused","reason":null}'
+outcome = "rejected"
+request_sha256 = "e544d4091be6f2bae02cbdddf26d371bf0d100b69f9c74210b76d35a4deb10eb"
+
+[[compare.verdict]]
+implementation = "midnight-zkir-offcircuit"
+program = "refused/26_slice_oob.zkir-test"
+view = "pis"
+required = false
+verdict = "equal"
+refused = '{"end":"zkirRefused","reason":null}'
+outcome = "rejected"
+request_sha256 = "e544d4091be6f2bae02cbdddf26d371bf0d100b69f9c74210b76d35a4deb10eb"
+
+[[compare.verdict]]
+implementation = "midnight-zkir-offcircuit"
+program = "refused/26_slice_oob.zkir-test"
+view = "piskips"
+required = false
+verdict = "equal"
+refused = '{"end":"zkirRefused","reason":null}'
+outcome = "rejected"
+request_sha256 = "e544d4091be6f2bae02cbdddf26d371bf0d100b69f9c74210b76d35a4deb10eb"
+
+[[compare.verdict]]
+implementation = "midnight-zkir-offcircuit"
+program = "refused/27_nth_oob.zkir-test"
+view = "accepts"
+required = false
+verdict = "equal"
+refused = '{"end":"zkirRefused","reason":null}'
+outcome = "rejected"
+request_sha256 = "838e578d89db88f0e5c229625186653da39b9f1e2e34448c211a330ecd5cf821"
+
+[[compare.verdict]]
+implementation = "midnight-zkir-offcircuit"
+program = "refused/27_nth_oob.zkir-test"
+view = "pis"
+required = false
+verdict = "equal"
+refused = '{"end":"zkirRefused","reason":null}'
+outcome = "rejected"
+request_sha256 = "838e578d89db88f0e5c229625186653da39b9f1e2e34448c211a330ecd5cf821"
+
+[[compare.verdict]]
+implementation = "midnight-zkir-offcircuit"
+program = "refused/27_nth_oob.zkir-test"
+view = "piskips"
+required = false
+verdict = "equal"
+refused = '{"end":"zkirRefused","reason":null}'
+outcome = "rejected"
+request_sha256 = "838e578d89db88f0e5c229625186653da39b9f1e2e34448c211a330ecd5cf821"
+
+[[compare.verdict]]
+implementation = "midnight-zkir-offcircuit"
+program = "refused/28_concat_empty.zkir-test"
+view = "accepts"
+required = false
+verdict = "equal"
+refused = '{"end":"zkirRefused","reason":null}'
+outcome = "rejected"
+request_sha256 = "1a51956757a2daf9d376a54040a30129dbdb633f20b68f447d32cd80bea8f81f"
+
+[[compare.verdict]]
+implementation = "midnight-zkir-offcircuit"
+program = "refused/28_concat_empty.zkir-test"
+view = "pis"
+required = false
+verdict = "equal"
+refused = '{"end":"zkirRefused","reason":null}'
+outcome = "rejected"
+request_sha256 = "1a51956757a2daf9d376a54040a30129dbdb633f20b68f447d32cd80bea8f81f"
+
+[[compare.verdict]]
+implementation = "midnight-zkir-offcircuit"
+program = "refused/28_concat_empty.zkir-test"
+view = "piskips"
+required = false
+verdict = "equal"
+refused = '{"end":"zkirRefused","reason":null}'
+outcome = "rejected"
+request_sha256 = "1a51956757a2daf9d376a54040a30129dbdb633f20b68f447d32cd80bea8f81f"
+
+[[compare.verdict]]
+implementation = "midnight-zkir-offcircuit"
+program = "refused/29_concat_wrong_type.zkir-test"
+view = "accepts"
+required = false
+verdict = "equal"
+refused = '{"end":"zkirRefused","reason":null}'
+outcome = "rejected"
+request_sha256 = "f8edb3c3f116712c8054a668b90f6f03f887ec51b41c9a87d7bd0e40d44ab53c"
+
+[[compare.verdict]]
+implementation = "midnight-zkir-offcircuit"
+program = "refused/29_concat_wrong_type.zkir-test"
+view = "pis"
+required = false
+verdict = "equal"
+refused = '{"end":"zkirRefused","reason":null}'
+outcome = "rejected"
+request_sha256 = "f8edb3c3f116712c8054a668b90f6f03f887ec51b41c9a87d7bd0e40d44ab53c"
+
+[[compare.verdict]]
+implementation = "midnight-zkir-offcircuit"
+program = "refused/29_concat_wrong_type.zkir-test"
+view = "piskips"
+required = false
+verdict = "equal"
+refused = '{"end":"zkirRefused","reason":null}'
+outcome = "rejected"
+request_sha256 = "f8edb3c3f116712c8054a668b90f6f03f887ec51b41c9a87d7bd0e40d44ab53c"
+
+[[compare.verdict]]
+implementation = "midnight-zkir-offcircuit"
+program = "refused/30_from_bytes32_wrong_len.zkir-test"
+view = "accepts"
+required = false
+verdict = "equal"
+refused = '{"end":"zkirRefused","reason":null}'
+outcome = "rejected"
+request_sha256 = "6eb88fab4857a48710f62a066827b6554ca97a426e5727e330bb9ad211518685"
+
+[[compare.verdict]]
+implementation = "midnight-zkir-offcircuit"
+program = "refused/30_from_bytes32_wrong_len.zkir-test"
+view = "pis"
+required = false
+verdict = "equal"
+refused = '{"end":"zkirRefused","reason":null}'
+outcome = "rejected"
+request_sha256 = "6eb88fab4857a48710f62a066827b6554ca97a426e5727e330bb9ad211518685"
+
+[[compare.verdict]]
+implementation = "midnight-zkir-offcircuit"
+program = "refused/30_from_bytes32_wrong_len.zkir-test"
+view = "piskips"
+required = false
+verdict = "equal"
+refused = '{"end":"zkirRefused","reason":null}'
+outcome = "rejected"
+request_sha256 = "6eb88fab4857a48710f62a066827b6554ca97a426e5727e330bb9ad211518685"
+
+[[compare.verdict]]
+implementation = "midnight-zkir-offcircuit"
+program = "refused/31_bytes_into_natives_arity.zkir-test"
+view = "accepts"
+required = false
+verdict = "equal"
+refused = '{"end":"zkirRefused","reason":null}'
+outcome = "rejected"
+request_sha256 = "ac4e9c4b9010e33e10ae7d196de3186a793820f594e0b28d265c3f3a4354a17f"
+
+[[compare.verdict]]
+implementation = "midnight-zkir-offcircuit"
+program = "refused/31_bytes_into_natives_arity.zkir-test"
+view = "pis"
+required = false
+verdict = "equal"
+refused = '{"end":"zkirRefused","reason":null}'
+outcome = "rejected"
+request_sha256 = "ac4e9c4b9010e33e10ae7d196de3186a793820f594e0b28d265c3f3a4354a17f"
+
+[[compare.verdict]]
+implementation = "midnight-zkir-offcircuit"
+program = "refused/31_bytes_into_natives_arity.zkir-test"
+view = "piskips"
+required = false
+verdict = "equal"
+refused = '{"end":"zkirRefused","reason":null}'
+outcome = "rejected"
+request_sha256 = "ac4e9c4b9010e33e10ae7d196de3186a793820f594e0b28d265c3f3a4354a17f"
+
+[[compare.verdict]]
+implementation = "midnight-zkir-offcircuit"
+program = "refused/32_bytes_from_natives_overflow.zkir-test"
+view = "accepts"
+required = false
+verdict = "equal"
+refused = '{"end":"zkirRefused","reason":null}'
+outcome = "rejected"
+request_sha256 = "cdef81bc05b3e93e700f61b914434812fc5a5a081e7298c89bc1334a39616beb"
+
+[[compare.verdict]]
+implementation = "midnight-zkir-offcircuit"
+program = "refused/32_bytes_from_natives_overflow.zkir-test"
+view = "pis"
+required = false
+verdict = "equal"
+refused = '{"end":"zkirRefused","reason":null}'
+outcome = "rejected"
+request_sha256 = "cdef81bc05b3e93e700f61b914434812fc5a5a081e7298c89bc1334a39616beb"
+
+[[compare.verdict]]
+implementation = "midnight-zkir-offcircuit"
+program = "refused/32_bytes_from_natives_overflow.zkir-test"
+view = "piskips"
+required = false
+verdict = "equal"
+refused = '{"end":"zkirRefused","reason":null}'
+outcome = "rejected"
+request_sha256 = "cdef81bc05b3e93e700f61b914434812fc5a5a081e7298c89bc1334a39616beb"
+
+[[compare.verdict]]
+implementation = "midnight-zkir-offcircuit"
+program = "refused/33_bytes32_from_low_high_oob.zkir-test"
+view = "accepts"
+required = false
+verdict = "equal"
+refused = '{"end":"zkirRefused","reason":null}'
+outcome = "rejected"
+request_sha256 = "14d99b65d322d04f8a4d2cc83199b5ae74acd58ecdc260391540cd2d5d9b7822"
+
+[[compare.verdict]]
+implementation = "midnight-zkir-offcircuit"
+program = "refused/33_bytes32_from_low_high_oob.zkir-test"
+view = "pis"
+required = false
+verdict = "equal"
+refused = '{"end":"zkirRefused","reason":null}'
+outcome = "rejected"
+request_sha256 = "14d99b65d322d04f8a4d2cc83199b5ae74acd58ecdc260391540cd2d5d9b7822"
+
+[[compare.verdict]]
+implementation = "midnight-zkir-offcircuit"
+program = "refused/33_bytes32_from_low_high_oob.zkir-test"
+view = "piskips"
+required = false
+verdict = "equal"
+refused = '{"end":"zkirRefused","reason":null}'
+outcome = "rejected"
+request_sha256 = "14d99b65d322d04f8a4d2cc83199b5ae74acd58ecdc260391540cd2d5d9b7822"
+
+[[compare.verdict]]
+implementation = "midnight-zkir-offcircuit"
+program = "refused/34_constrain_eq_bytes_mismatch.zkir-test"
+view = "accepts"
+required = false
+verdict = "equal"
+refused = '{"end":"zkirRefused","reason":null}'
+outcome = "rejected"
+request_sha256 = "00b646d3124c62eeeb419465f39b0ed7050a994136ffc5eb93f85559bcf7ae8b"
+
+[[compare.verdict]]
+implementation = "midnight-zkir-offcircuit"
+program = "refused/34_constrain_eq_bytes_mismatch.zkir-test"
+view = "pis"
+required = false
+verdict = "equal"
+refused = '{"end":"zkirRefused","reason":null}'
+outcome = "rejected"
+request_sha256 = "00b646d3124c62eeeb419465f39b0ed7050a994136ffc5eb93f85559bcf7ae8b"
+
+[[compare.verdict]]
+implementation = "midnight-zkir-offcircuit"
+program = "refused/34_constrain_eq_bytes_mismatch.zkir-test"
+view = "piskips"
+required = false
+verdict = "equal"
+refused = '{"end":"zkirRefused","reason":null}'
+outcome = "rejected"
+request_sha256 = "00b646d3124c62eeeb419465f39b0ed7050a994136ffc5eb93f85559bcf7ae8b"
+
+[[compare.verdict]]
+implementation = "midnight-zkir-offcircuit"
+program = "refused/35_bytes_len_exceeds_max.zkir-test"
+view = "accepts"
+required = false
+verdict = "equal"
+refused = '{"end":"zkirRefused","reason":null}'
+outcome = "rejected"
+request_sha256 = "82c1577acca1654ce2a374f54ac3477645f7eedbab0785c6ae4829a44596de5a"
+
+[[compare.verdict]]
+implementation = "midnight-zkir-offcircuit"
+program = "refused/35_bytes_len_exceeds_max.zkir-test"
+view = "pis"
+required = false
+verdict = "equal"
+refused = '{"end":"zkirRefused","reason":null}'
+outcome = "rejected"
+request_sha256 = "82c1577acca1654ce2a374f54ac3477645f7eedbab0785c6ae4829a44596de5a"
+
+[[compare.verdict]]
+implementation = "midnight-zkir-offcircuit"
+program = "refused/35_bytes_len_exceeds_max.zkir-test"
+view = "piskips"
+required = false
+verdict = "equal"
+refused = '{"end":"zkirRefused","reason":null}'
+outcome = "rejected"
+request_sha256 = "82c1577acca1654ce2a374f54ac3477645f7eedbab0785c6ae4829a44596de5a"
+
+[[compare.verdict]]
+implementation = "midnight-zkir-offcircuit"
 program = "malformed/01_bad_json.zkir"
 view = "accepts"
 required = false
@@ -1367,6 +1912,64 @@ verdict = "not-compared"
 reason = "outside-domain"
 outcome = "rejected"
 request_sha256 = "711bb0ad63480089cd5eac54f6cb7cdbc218c156544c3d6deeadef87928fdb8a"
+
+[[compare.verdict]]
+implementation = "midnight-zkir-offcircuit"
+program = "malformed/07_bytes_zero_len.zkir"
+view = "accepts"
+required = false
+verdict = "equal"
+outcome = "rejected"
+request_sha256 = "91fcd154f119ad46b18b861dfb8dedf71bfd285de9146a44dc1ba83730532fb0"
+
+[[compare.verdict]]
+implementation = "midnight-zkir-offcircuit"
+program = "malformed/07_bytes_zero_len.zkir"
+view = "pis"
+required = false
+verdict = "not-compared"
+reason = "outside-domain"
+outcome = "rejected"
+request_sha256 = "91fcd154f119ad46b18b861dfb8dedf71bfd285de9146a44dc1ba83730532fb0"
+
+[[compare.verdict]]
+implementation = "midnight-zkir-offcircuit"
+program = "malformed/07_bytes_zero_len.zkir"
+view = "piskips"
+required = false
+verdict = "not-compared"
+reason = "outside-domain"
+outcome = "rejected"
+request_sha256 = "91fcd154f119ad46b18b861dfb8dedf71bfd285de9146a44dc1ba83730532fb0"
+
+[[compare.verdict]]
+implementation = "midnight-zkir-offcircuit"
+program = "malformed/08_bytes_leading_zero.zkir"
+view = "accepts"
+required = false
+verdict = "equal"
+outcome = "rejected"
+request_sha256 = "b3e3043fa2fdb741fa81e8413e1490f2b42be5d2941850ed6f285a80683b33e4"
+
+[[compare.verdict]]
+implementation = "midnight-zkir-offcircuit"
+program = "malformed/08_bytes_leading_zero.zkir"
+view = "pis"
+required = false
+verdict = "not-compared"
+reason = "outside-domain"
+outcome = "rejected"
+request_sha256 = "b3e3043fa2fdb741fa81e8413e1490f2b42be5d2941850ed6f285a80683b33e4"
+
+[[compare.verdict]]
+implementation = "midnight-zkir-offcircuit"
+program = "malformed/08_bytes_leading_zero.zkir"
+view = "piskips"
+required = false
+verdict = "not-compared"
+reason = "outside-domain"
+outcome = "rejected"
+request_sha256 = "b3e3043fa2fdb741fa81e8413e1490f2b42be5d2941850ed6f285a80683b33e4"
 
 [[compare.verdict]]
 implementation = "midnight-zkir-incircuit"
@@ -1446,6 +2049,25 @@ request_sha256 = "1bb53121491d9b668b02ba63f1da58a9d871be8a77889ae783584c8e827e02
 
 [[compare.verdict]]
 implementation = "midnight-zkir-incircuit"
+program = "cases/05_byte_ops_syntax.zkir"
+view = "accepts"
+required = false
+verdict = "equal"
+outcome = "final"
+request_sha256 = "2e8f4a8c337594ebb982042fa8edc956690f24df10f663a17ff44893c702613a"
+
+[[compare.verdict]]
+implementation = "midnight-zkir-incircuit"
+program = "cases/05_byte_ops_syntax.zkir"
+view = "pis"
+required = false
+verdict = "not-compared"
+reason = "outside-domain"
+outcome = "final"
+request_sha256 = "2e8f4a8c337594ebb982042fa8edc956690f24df10f663a17ff44893c702613a"
+
+[[compare.verdict]]
+implementation = "midnight-zkir-incircuit"
 program = "exec/01_empty_preimage.zkir-test"
 view = "accepts"
 required = false
@@ -1551,6 +2173,78 @@ required = false
 verdict = "equal"
 outcome = "final"
 request_sha256 = "1c8a72abf60dfdc4b335808930e675bab84fa4f2010f31502ec1b0e61974eb1c"
+
+[[compare.verdict]]
+implementation = "midnight-zkir-incircuit"
+program = "exec/07_byte_and_bytes_io.zkir-test"
+view = "accepts"
+required = false
+verdict = "equal"
+outcome = "final"
+request_sha256 = "ee9e60ae842e1b875eae13cdd8fc987830cab2d5d5d3315e805fb73e947003ee"
+
+[[compare.verdict]]
+implementation = "midnight-zkir-incircuit"
+program = "exec/07_byte_and_bytes_io.zkir-test"
+view = "pis"
+required = false
+verdict = "equal"
+outcome = "final"
+request_sha256 = "ee9e60ae842e1b875eae13cdd8fc987830cab2d5d5d3315e805fb73e947003ee"
+
+[[compare.verdict]]
+implementation = "midnight-zkir-incircuit"
+program = "exec/08_to_from_bytes_and_reduction.zkir-test"
+view = "accepts"
+required = false
+verdict = "equal"
+outcome = "final"
+request_sha256 = "13d7bc51b0526e3f1fc0d92e191dc618fb37952f0d3798aa33fd7d12be090bf3"
+
+[[compare.verdict]]
+implementation = "midnight-zkir-incircuit"
+program = "exec/08_to_from_bytes_and_reduction.zkir-test"
+view = "pis"
+required = false
+verdict = "equal"
+outcome = "final"
+request_sha256 = "13d7bc51b0526e3f1fc0d92e191dc618fb37952f0d3798aa33fd7d12be090bf3"
+
+[[compare.verdict]]
+implementation = "midnight-zkir-incircuit"
+program = "exec/09_slice_nth_concat_reverse.zkir-test"
+view = "accepts"
+required = false
+verdict = "equal"
+outcome = "final"
+request_sha256 = "4088b78bd604d9a1cbfd6b2978fe132c704e505cfbd5e7295435f455a919303e"
+
+[[compare.verdict]]
+implementation = "midnight-zkir-incircuit"
+program = "exec/09_slice_nth_concat_reverse.zkir-test"
+view = "pis"
+required = false
+verdict = "equal"
+outcome = "final"
+request_sha256 = "4088b78bd604d9a1cbfd6b2978fe132c704e505cfbd5e7295435f455a919303e"
+
+[[compare.verdict]]
+implementation = "midnight-zkir-incircuit"
+program = "exec/10_deprecated_bytes32_bridges.zkir-test"
+view = "accepts"
+required = false
+verdict = "equal"
+outcome = "final"
+request_sha256 = "d52bd5854e51d7b66af3a726272c1b3c76bc5aea32509bf0adbf3ee8fea0178e"
+
+[[compare.verdict]]
+implementation = "midnight-zkir-incircuit"
+program = "exec/10_deprecated_bytes32_bridges.zkir-test"
+view = "pis"
+required = false
+verdict = "equal"
+outcome = "final"
+request_sha256 = "d52bd5854e51d7b66af3a726272c1b3c76bc5aea32509bf0adbf3ee8fea0178e"
 
 [[compare.verdict]]
 implementation = "midnight-zkir-incircuit"
@@ -1994,6 +2688,266 @@ request_sha256 = "f303744385027b7015c4a4579eecc6d2186e5e36ebb025320e9ca084b44e03
 
 [[compare.verdict]]
 implementation = "midnight-zkir-incircuit"
+program = "refused/23_byte_input_non_canonical.zkir-test"
+view = "accepts"
+required = false
+verdict = "equal"
+refused = '{"end":"zkirRefused","reason":null}'
+outcome = "rejected"
+request_sha256 = "92a5db4f75e2e6547a06d1c28061d5e9b4c6718926feb94505ec34212b3b4099"
+
+[[compare.verdict]]
+implementation = "midnight-zkir-incircuit"
+program = "refused/23_byte_input_non_canonical.zkir-test"
+view = "pis"
+required = false
+verdict = "equal"
+refused = '{"end":"zkirRefused","reason":null}'
+outcome = "rejected"
+request_sha256 = "92a5db4f75e2e6547a06d1c28061d5e9b4c6718926feb94505ec34212b3b4099"
+
+[[compare.verdict]]
+implementation = "midnight-zkir-incircuit"
+program = "refused/24_bytes_limb_overflow.zkir-test"
+view = "accepts"
+required = false
+verdict = "equal"
+refused = '{"end":"zkirRefused","reason":null}'
+outcome = "rejected"
+request_sha256 = "71b90adbf8d4c8fb823d8b5c839a463f6da0e2e06839130806de0dbe4a1cd328"
+
+[[compare.verdict]]
+implementation = "midnight-zkir-incircuit"
+program = "refused/24_bytes_limb_overflow.zkir-test"
+view = "pis"
+required = false
+verdict = "equal"
+refused = '{"end":"zkirRefused","reason":null}'
+outcome = "rejected"
+request_sha256 = "71b90adbf8d4c8fb823d8b5c839a463f6da0e2e06839130806de0dbe4a1cd328"
+
+[[compare.verdict]]
+implementation = "midnight-zkir-incircuit"
+program = "refused/25_slice_zero_len.zkir-test"
+view = "accepts"
+required = false
+verdict = "equal"
+refused = '{"end":"zkirRefused","reason":null}'
+outcome = "rejected"
+request_sha256 = "1e74a795b4fed739e51b56d2167a23d959a0a9ded6e3a9b8c0c277ba8d5913b9"
+
+[[compare.verdict]]
+implementation = "midnight-zkir-incircuit"
+program = "refused/25_slice_zero_len.zkir-test"
+view = "pis"
+required = false
+verdict = "equal"
+refused = '{"end":"zkirRefused","reason":null}'
+outcome = "rejected"
+request_sha256 = "1e74a795b4fed739e51b56d2167a23d959a0a9ded6e3a9b8c0c277ba8d5913b9"
+
+[[compare.verdict]]
+implementation = "midnight-zkir-incircuit"
+program = "refused/26_slice_oob.zkir-test"
+view = "accepts"
+required = false
+verdict = "equal"
+refused = '{"end":"zkirRefused","reason":null}'
+outcome = "rejected"
+request_sha256 = "e544d4091be6f2bae02cbdddf26d371bf0d100b69f9c74210b76d35a4deb10eb"
+
+[[compare.verdict]]
+implementation = "midnight-zkir-incircuit"
+program = "refused/26_slice_oob.zkir-test"
+view = "pis"
+required = false
+verdict = "equal"
+refused = '{"end":"zkirRefused","reason":null}'
+outcome = "rejected"
+request_sha256 = "e544d4091be6f2bae02cbdddf26d371bf0d100b69f9c74210b76d35a4deb10eb"
+
+[[compare.verdict]]
+implementation = "midnight-zkir-incircuit"
+program = "refused/27_nth_oob.zkir-test"
+view = "accepts"
+required = false
+verdict = "equal"
+refused = '{"end":"zkirRefused","reason":null}'
+outcome = "rejected"
+request_sha256 = "838e578d89db88f0e5c229625186653da39b9f1e2e34448c211a330ecd5cf821"
+
+[[compare.verdict]]
+implementation = "midnight-zkir-incircuit"
+program = "refused/27_nth_oob.zkir-test"
+view = "pis"
+required = false
+verdict = "equal"
+refused = '{"end":"zkirRefused","reason":null}'
+outcome = "rejected"
+request_sha256 = "838e578d89db88f0e5c229625186653da39b9f1e2e34448c211a330ecd5cf821"
+
+[[compare.verdict]]
+implementation = "midnight-zkir-incircuit"
+program = "refused/28_concat_empty.zkir-test"
+view = "accepts"
+required = false
+verdict = "equal"
+refused = '{"end":"zkirRefused","reason":null}'
+outcome = "rejected"
+request_sha256 = "1a51956757a2daf9d376a54040a30129dbdb633f20b68f447d32cd80bea8f81f"
+
+[[compare.verdict]]
+implementation = "midnight-zkir-incircuit"
+program = "refused/28_concat_empty.zkir-test"
+view = "pis"
+required = false
+verdict = "equal"
+refused = '{"end":"zkirRefused","reason":null}'
+outcome = "rejected"
+request_sha256 = "1a51956757a2daf9d376a54040a30129dbdb633f20b68f447d32cd80bea8f81f"
+
+[[compare.verdict]]
+implementation = "midnight-zkir-incircuit"
+program = "refused/29_concat_wrong_type.zkir-test"
+view = "accepts"
+required = false
+verdict = "equal"
+refused = '{"end":"zkirRefused","reason":null}'
+outcome = "rejected"
+request_sha256 = "f8edb3c3f116712c8054a668b90f6f03f887ec51b41c9a87d7bd0e40d44ab53c"
+
+[[compare.verdict]]
+implementation = "midnight-zkir-incircuit"
+program = "refused/29_concat_wrong_type.zkir-test"
+view = "pis"
+required = false
+verdict = "equal"
+refused = '{"end":"zkirRefused","reason":null}'
+outcome = "rejected"
+request_sha256 = "f8edb3c3f116712c8054a668b90f6f03f887ec51b41c9a87d7bd0e40d44ab53c"
+
+[[compare.verdict]]
+implementation = "midnight-zkir-incircuit"
+program = "refused/30_from_bytes32_wrong_len.zkir-test"
+view = "accepts"
+required = false
+verdict = "equal"
+refused = '{"end":"zkirRefused","reason":null}'
+outcome = "rejected"
+request_sha256 = "6eb88fab4857a48710f62a066827b6554ca97a426e5727e330bb9ad211518685"
+
+[[compare.verdict]]
+implementation = "midnight-zkir-incircuit"
+program = "refused/30_from_bytes32_wrong_len.zkir-test"
+view = "pis"
+required = false
+verdict = "equal"
+refused = '{"end":"zkirRefused","reason":null}'
+outcome = "rejected"
+request_sha256 = "6eb88fab4857a48710f62a066827b6554ca97a426e5727e330bb9ad211518685"
+
+[[compare.verdict]]
+implementation = "midnight-zkir-incircuit"
+program = "refused/31_bytes_into_natives_arity.zkir-test"
+view = "accepts"
+required = false
+verdict = "equal"
+refused = '{"end":"zkirRefused","reason":null}'
+outcome = "rejected"
+request_sha256 = "ac4e9c4b9010e33e10ae7d196de3186a793820f594e0b28d265c3f3a4354a17f"
+
+[[compare.verdict]]
+implementation = "midnight-zkir-incircuit"
+program = "refused/31_bytes_into_natives_arity.zkir-test"
+view = "pis"
+required = false
+verdict = "equal"
+refused = '{"end":"zkirRefused","reason":null}'
+outcome = "rejected"
+request_sha256 = "ac4e9c4b9010e33e10ae7d196de3186a793820f594e0b28d265c3f3a4354a17f"
+
+[[compare.verdict]]
+implementation = "midnight-zkir-incircuit"
+program = "refused/32_bytes_from_natives_overflow.zkir-test"
+view = "accepts"
+required = false
+verdict = "equal"
+refused = '{"end":"zkirRefused","reason":null}'
+outcome = "rejected"
+request_sha256 = "cdef81bc05b3e93e700f61b914434812fc5a5a081e7298c89bc1334a39616beb"
+
+[[compare.verdict]]
+implementation = "midnight-zkir-incircuit"
+program = "refused/32_bytes_from_natives_overflow.zkir-test"
+view = "pis"
+required = false
+verdict = "equal"
+refused = '{"end":"zkirRefused","reason":null}'
+outcome = "rejected"
+request_sha256 = "cdef81bc05b3e93e700f61b914434812fc5a5a081e7298c89bc1334a39616beb"
+
+[[compare.verdict]]
+implementation = "midnight-zkir-incircuit"
+program = "refused/33_bytes32_from_low_high_oob.zkir-test"
+view = "accepts"
+required = false
+verdict = "equal"
+refused = '{"end":"zkirRefused","reason":null}'
+outcome = "rejected"
+request_sha256 = "14d99b65d322d04f8a4d2cc83199b5ae74acd58ecdc260391540cd2d5d9b7822"
+
+[[compare.verdict]]
+implementation = "midnight-zkir-incircuit"
+program = "refused/33_bytes32_from_low_high_oob.zkir-test"
+view = "pis"
+required = false
+verdict = "equal"
+refused = '{"end":"zkirRefused","reason":null}'
+outcome = "rejected"
+request_sha256 = "14d99b65d322d04f8a4d2cc83199b5ae74acd58ecdc260391540cd2d5d9b7822"
+
+[[compare.verdict]]
+implementation = "midnight-zkir-incircuit"
+program = "refused/34_constrain_eq_bytes_mismatch.zkir-test"
+view = "accepts"
+required = false
+verdict = "equal"
+refused = '{"end":"zkirRefused","reason":null}'
+outcome = "rejected"
+request_sha256 = "00b646d3124c62eeeb419465f39b0ed7050a994136ffc5eb93f85559bcf7ae8b"
+
+[[compare.verdict]]
+implementation = "midnight-zkir-incircuit"
+program = "refused/34_constrain_eq_bytes_mismatch.zkir-test"
+view = "pis"
+required = false
+verdict = "equal"
+refused = '{"end":"zkirRefused","reason":null}'
+outcome = "rejected"
+request_sha256 = "00b646d3124c62eeeb419465f39b0ed7050a994136ffc5eb93f85559bcf7ae8b"
+
+[[compare.verdict]]
+implementation = "midnight-zkir-incircuit"
+program = "refused/35_bytes_len_exceeds_max.zkir-test"
+view = "accepts"
+required = false
+verdict = "equal"
+refused = '{"end":"zkirRefused","reason":null}'
+outcome = "rejected"
+request_sha256 = "82c1577acca1654ce2a374f54ac3477645f7eedbab0785c6ae4829a44596de5a"
+
+[[compare.verdict]]
+implementation = "midnight-zkir-incircuit"
+program = "refused/35_bytes_len_exceeds_max.zkir-test"
+view = "pis"
+required = false
+verdict = "equal"
+refused = '{"end":"zkirRefused","reason":null}'
+outcome = "rejected"
+request_sha256 = "82c1577acca1654ce2a374f54ac3477645f7eedbab0785c6ae4829a44596de5a"
+
+[[compare.verdict]]
+implementation = "midnight-zkir-incircuit"
 program = "malformed/01_bad_json.zkir"
 view = "accepts"
 required = false
@@ -2105,6 +3059,44 @@ verdict = "not-compared"
 reason = "outside-domain"
 outcome = "rejected"
 request_sha256 = "711bb0ad63480089cd5eac54f6cb7cdbc218c156544c3d6deeadef87928fdb8a"
+
+[[compare.verdict]]
+implementation = "midnight-zkir-incircuit"
+program = "malformed/07_bytes_zero_len.zkir"
+view = "accepts"
+required = false
+verdict = "equal"
+outcome = "rejected"
+request_sha256 = "91fcd154f119ad46b18b861dfb8dedf71bfd285de9146a44dc1ba83730532fb0"
+
+[[compare.verdict]]
+implementation = "midnight-zkir-incircuit"
+program = "malformed/07_bytes_zero_len.zkir"
+view = "pis"
+required = false
+verdict = "not-compared"
+reason = "outside-domain"
+outcome = "rejected"
+request_sha256 = "91fcd154f119ad46b18b861dfb8dedf71bfd285de9146a44dc1ba83730532fb0"
+
+[[compare.verdict]]
+implementation = "midnight-zkir-incircuit"
+program = "malformed/08_bytes_leading_zero.zkir"
+view = "accepts"
+required = false
+verdict = "equal"
+outcome = "rejected"
+request_sha256 = "b3e3043fa2fdb741fa81e8413e1490f2b42be5d2941850ed6f285a80683b33e4"
+
+[[compare.verdict]]
+implementation = "midnight-zkir-incircuit"
+program = "malformed/08_bytes_leading_zero.zkir"
+view = "pis"
+required = false
+verdict = "not-compared"
+reason = "outside-domain"
+outcome = "rejected"
+request_sha256 = "b3e3043fa2fdb741fa81e8413e1490f2b42be5d2941850ed6f285a80683b33e4"
 
 # Each [[compare.check]] is one [[check]] on one program: whether its subjects (the
 # specification and implementations) give one value of its projection, before any waiver:
@@ -2138,6 +3130,12 @@ classes = [["specification", "midnight-zkir-offcircuit", "midnight-zkir-incircui
 
 [[compare.check]]
 check = "accepts-3way"
+program = "cases/05_byte_ops_syntax.zkir"
+verdict = "holds"
+classes = [["specification", "midnight-zkir-offcircuit", "midnight-zkir-incircuit"]]
+
+[[compare.check]]
+check = "accepts-3way"
 program = "exec/01_empty_preimage.zkir-test"
 verdict = "holds"
 classes = [["specification", "midnight-zkir-offcircuit", "midnight-zkir-incircuit"]]
@@ -2241,6 +3239,78 @@ classes = [["specification", "midnight-zkir-offcircuit", "midnight-zkir-incircui
 [[compare.check]]
 check = "piskips-offcircuit"
 program = "exec/06_load_constant_and_outputs.zkir-test"
+verdict = "holds"
+classes = [["specification", "midnight-zkir-offcircuit"]]
+
+[[compare.check]]
+check = "accepts-3way"
+program = "exec/07_byte_and_bytes_io.zkir-test"
+verdict = "holds"
+classes = [["specification", "midnight-zkir-offcircuit", "midnight-zkir-incircuit"]]
+
+[[compare.check]]
+check = "pis-3way"
+program = "exec/07_byte_and_bytes_io.zkir-test"
+verdict = "holds"
+classes = [["specification", "midnight-zkir-offcircuit", "midnight-zkir-incircuit"]]
+
+[[compare.check]]
+check = "piskips-offcircuit"
+program = "exec/07_byte_and_bytes_io.zkir-test"
+verdict = "holds"
+classes = [["specification", "midnight-zkir-offcircuit"]]
+
+[[compare.check]]
+check = "accepts-3way"
+program = "exec/08_to_from_bytes_and_reduction.zkir-test"
+verdict = "holds"
+classes = [["specification", "midnight-zkir-offcircuit", "midnight-zkir-incircuit"]]
+
+[[compare.check]]
+check = "pis-3way"
+program = "exec/08_to_from_bytes_and_reduction.zkir-test"
+verdict = "holds"
+classes = [["specification", "midnight-zkir-offcircuit", "midnight-zkir-incircuit"]]
+
+[[compare.check]]
+check = "piskips-offcircuit"
+program = "exec/08_to_from_bytes_and_reduction.zkir-test"
+verdict = "holds"
+classes = [["specification", "midnight-zkir-offcircuit"]]
+
+[[compare.check]]
+check = "accepts-3way"
+program = "exec/09_slice_nth_concat_reverse.zkir-test"
+verdict = "holds"
+classes = [["specification", "midnight-zkir-offcircuit", "midnight-zkir-incircuit"]]
+
+[[compare.check]]
+check = "pis-3way"
+program = "exec/09_slice_nth_concat_reverse.zkir-test"
+verdict = "holds"
+classes = [["specification", "midnight-zkir-offcircuit", "midnight-zkir-incircuit"]]
+
+[[compare.check]]
+check = "piskips-offcircuit"
+program = "exec/09_slice_nth_concat_reverse.zkir-test"
+verdict = "holds"
+classes = [["specification", "midnight-zkir-offcircuit"]]
+
+[[compare.check]]
+check = "accepts-3way"
+program = "exec/10_deprecated_bytes32_bridges.zkir-test"
+verdict = "holds"
+classes = [["specification", "midnight-zkir-offcircuit", "midnight-zkir-incircuit"]]
+
+[[compare.check]]
+check = "pis-3way"
+program = "exec/10_deprecated_bytes32_bridges.zkir-test"
+verdict = "holds"
+classes = [["specification", "midnight-zkir-offcircuit", "midnight-zkir-incircuit"]]
+
+[[compare.check]]
+check = "piskips-offcircuit"
+program = "exec/10_deprecated_bytes32_bridges.zkir-test"
 verdict = "holds"
 classes = [["specification", "midnight-zkir-offcircuit"]]
 
@@ -2637,6 +3707,240 @@ classes = [["specification", "midnight-zkir-offcircuit", "midnight-zkir-incircui
 [[compare.check]]
 check = "piskips-offcircuit"
 program = "refused/22_load_constant_oob.zkir-test"
+verdict = "holds"
+classes = [["specification", "midnight-zkir-offcircuit"]]
+
+[[compare.check]]
+check = "accepts-3way"
+program = "refused/23_byte_input_non_canonical.zkir-test"
+verdict = "holds"
+classes = [["specification", "midnight-zkir-offcircuit", "midnight-zkir-incircuit"]]
+
+[[compare.check]]
+check = "pis-3way"
+program = "refused/23_byte_input_non_canonical.zkir-test"
+verdict = "holds"
+classes = [["specification", "midnight-zkir-offcircuit", "midnight-zkir-incircuit"]]
+
+[[compare.check]]
+check = "piskips-offcircuit"
+program = "refused/23_byte_input_non_canonical.zkir-test"
+verdict = "holds"
+classes = [["specification", "midnight-zkir-offcircuit"]]
+
+[[compare.check]]
+check = "accepts-3way"
+program = "refused/24_bytes_limb_overflow.zkir-test"
+verdict = "holds"
+classes = [["specification", "midnight-zkir-offcircuit", "midnight-zkir-incircuit"]]
+
+[[compare.check]]
+check = "pis-3way"
+program = "refused/24_bytes_limb_overflow.zkir-test"
+verdict = "holds"
+classes = [["specification", "midnight-zkir-offcircuit", "midnight-zkir-incircuit"]]
+
+[[compare.check]]
+check = "piskips-offcircuit"
+program = "refused/24_bytes_limb_overflow.zkir-test"
+verdict = "holds"
+classes = [["specification", "midnight-zkir-offcircuit"]]
+
+[[compare.check]]
+check = "accepts-3way"
+program = "refused/25_slice_zero_len.zkir-test"
+verdict = "holds"
+classes = [["specification", "midnight-zkir-offcircuit", "midnight-zkir-incircuit"]]
+
+[[compare.check]]
+check = "pis-3way"
+program = "refused/25_slice_zero_len.zkir-test"
+verdict = "holds"
+classes = [["specification", "midnight-zkir-offcircuit", "midnight-zkir-incircuit"]]
+
+[[compare.check]]
+check = "piskips-offcircuit"
+program = "refused/25_slice_zero_len.zkir-test"
+verdict = "holds"
+classes = [["specification", "midnight-zkir-offcircuit"]]
+
+[[compare.check]]
+check = "accepts-3way"
+program = "refused/26_slice_oob.zkir-test"
+verdict = "holds"
+classes = [["specification", "midnight-zkir-offcircuit", "midnight-zkir-incircuit"]]
+
+[[compare.check]]
+check = "pis-3way"
+program = "refused/26_slice_oob.zkir-test"
+verdict = "holds"
+classes = [["specification", "midnight-zkir-offcircuit", "midnight-zkir-incircuit"]]
+
+[[compare.check]]
+check = "piskips-offcircuit"
+program = "refused/26_slice_oob.zkir-test"
+verdict = "holds"
+classes = [["specification", "midnight-zkir-offcircuit"]]
+
+[[compare.check]]
+check = "accepts-3way"
+program = "refused/27_nth_oob.zkir-test"
+verdict = "holds"
+classes = [["specification", "midnight-zkir-offcircuit", "midnight-zkir-incircuit"]]
+
+[[compare.check]]
+check = "pis-3way"
+program = "refused/27_nth_oob.zkir-test"
+verdict = "holds"
+classes = [["specification", "midnight-zkir-offcircuit", "midnight-zkir-incircuit"]]
+
+[[compare.check]]
+check = "piskips-offcircuit"
+program = "refused/27_nth_oob.zkir-test"
+verdict = "holds"
+classes = [["specification", "midnight-zkir-offcircuit"]]
+
+[[compare.check]]
+check = "accepts-3way"
+program = "refused/28_concat_empty.zkir-test"
+verdict = "holds"
+classes = [["specification", "midnight-zkir-offcircuit", "midnight-zkir-incircuit"]]
+
+[[compare.check]]
+check = "pis-3way"
+program = "refused/28_concat_empty.zkir-test"
+verdict = "holds"
+classes = [["specification", "midnight-zkir-offcircuit", "midnight-zkir-incircuit"]]
+
+[[compare.check]]
+check = "piskips-offcircuit"
+program = "refused/28_concat_empty.zkir-test"
+verdict = "holds"
+classes = [["specification", "midnight-zkir-offcircuit"]]
+
+[[compare.check]]
+check = "accepts-3way"
+program = "refused/29_concat_wrong_type.zkir-test"
+verdict = "holds"
+classes = [["specification", "midnight-zkir-offcircuit", "midnight-zkir-incircuit"]]
+
+[[compare.check]]
+check = "pis-3way"
+program = "refused/29_concat_wrong_type.zkir-test"
+verdict = "holds"
+classes = [["specification", "midnight-zkir-offcircuit", "midnight-zkir-incircuit"]]
+
+[[compare.check]]
+check = "piskips-offcircuit"
+program = "refused/29_concat_wrong_type.zkir-test"
+verdict = "holds"
+classes = [["specification", "midnight-zkir-offcircuit"]]
+
+[[compare.check]]
+check = "accepts-3way"
+program = "refused/30_from_bytes32_wrong_len.zkir-test"
+verdict = "holds"
+classes = [["specification", "midnight-zkir-offcircuit", "midnight-zkir-incircuit"]]
+
+[[compare.check]]
+check = "pis-3way"
+program = "refused/30_from_bytes32_wrong_len.zkir-test"
+verdict = "holds"
+classes = [["specification", "midnight-zkir-offcircuit", "midnight-zkir-incircuit"]]
+
+[[compare.check]]
+check = "piskips-offcircuit"
+program = "refused/30_from_bytes32_wrong_len.zkir-test"
+verdict = "holds"
+classes = [["specification", "midnight-zkir-offcircuit"]]
+
+[[compare.check]]
+check = "accepts-3way"
+program = "refused/31_bytes_into_natives_arity.zkir-test"
+verdict = "holds"
+classes = [["specification", "midnight-zkir-offcircuit", "midnight-zkir-incircuit"]]
+
+[[compare.check]]
+check = "pis-3way"
+program = "refused/31_bytes_into_natives_arity.zkir-test"
+verdict = "holds"
+classes = [["specification", "midnight-zkir-offcircuit", "midnight-zkir-incircuit"]]
+
+[[compare.check]]
+check = "piskips-offcircuit"
+program = "refused/31_bytes_into_natives_arity.zkir-test"
+verdict = "holds"
+classes = [["specification", "midnight-zkir-offcircuit"]]
+
+[[compare.check]]
+check = "accepts-3way"
+program = "refused/32_bytes_from_natives_overflow.zkir-test"
+verdict = "holds"
+classes = [["specification", "midnight-zkir-offcircuit", "midnight-zkir-incircuit"]]
+
+[[compare.check]]
+check = "pis-3way"
+program = "refused/32_bytes_from_natives_overflow.zkir-test"
+verdict = "holds"
+classes = [["specification", "midnight-zkir-offcircuit", "midnight-zkir-incircuit"]]
+
+[[compare.check]]
+check = "piskips-offcircuit"
+program = "refused/32_bytes_from_natives_overflow.zkir-test"
+verdict = "holds"
+classes = [["specification", "midnight-zkir-offcircuit"]]
+
+[[compare.check]]
+check = "accepts-3way"
+program = "refused/33_bytes32_from_low_high_oob.zkir-test"
+verdict = "holds"
+classes = [["specification", "midnight-zkir-offcircuit", "midnight-zkir-incircuit"]]
+
+[[compare.check]]
+check = "pis-3way"
+program = "refused/33_bytes32_from_low_high_oob.zkir-test"
+verdict = "holds"
+classes = [["specification", "midnight-zkir-offcircuit", "midnight-zkir-incircuit"]]
+
+[[compare.check]]
+check = "piskips-offcircuit"
+program = "refused/33_bytes32_from_low_high_oob.zkir-test"
+verdict = "holds"
+classes = [["specification", "midnight-zkir-offcircuit"]]
+
+[[compare.check]]
+check = "accepts-3way"
+program = "refused/34_constrain_eq_bytes_mismatch.zkir-test"
+verdict = "holds"
+classes = [["specification", "midnight-zkir-offcircuit", "midnight-zkir-incircuit"]]
+
+[[compare.check]]
+check = "pis-3way"
+program = "refused/34_constrain_eq_bytes_mismatch.zkir-test"
+verdict = "holds"
+classes = [["specification", "midnight-zkir-offcircuit", "midnight-zkir-incircuit"]]
+
+[[compare.check]]
+check = "piskips-offcircuit"
+program = "refused/34_constrain_eq_bytes_mismatch.zkir-test"
+verdict = "holds"
+classes = [["specification", "midnight-zkir-offcircuit"]]
+
+[[compare.check]]
+check = "accepts-3way"
+program = "refused/35_bytes_len_exceeds_max.zkir-test"
+verdict = "holds"
+classes = [["specification", "midnight-zkir-offcircuit", "midnight-zkir-incircuit"]]
+
+[[compare.check]]
+check = "pis-3way"
+program = "refused/35_bytes_len_exceeds_max.zkir-test"
+verdict = "holds"
+classes = [["specification", "midnight-zkir-offcircuit", "midnight-zkir-incircuit"]]
+
+[[compare.check]]
+check = "piskips-offcircuit"
+program = "refused/35_bytes_len_exceeds_max.zkir-test"
 verdict = "holds"
 classes = [["specification", "midnight-zkir-offcircuit"]]
 
@@ -2676,6 +3980,18 @@ program = "malformed/06_empty_hex.zkir"
 verdict = "holds"
 classes = [["specification", "midnight-zkir-offcircuit", "midnight-zkir-incircuit"]]
 
+[[compare.check]]
+check = "accepts-3way"
+program = "malformed/07_bytes_zero_len.zkir"
+verdict = "holds"
+classes = [["specification", "midnight-zkir-offcircuit", "midnight-zkir-incircuit"]]
+
+[[compare.check]]
+check = "accepts-3way"
+program = "malformed/08_bytes_leading_zero.zkir"
+verdict = "holds"
+classes = [["specification", "midnight-zkir-offcircuit", "midnight-zkir-incircuit"]]
+
 # Each [[compare.view]] counts one view of one implementation over the programs above:
 # `compared`, those whose verdict is not not-compared, and `agreeing`, those of them that are
 # equal (or agree-up-to with every horizon the definition's).
@@ -2683,36 +3999,36 @@ classes = [["specification", "midnight-zkir-offcircuit", "midnight-zkir-incircui
 implementation = "midnight-zkir-offcircuit"
 view = "accepts"
 required = false
-compared = 38
-agreeing = 38
+compared = 58
+agreeing = 58
 
 [[compare.view]]
 implementation = "midnight-zkir-offcircuit"
 view = "pis"
 required = false
-compared = 28
-agreeing = 28
+compared = 45
+agreeing = 45
 
 [[compare.view]]
 implementation = "midnight-zkir-offcircuit"
 view = "piskips"
 required = false
-compared = 28
-agreeing = 28
+compared = 45
+agreeing = 45
 
 [[compare.view]]
 implementation = "midnight-zkir-incircuit"
 view = "accepts"
 required = false
-compared = 38
-agreeing = 38
+compared = 58
+agreeing = 58
 
 [[compare.view]]
 implementation = "midnight-zkir-incircuit"
 view = "pis"
 required = false
-compared = 28
-agreeing = 28
+compared = 45
+agreeing = 45
 
 [query]
 # The obligations of kink's `query` command (`krs kink query`, `kink-flow query`): the next
@@ -2757,3 +4073,23 @@ witness = "exec/05_transcripts_and_impact.zkir-test"
 id = "load-constant-negative-and-bool"
 status = "hit"
 witness = "exec/06_load_constant_and_outputs.zkir-test"
+
+[[query.pattern]]
+id = "byte-and-bytes-io-and-encode"
+status = "hit"
+witness = "exec/07_byte_and_bytes_io.zkir-test"
+
+[[query.pattern]]
+id = "to-from-bytes-and-33byte-reduction"
+status = "hit"
+witness = "exec/08_to_from_bytes_and_reduction.zkir-test"
+
+[[query.pattern]]
+id = "slice-nth-concat-reverse"
+status = "hit"
+witness = "exec/09_slice_nth_concat_reverse.zkir-test"
+
+[[query.pattern]]
+id = "deprecated-bytes32-bridges"
+status = "hit"
+witness = "exec/10_deprecated_bytes32_bridges.zkir-test"

@@ -1,5 +1,6 @@
 //! Concrete JSON syntax for ZKIR v3.0–3.2 circuits and execution test envelopes.
 
+pub mod byte_ops;
 pub mod core_ops;
 
 use k::KResult;
@@ -7,8 +8,8 @@ use k::builtin::Bool;
 
 use crate::lexical::{
     HexImmStr, KBindingInput, KCircuit, KDoComm, KInputs, KInstructions, KMajor, KMinor, KName,
-    KOutputs, KPreimage, KPrivTx, KPubTxIn, KPubTxOut, KType, KVersion, NatLit, TyBool, TyNative,
-    VarStr,
+    KOutputs, KPreimage, KPrivTx, KPubTxIn, KPubTxOut, KType, KVersion, NatLit, TyBool, TyByte,
+    TyBytes, TyNative, VarStr,
 };
 use crate::{ZkirDocument, ZkirDocumentSort};
 
@@ -32,7 +33,7 @@ k::sorts! {
     ZkirTypeElems: KResult;
     ZkirType: ZkirTypeElems;
     ZkirTypeList: KResult;
-    impl ZkirType for TyNative, TyBool;
+    impl ZkirType for TyNative, TyBool, TyByte, TyBytes;
 
     // Typed input declaration `{ "name": "%x", "type": "..." }`.
     TypedInputElems: KResult;

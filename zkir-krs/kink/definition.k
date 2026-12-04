@@ -33,15 +33,18 @@ module ZKIR-SYNTAX
   syntax KBindingInput
   syntax KBit
   syntax KBits
+  syntax KBytes
   syntax KCircuit
   syntax KCond
   syntax KDivisor
   syntax KDoComm
   syntax KEncoding
   syntax KGuard
+  syntax KIndex
   syntax KInput
   syntax KInputs
   syntax KInstructions
+  syntax KLen
   syntax KMajor
   syntax KMinor
   syntax KModulus
@@ -53,14 +56,21 @@ module ZKIR-SYNTAX
   syntax KPrivTx
   syntax KPubTxIn
   syntax KPubTxOut
+  syntax KStart
   syntax KType
   syntax KVal
   syntax KVals
   syntax KVersion
+  syntax MapOrErr
   syntax NatLit
   syntax OpAdd
   syntax OpAnd
   syntax OpAssert
+  syntax OpBytes32FromLowHigh
+  syntax OpBytes32IntoLowHigh
+  syntax OpBytesFromNatives
+  syntax OpBytesIntoNatives
+  syntax OpConcat
   syntax OpCondSelect
   syntax OpConstrainBits
   syntax OpConstrainBool
@@ -68,20 +78,28 @@ module ZKIR-SYNTAX
   syntax OpCopy
   syntax OpDivModPow2
   syntax OpEncode
+  syntax OpFromBytes
+  syntax OpFromBytes32
   syntax OpImpact
+  syntax OpIntoBytes32
   syntax OpInv
   syntax OpLessThan
   syntax OpLoadConstant
   syntax OpMul
   syntax OpNeg
   syntax OpNot
+  syntax OpNth
   syntax OpOr
   syntax OpOutput
   syntax OpPrivateInput
   syntax OpPublicInput
   syntax OpQueue
   syntax OpReconstitute
+  syntax OpReverse
+  syntax OpReverseBytes
+  syntax OpSlice
   syntax OpTestEq
+  syntax OpToBytes
   syntax OpXor
   syntax Operand
   syntax OperandElems
@@ -94,7 +112,10 @@ module ZKIR-SYNTAX
   syntax SkipItem
   syntax SkipList
   syntax StrList
+  syntax TakeRes
   syntax TyBool
+  syntax TyByte
+  syntax TyBytes
   syntax TyNative
   syntax TypedInput
   syntax TypedInputElems
@@ -116,6 +137,32 @@ module ZKIR-SYNTAX
   syntax ZkirTypeList
   syntax ZkirVal
 
+  // KRS zkir-krs/src/syntax/byte_ops.rs: ByteInstrSyntax::Bytes32FromLowHigh { kop, op, ki, lo, hi, ko, output }
+  syntax ZkirInstr ::= "{" KOp ":" OpBytes32FromLowHigh "," KInputs ":" "[" Operand "," Operand "]" "," KOutput ":" VarStr "}" [symbol(byteInstrSyntaxBytes32FromLowHigh), format(%1 %2 %3 %4 %5 %6 %7 %8 %9 %10 %11 %12 %13 %14 %15 %16 %17)]
+  // KRS zkir-krs/src/syntax/byte_ops.rs: ByteInstrSyntax::Bytes32IntoLowHigh { kop, op, kb, bytes, kos, lo, hi }
+  syntax ZkirInstr ::= "{" KOp ":" OpBytes32IntoLowHigh "," KBytes ":" Operand "," KOutputs ":" "[" VarStr "," VarStr "]" "}" [symbol(byteInstrSyntaxBytes32IntoLowHigh), format(%1 %2 %3 %4 %5 %6 %7 %8 %9 %10 %11 %12 %13 %14 %15 %16 %17)]
+  // KRS zkir-krs/src/syntax/byte_ops.rs: ByteInstrSyntax::BytesFromNatives { kop, op, ki, inputs, kl, len, ko, output }
+  syntax ZkirInstr ::= "{" KOp ":" OpBytesFromNatives "," KInputs ":" OperandList "," KLen ":" NatLit "," KOutput ":" VarStr "}" [symbol(byteInstrSyntaxBytesFromNatives), format(%1 %2 %3 %4 %5 %6 %7 %8 %9 %10 %11 %12 %13 %14 %15 %16 %17)]
+  // KRS zkir-krs/src/syntax/byte_ops.rs: ByteInstrSyntax::BytesIntoNatives { kop, op, kb, bytes, kos, outputs }
+  syntax ZkirInstr ::= "{" KOp ":" OpBytesIntoNatives "," KBytes ":" Operand "," KOutputs ":" VarList "}" [symbol(byteInstrSyntaxBytesIntoNatives), format(%1 %2 %3 %4 %5 %6 %7 %8 %9 %10 %11 %12 %13)]
+  // KRS zkir-krs/src/syntax/byte_ops.rs: ByteInstrSyntax::Concat { kop, op, ki, inputs, ko, output }
+  syntax ZkirInstr ::= "{" KOp ":" OpConcat "," KInputs ":" OperandList "," KOutput ":" VarStr "}" [symbol(byteInstrSyntaxConcat), format(%1 %2 %3 %4 %5 %6 %7 %8 %9 %10 %11 %12 %13)]
+  // KRS zkir-krs/src/syntax/byte_ops.rs: ByteInstrSyntax::FromBytes { kop, op, kb, bytes, kt, ty, ko, output }
+  syntax ZkirInstr ::= "{" KOp ":" OpFromBytes "," KBytes ":" Operand "," KType ":" ZkirType "," KOutput ":" VarStr "}" [symbol(byteInstrSyntaxFromBytes), format(%1 %2 %3 %4 %5 %6 %7 %8 %9 %10 %11 %12 %13 %14 %15 %16 %17)]
+  // KRS zkir-krs/src/syntax/byte_ops.rs: ByteInstrSyntax::FromBytes32 { kop, op, kb, bytes, kt, ty, ko, output }
+  syntax ZkirInstr ::= "{" KOp ":" OpFromBytes32 "," KBytes ":" Operand "," KType ":" ZkirType "," KOutput ":" VarStr "}" [symbol(byteInstrSyntaxFromBytes32), format(%1 %2 %3 %4 %5 %6 %7 %8 %9 %10 %11 %12 %13 %14 %15 %16 %17)]
+  // KRS zkir-krs/src/syntax/byte_ops.rs: ByteInstrSyntax::IntoBytes32 { kop, op, ki, input, ko, output }
+  syntax ZkirInstr ::= "{" KOp ":" OpIntoBytes32 "," KInput ":" Operand "," KOutput ":" VarStr "}" [symbol(byteInstrSyntaxIntoBytes32), format(%1 %2 %3 %4 %5 %6 %7 %8 %9 %10 %11 %12 %13)]
+  // KRS zkir-krs/src/syntax/byte_ops.rs: ByteInstrSyntax::Nth { kop, op, kb, bytes, kx, index, ko, output }
+  syntax ZkirInstr ::= "{" KOp ":" OpNth "," KBytes ":" Operand "," KIndex ":" NatLit "," KOutput ":" VarStr "}" [symbol(byteInstrSyntaxNth), format(%1 %2 %3 %4 %5 %6 %7 %8 %9 %10 %11 %12 %13 %14 %15 %16 %17)]
+  // KRS zkir-krs/src/syntax/byte_ops.rs: ByteInstrSyntax::Reverse { kop, op, kb, bytes, ko, output }
+  syntax ZkirInstr ::= "{" KOp ":" OpReverse "," KBytes ":" Operand "," KOutput ":" VarStr "}" [symbol(byteInstrSyntaxReverse), format(%1 %2 %3 %4 %5 %6 %7 %8 %9 %10 %11 %12 %13)]
+  // KRS zkir-krs/src/syntax/byte_ops.rs: ByteInstrSyntax::ReverseBytes { kop, op, kb, bytes, ko, output }
+  syntax ZkirInstr ::= "{" KOp ":" OpReverseBytes "," KBytes ":" Operand "," KOutput ":" VarStr "}" [symbol(byteInstrSyntaxReverseBytes), format(%1 %2 %3 %4 %5 %6 %7 %8 %9 %10 %11 %12 %13)]
+  // KRS zkir-krs/src/syntax/byte_ops.rs: ByteInstrSyntax::Slice { kop, op, kb, bytes, ks, start, kl, len, ko, output }
+  syntax ZkirInstr ::= "{" KOp ":" OpSlice "," KBytes ":" Operand "," KStart ":" NatLit "," KLen ":" NatLit "," KOutput ":" VarStr "}" [symbol(byteInstrSyntaxSlice), format(%1 %2 %3 %4 %5 %6 %7 %8 %9 %10 %11 %12 %13 %14 %15 %16 %17 %18 %19 %20 %21)]
+  // KRS zkir-krs/src/syntax/byte_ops.rs: ByteInstrSyntax::ToBytes { kop, op, ki, input, ko, output }
+  syntax ZkirInstr ::= "{" KOp ":" OpToBytes "," KInput ":" Operand "," KOutput ":" VarStr "}" [symbol(byteInstrSyntaxToBytes), format(%1 %2 %3 %4 %5 %6 %7 %8 %9 %10 %11 %12 %13)]
   // KRS zkir-krs/src/syntax/mod.rs: CircuitFieldSyntax::DoCommComm { kc, flag }
   syntax CircuitField ::= KDoComm ":" Bool [symbol(circuitFieldSyntaxDoCommComm), format(%1 %2 %3)]
   // KRS zkir-krs/src/syntax/mod.rs: CircuitFieldSyntax::Inputs { ki, inputs }
@@ -186,6 +233,7 @@ module ZKIR-SYNTAX
   syntax HexImmList ::= "[" "]" [symbol(hexImmListSyntaxEmpty), format(%1 %2)]
   // KRS zkir-krs/src/syntax/mod.rs: HexImmListSyntax::NonEmpty { elems }
   syntax HexImmList ::= "[" HexImmElems "]" [symbol(hexImmListSyntaxNonEmpty), format(%1 %2 %3)]
+  syntax KStart ::= r"\\\"start\\\"" [token]
   syntax OpReconstitute ::= r"\\\"reconstitute_field\\\"" [token]
   syntax OpAnd ::= r"\\\"and\\\"" [token]
   syntax OpTestEq ::= r"\\\"test_eq\\\"" [token]
@@ -194,17 +242,22 @@ module ZKIR-SYNTAX
   syntax OpMul ::= r"\\\"mul\\\"" [token]
   syntax OpNeg ::= r"\\\"neg\\\"" [token]
   syntax KCircuit ::= r"\\\"circuit\\\"" [token]
+  syntax TyBytes ::= r"\\\"Bytes<[1-9][0-9]*>\\\"" [token]
   syntax KCond ::= r"\\\"cond\\\"" [token]
   syntax KModulus ::= r"\\\"modulus\\\"" [token]
   syntax OpInv ::= r"\\\"inv\\\"" [token]
   syntax KVersion ::= r"\\\"version\\\"" [token]
   syntax OpAssert ::= r"\\\"assert\\\"" [token]
   syntax KBits ::= r"\\\"bits\\\"" [token]
+  syntax OpNth ::= r"\\\"nth\\\"" [token]
   syntax KType ::= r"\\\"type\\\"" [token]
+  syntax TyByte ::= r"\\\"Byte\\\"" [token]
   syntax OpConstrainBits ::= r"\\\"constrain_bits\\\"" [token]
+  syntax OpConcat ::= r"\\\"concat\\\"" [token]
   syntax OpEncode ::= r"\\\"encode\\\"" [token]
   syntax KOutput ::= r"\\\"output\\\"" [token]
   syntax KMinor ::= r"\\\"minor\\\"" [token]
+  syntax OpFromBytes ::= r"\\\"from_bytes\\\"" [token]
   syntax KBit ::= r"\\\"bit\\\"" [token]
   syntax OpNot ::= r"\\\"not\\\"" [token]
   syntax OpImpact ::= r"\\\"impact\\\"" [token]
@@ -212,33 +265,46 @@ module ZKIR-SYNTAX
   syntax NatLit ::= r"0|[1-9][0-9]*" [token]
   syntax KInputs ::= r"\\\"inputs\\\"" [token]
   syntax OpConstrainBool ::= r"\\\"constrain_to_boolean\\\"" [token]
+  syntax OpBytesFromNatives ::= r"\\\"bytes_from_natives\\\"" [token]
   syntax KOutputs ::= r"\\\"outputs\\\"" [token]
   syntax KVal ::= r"\\\"val\\\"" [token]
   syntax KName ::= r"\\\"name\\\"" [token]
   syntax KMajor ::= r"\\\"major\\\"" [token]
   syntax KPrivTx ::= r"\\\"private_transcript\\\"" [token]
   syntax TyNative ::= r"\\\"Scalar<BLS12-381>\\\"" [token]
+  syntax KIndex ::= r"\\\"index\\\"" [token]
   syntax KInstructions ::= r"\\\"instructions\\\"" [token]
   syntax OpLessThan ::= r"\\\"less_than\\\"" [token]
   syntax VarStr ::= r"\\\"%{VarBodyChar}+\\\"" [token]
   syntax KDoComm ::= r"\\\"do_communications_commitment\\\"" [token]
+  syntax OpFromBytes32 ::= r"\\\"from_bytes32\\\"" [token]
   syntax KA ::= r"\\\"a\\\"" [token]
   syntax OpCondSelect ::= r"\\\"cond_select\\\"" [token]
   syntax OpPublicInput ::= r"\\\"public_input\\\"" [token]
   syntax OpAdd ::= r"\\\"add\\\"" [token]
+  syntax OpBytesIntoNatives ::= r"\\\"bytes_into_natives\\\"" [token]
   syntax OpOr ::= r"\\\"or\\\"" [token]
   syntax OpOutput ::= r"\\\"output\\\"" [token]
+  syntax OpSlice ::= r"\\\"slice\\\"" [token]
   syntax KPubTxIn ::= r"\\\"public_transcript_inputs\\\"" [token]
   syntax KB ::= r"\\\"b\\\"" [token]
+  syntax OpBytes32FromLowHigh ::= r"\\\"bytes32_from_low_high\\\"" [token]
   syntax HexImmStr ::= r"\\\"-?0[xX]{HexByte}+\\\"" [token]
+  syntax KLen ::= r"\\\"len\\\"" [token]
   syntax KOp ::= r"\\\"op\\\"" [token]
   syntax KDivisor ::= r"\\\"divisor\\\"" [token]
   syntax OpPrivateInput ::= r"\\\"private_input\\\"" [token]
+  syntax OpToBytes ::= r"\\\"to_bytes\\\"" [token]
   syntax KVals ::= r"\\\"vals\\\"" [token]
+  syntax OpReverse ::= r"\\\"reverse\\\"" [token]
+  syntax OpBytes32IntoLowHigh ::= r"\\\"bytes32_into_low_high\\\"" [token]
   syntax KGuard ::= r"\\\"guard\\\"" [token]
   syntax KPreimage ::= r"\\\"preimage\\\"" [token]
+  syntax KBytes ::= r"\\\"bytes\\\"" [token]
   syntax KInput ::= r"\\\"input\\\"" [token]
   syntax TyBool ::= r"\\\"Bool\\\"" [token]
+  syntax OpReverseBytes ::= r"\\\"reverse_bytes\\\"" [token]
+  syntax OpIntoBytes32 ::= r"\\\"into_bytes32\\\"" [token]
   syntax OpLoadConstant ::= r"\\\"load_constant\\\"" [token]
   syntax KBindingInput ::= r"\\\"binding_input\\\"" [token]
   syntax OpDivModPow2 ::= r"\\\"div_mod_power_of_two\\\"" [token]
@@ -313,6 +379,8 @@ module ZKIR-SYNTAX
   syntax Operand ::= HexImmStr
   syntax VarElems ::= VarStr
   syntax ZkirType ::= TyBool
+  syntax ZkirType ::= TyByte
+  syntax ZkirType ::= TyBytes
   syntax ZkirType ::= TyNative
 
   syntax right krsgroup-c7ce01b6c018221d28bcc016
@@ -339,22 +407,63 @@ module ZKIR
   imports STRING
   imports ZKIR-SYNTAX
 
+  // KRS zkir-krs/src/semantics/mod.rs: AllInputTypesValid
+  syntax Bool ::= "allInputTypesValid" "(" InputDeclList ")" [symbol(allInputTypesValid), function, total]
+  // KRS zkir-krs/src/semantics/mod.rs: AllOutputTypesValid
+  syntax Bool ::= "allOutputTypesValid" "(" RtTypeList ")" [symbol(allOutputTypesValid), function, total]
   // KRS zkir-krs/src/semantics/mod.rs: AppendIntList
   syntax IntList ::= "appendIntList" "(" IntList "," IntList ")" [symbol(appendIntList), function, total]
   // KRS zkir-krs/src/semantics/mod.rs: AppendSkipList
   syntax SkipList ::= "appendSkipList" "(" SkipList "," SkipList ")" [symbol(appendSkipList), function, total]
   // KRS zkir-krs/src/semantics/mod.rs: AppendValList
   syntax ValList ::= "appendValList" "(" ValList "," ValList ")" [symbol(appendValList), function, total]
+  // KRS zkir-krs/src/semantics/eval.rs: BindNativesLoop
+  syntax MapOrErr ::= "bindNativesLoop" "(" Map "," IntList "," StrList ")" [symbol(bindNativesLoop), function, total]
+  // KRS zkir-krs/src/semantics/eval.rs: BindNativesMap
+  syntax MapOrErr ::= "bindNativesMap" "(" Map "," IntsOrErr "," StrList ")" [symbol(bindNativesMap), function, total]
   // KRS zkir-krs/src/semantics/eval.rs: BoolToInt
   syntax Int ::= "boolToInt" "(" Bool ")" [symbol(boolToInt), function, total]
+  // KRS zkir-krs/src/semantics/bytes.rs: BytesEncodedLen
+  // `ceil(n / 31)` for `n >= 1`.
+  syntax Int ::= "bytesEncodedLen" "(" Int ")" [symbol(bytesEncodedLen), function, total]
   // KRS zkir-krs/src/semantics/eval.rs: CheckBoolNative
   syntax ValOrErr ::= "checkBoolNative" "(" ValOrErr ")" [symbol(checkBoolNative), function, total]
+  // KRS zkir-krs/src/semantics/eval.rs: CheckEqualBool
+  syntax ValOrErr ::= "checkEqualBool" "(" Bool "," Bool ")" [symbol(checkEqualBool), function, total]
+  // KRS zkir-krs/src/semantics/eval.rs: CheckEqualByte
+  syntax ValOrErr ::= "checkEqualByte" "(" Int "," Int ")" [symbol(checkEqualByte), function, total]
+  // KRS zkir-krs/src/semantics/eval.rs: CheckEqualBytes
+  syntax ValOrErr ::= "checkEqualBytes" "(" IntList "," IntList ")" [symbol(checkEqualBytes), function, total]
+  // KRS zkir-krs/src/semantics/eval.rs: CheckEqualNat
+  syntax ValOrErr ::= "checkEqualNat" "(" Int "," Int ")" [symbol(checkEqualNat), function, total]
   // KRS zkir-krs/src/semantics/eval.rs: CheckEqualVals
   syntax ValOrErr ::= "checkEqualVals" "(" ValOrErr "," ValOrErr ")" [symbol(checkEqualVals), function, total]
   // KRS zkir-krs/src/semantics/eval.rs: CheckOptGuard
   syntax ValOrErr ::= "checkOptGuard" "(" Map "," OptOperand ")" [symbol(checkOptGuard), function, total]
+  // KRS zkir-krs/src/semantics/bytes.rs: CollectNativeOne
+  syntax IntsOrErr ::= "collectNativeOne" "(" ValOrErr "," IntsOrErr ")" [symbol(collectNativeOne), function, total]
+  // KRS zkir-krs/src/semantics/bytes.rs: CollectNativeOps
+  syntax IntsOrErr ::= "collectNativeOps" "(" Map "," OpQueue ")" [symbol(collectNativeOps), function, total]
   // KRS zkir-krs/src/semantics/mod.rs: CombineDecodedHex
   syntax IntsOrErr ::= "combineDecodedHex" "(" Int "," IntsOrErr ")" [symbol(combineDecodedHex), function, total]
+  // KRS zkir-krs/src/semantics/bytes.rs: ConcatAppendOne
+  syntax IntsOrErr ::= "concatAppendOne" "(" ValOrErr "," IntsOrErr ")" [symbol(concatAppendOne), function, total]
+  // KRS zkir-krs/src/semantics/eval.rs: CondSelectSupported
+  // Types supported by in-circuit `CondSelect` (ZKIR v3: `Native`, `Bool`, `Byte`, curves; not `Bytes<n>`).
+  syntax Bool ::= "condSelectSupported" "(" RtType ")" [symbol(condSelectSupported), function, total]
+  // KRS zkir-krs/src/semantics/bytes.rs: DecodeByteInt
+  syntax ValOrErr ::= "decodeByteInt" "(" Int ")" [symbol(decodeByteInt), function, total]
+  // KRS zkir-krs/src/semantics/bytes.rs: DecodeBytesLimbStep
+  syntax IntsOrErr ::= "decodeBytesLimbStep" "(" Int "," Int "," IntList "," Int ")" [symbol(decodeBytesLimbStep), function, total]
+  // KRS zkir-krs/src/semantics/bytes.rs: DecodeBytesLimbs
+  syntax IntsOrErr ::= "decodeBytesLimbs" "(" IntList "," Int ")" [symbol(decodeBytesLimbs), function, total]
+  // KRS zkir-krs/src/semantics/field.rs: DecodeBytesTypeLen
+  // Extract length `n` from a `TyBytes` token (`"Bytes<32>"` -> `32`).
+  syntax Int ::= "decodeBytesTypeLen" "(" TyBytes ")" [symbol(decodeBytesTypeLen), function, total]
+  // KRS zkir-krs/src/semantics/field.rs: DecodeBytesTypeLenStr
+  syntax Int ::= "decodeBytesTypeLenStr" "(" String ")" [symbol(decodeBytesTypeLenStr), function, total]
+  // KRS zkir-krs/src/semantics/bytes.rs: DecodeBytesVal
+  syntax ValOrErr ::= "decodeBytesVal" "(" Int "," IntList ")" [symbol(decodeBytesVal), function, total]
   // KRS zkir-krs/src/semantics/field.rs: DecodeHexImm
   // Decode a `HexImmStr` token (`"0x..."`, `"-0x..."`, `"0X..."`, `"-0X..."`)
   // as little-endian bytes into canonical `0 <= v < r`, or `-1` if out of range
@@ -373,13 +482,21 @@ module ZKIR
   // KRS zkir-krs/src/semantics/field.rs: DecodeNat
   // Decode a `NatLit` token into a non-negative `Int`.
   syntax Int ::= "decodeNat" "(" NatLit ")" [symbol(decodeNat), function, total]
-  // KRS zkir-krs/src/semantics/eval.rs: DecodeTypedFr
-  syntax ValOrErr ::= "decodeTypedFr" "(" RtType "," Int ")" [symbol(decodeTypedFr), function, total]
+  // KRS zkir-krs/src/semantics/bytes.rs: DecodeTypedFrs
+  // Decode a list of canonical `Fr` elements according to `ty` (enforcing canonical bounds).
+  syntax ValOrErr ::= "decodeTypedFrs" "(" RtType "," IntList ")" [symbol(decodeTypedFrs), function, total]
   // KRS zkir-krs/src/semantics/field.rs: DecodeVar
   // Strip surrounding quotes from a `VarStr` token (`"%v_0"` -> `"%v_0"`).
   syntax String ::= "decodeVar" "(" VarStr ")" [symbol(decodeVar), function, total]
   // KRS zkir-krs/src/semantics/mod.rs: DefaultValForType
   syntax ZkirVal ::= "defaultValForType" "(" RtType ")" [symbol(defaultValForType), function, total]
+  // KRS zkir-krs/src/semantics/bytes.rs: DropIntList
+  syntax IntList ::= "dropIntList" "(" Int "," IntList ")" [symbol(dropIntList), function, total]
+  // KRS zkir-krs/src/semantics/bytes.rs: EncodeVal
+  // Encode any runtime `ZkirVal` into its canonical list of `Fr` elements.
+  syntax IntList ::= "encodeVal" "(" ZkirVal ")" [symbol(encodeVal), function, total]
+  // KRS zkir-krs/src/semantics/bytes.rs: EncodedLen
+  syntax Int ::= "encodedLen" "(" RtType ")" [symbol(encodedLen), function, total]
   // KRS zkir-krs/src/semantics/mod.rs: EndFinished
   // Normal completion: status is `#done`.
   syntax Bool ::= "endFinished" "(" GeneratedTopCell ")" [symbol(endFinished), function, total]
@@ -397,10 +514,46 @@ module ZKIR
   syntax ValOrErr ::= "evalBoolGateFold" "(" Int "," Map "," Bool "," ValOrErr "," OpQueue ")" [symbol(evalBoolGateFold), function, total]
   // KRS zkir-krs/src/semantics/eval.rs: EvalBoolGateStep
   syntax ValOrErr ::= "evalBoolGateStep" "(" Int "," Map "," ValOrErr "," OpQueue ")" [symbol(evalBoolGateStep), function, total]
+  // KRS zkir-krs/src/semantics/bytes.rs: EvalBytes32FromLowHigh
+  // `Bytes32FromLowHigh { inputs: [lo, hi], output }`.
+  syntax ValOrErr ::= "evalBytes32FromLowHigh" "(" ValOrErr "," ValOrErr ")" [symbol(evalBytes32FromLowHigh), function, total]
+  // KRS zkir-krs/src/semantics/bytes.rs: EvalBytes32FromLowHighNat
+  syntax ValOrErr ::= "evalBytes32FromLowHighNat" "(" Int "," Int ")" [symbol(evalBytes32FromLowHighNat), function, total]
+  // KRS zkir-krs/src/semantics/bytes.rs: EvalBytes32IntoLowHigh
+  // `Bytes32IntoLowHigh { bytes, outputs: [lo, hi] }`.
+  syntax IntsOrErr ::= "evalBytes32IntoLowHigh" "(" ValOrErr ")" [symbol(evalBytes32IntoLowHigh), function, total]
+  // KRS zkir-krs/src/semantics/bytes.rs: EvalBytes32IntoLowHighBytes
+  syntax IntsOrErr ::= "evalBytes32IntoLowHighBytes" "(" IntList ")" [symbol(evalBytes32IntoLowHighBytes), function, total]
+  // KRS zkir-krs/src/semantics/bytes.rs: EvalBytesFromNatives
+  // `BytesFromNatives { inputs, len, output }`.
+  syntax ValOrErr ::= "evalBytesFromNatives" "(" Map "," OpQueue "," Int ")" [symbol(evalBytesFromNatives), function, total]
+  // KRS zkir-krs/src/semantics/bytes.rs: EvalBytesIntoNatives
+  // `BytesIntoNatives { bytes, outputs }`.
+  syntax IntsOrErr ::= "evalBytesIntoNatives" "(" ValOrErr ")" [symbol(evalBytesIntoNatives), function, total]
+  // KRS zkir-krs/src/semantics/eval.rs: EvalCheckBits
+  syntax ValOrErr ::= "evalCheckBits" "(" ValOrErr "," Int ")" [symbol(evalCheckBits), function, total]
+  // KRS zkir-krs/src/semantics/eval.rs: EvalCheckBitsNat
+  syntax ValOrErr ::= "evalCheckBitsNat" "(" Int "," Int ")" [symbol(evalCheckBitsNat), function, total]
+  // KRS zkir-krs/src/semantics/bytes.rs: EvalConcat
+  // `Concat { inputs, output }`: concatenate non-empty sequence of `Byte`/`Bytes<m>`.
+  syntax ValOrErr ::= "evalConcat" "(" Map "," OpQueue ")" [symbol(evalConcat), function, total]
+  // KRS zkir-krs/src/semantics/bytes.rs: EvalConcatCollect
+  syntax IntsOrErr ::= "evalConcatCollect" "(" Map "," OpQueue ")" [symbol(evalConcatCollect), function, total]
   // KRS zkir-krs/src/semantics/eval.rs: EvalCondSelect
   syntax ValOrErr ::= "evalCondSelect" "(" ValOrErr "," ValOrErr "," ValOrErr ")" [symbol(evalCondSelect), function, total]
-  // KRS zkir-krs/src/semantics/eval.rs: EvalEncodeSingle
-  syntax ValOrErr ::= "evalEncodeSingle" "(" ValOrErr ")" [symbol(evalEncodeSingle), function, total]
+  // KRS zkir-krs/src/semantics/eval.rs: EvalCondSelectNat
+  syntax ValOrErr ::= "evalCondSelectNat" "(" Int "," ZkirVal "," ZkirVal ")" [symbol(evalCondSelectNat), function, total]
+  // KRS zkir-krs/src/semantics/eval.rs: EvalDivMod
+  syntax IntsOrErr ::= "evalDivMod" "(" ValOrErr "," Int ")" [symbol(evalDivMod), function, total]
+  // KRS zkir-krs/src/semantics/eval.rs: EvalDivModNat
+  syntax IntsOrErr ::= "evalDivModNat" "(" Int "," Int ")" [symbol(evalDivModNat), function, total]
+  // KRS zkir-krs/src/semantics/bytes.rs: EvalEncode
+  syntax IntsOrErr ::= "evalEncode" "(" ValOrErr ")" [symbol(evalEncode), function, total]
+  // KRS zkir-krs/src/semantics/bytes.rs: EvalFromBytes
+  // `FromBytes` (`require32 = false`) and `FromBytes32` (`require32 = true`).
+  syntax ValOrErr ::= "evalFromBytes" "(" ValOrErr "," RtType "," Bool ")" [symbol(evalFromBytes), function, total]
+  // KRS zkir-krs/src/semantics/bytes.rs: EvalFromBytesNative
+  syntax ValOrErr ::= "evalFromBytesNative" "(" IntList "," Bool ")" [symbol(evalFromBytesNative), function, total]
   // KRS zkir-krs/src/semantics/eval.rs: EvalInv
   syntax ValOrErr ::= "evalInv" "(" ValOrErr ")" [symbol(evalInv), function, total]
   // KRS zkir-krs/src/semantics/eval.rs: EvalLessThan
@@ -415,20 +568,37 @@ module ZKIR
   syntax ValOrErr ::= "evalNeg" "(" ValOrErr ")" [symbol(evalNeg), function, total]
   // KRS zkir-krs/src/semantics/eval.rs: EvalNot
   syntax ValOrErr ::= "evalNot" "(" ValOrErr ")" [symbol(evalNot), function, total]
+  // KRS zkir-krs/src/semantics/bytes.rs: EvalNth
+  // `Nth { bytes, index, output }`.
+  syntax ValOrErr ::= "evalNth" "(" ValOrErr "," Int ")" [symbol(evalNth), function, total]
+  // KRS zkir-krs/src/semantics/bytes.rs: EvalNthBytes
+  syntax ValOrErr ::= "evalNthBytes" "(" IntList "," Int ")" [symbol(evalNthBytes), function, total]
   // KRS zkir-krs/src/semantics/eval.rs: EvalReconstitute
   syntax ValOrErr ::= "evalReconstitute" "(" ValOrErr "," ValOrErr "," Int ")" [symbol(evalReconstitute), function, total]
   // KRS zkir-krs/src/semantics/eval.rs: EvalReconstituteNat
   syntax ValOrErr ::= "evalReconstituteNat" "(" Int "," Int "," Int ")" [symbol(evalReconstituteNat), function, total]
+  // KRS zkir-krs/src/semantics/bytes.rs: EvalReverse
+  // `Reverse` and `ReverseBytes`: reverse a `Bytes<n>` value.
+  syntax ValOrErr ::= "evalReverse" "(" ValOrErr ")" [symbol(evalReverse), function, total]
+  // KRS zkir-krs/src/semantics/bytes.rs: EvalSlice
+  // `Slice { bytes, start, len, output }`.
+  syntax ValOrErr ::= "evalSlice" "(" ValOrErr "," Int "," Int ")" [symbol(evalSlice), function, total]
+  // KRS zkir-krs/src/semantics/bytes.rs: EvalSliceBytes
+  syntax ValOrErr ::= "evalSliceBytes" "(" IntList "," Int "," Int ")" [symbol(evalSliceBytes), function, total]
+  // KRS zkir-krs/src/semantics/eval.rs: EvalStepCtor::ApplyInputTake { name, res, rest }
+  syntax EvalStep ::= "#" "applyInputTake" "(" String "," TakeRes "," InputDeclList ")" [symbol(evalStepCtorApplyInputTake), format(%1%2%3%4%5 %6%7 %8%9)]
+  // KRS zkir-krs/src/semantics/eval.rs: EvalStepCtor::ApplyMapOrFail { res }
+  syntax EvalStep ::= "#" "applyMapOrFail" "(" MapOrErr ")" [symbol(evalStepCtorApplyMapOrFail), format(%1%2%3%4%5)]
+  // KRS zkir-krs/src/semantics/eval.rs: EvalStepCtor::ApplyTxDefault { valid, ty, out }
+  syntax EvalStep ::= "#" "applyTxDefault" "(" Bool "," RtType "," String ")" [symbol(evalStepCtorApplyTxDefault), format(%1%2%3%4%5 %6%7 %8%9)]
+  // KRS zkir-krs/src/semantics/eval.rs: EvalStepCtor::ApplyTxTake { is_pub, name, res }
+  syntax EvalStep ::= "#" "applyTxTake" "(" Bool "," String "," TakeRes ")" [symbol(evalStepCtorApplyTxTake), format(%1%2%3%4%5 %6%7 %8%9)]
   // KRS zkir-krs/src/semantics/eval.rs: EvalStepCtor::CheckAssertStep { res }
   syntax EvalStep ::= "#" "checkAssertStep" "(" ValOrErr ")" [symbol(evalStepCtorCheckAssertStep), format(%1%2%3%4%5)]
-  // KRS zkir-krs/src/semantics/eval.rs: EvalStepCtor::CheckBitsStep { res, bits }
-  syntax EvalStep ::= "#" "checkBitsStep" "(" ValOrErr "," Int ")" [symbol(evalStepCtorCheckBitsStep), format(%1%2%3%4%5 %6%7)]
+  // KRS zkir-krs/src/semantics/eval.rs: EvalStepCtor::CheckCircuitValid { syntax_only, docomm, types_ok }
+  syntax EvalStep ::= "#" "checkCircuitValid" "(" Bool "," Bool "," Bool ")" [symbol(evalStepCtorCheckCircuitValid), format(%1%2%3%4%5 %6%7 %8%9)]
   // KRS zkir-krs/src/semantics/eval.rs: EvalStepCtor::CheckValOrFail { res }
   syntax EvalStep ::= "#" "checkValOrFail" "(" ValOrErr ")" [symbol(evalStepCtorCheckValOrFail), format(%1%2%3%4%5)]
-  // KRS zkir-krs/src/semantics/eval.rs: EvalStepCtor::ExecDivModStep { res, bits, outs }
-  syntax EvalStep ::= "#" "execDivModStep" "(" ValOrErr "," Int "," StrList ")" [symbol(evalStepCtorExecDivModStep), format(%1%2%3%4%5 %6%7 %8%9)]
-  // KRS zkir-krs/src/semantics/eval.rs: EvalStepCtor::ExecEncodeStep { res, outs }
-  syntax EvalStep ::= "#" "execEncodeStep" "(" ValOrErr "," StrList ")" [symbol(evalStepCtorExecEncodeStep), format(%1%2%3%4%5 %6%7)]
   // KRS zkir-krs/src/semantics/eval.rs: EvalStepCtor::ExecImpactEmit { res }
   syntax EvalStep ::= "#" "execImpactEmit" "(" ValOrErr ")" [symbol(evalStepCtorExecImpactEmit), format(%1%2%3%4%5)]
   // KRS zkir-krs/src/semantics/eval.rs: EvalStepCtor::ExecImpactStep { guard, ops }
@@ -443,6 +613,11 @@ module ZKIR
   syntax EvalStep ::= "#" "storeOrFail" "(" String "," ValOrErr ")" [symbol(evalStepCtorStoreOrFail), format(%1%2%3%4%5 %6%7)]
   // KRS zkir-krs/src/semantics/eval.rs: EvalTestEq
   syntax ValOrErr ::= "evalTestEq" "(" ValOrErr "," ValOrErr ")" [symbol(evalTestEq), function, total]
+  // KRS zkir-krs/src/semantics/eval.rs: EvalTestEqBytes
+  syntax ValOrErr ::= "evalTestEqBytes" "(" IntList "," IntList ")" [symbol(evalTestEqBytes), function, total]
+  // KRS zkir-krs/src/semantics/bytes.rs: EvalToBytes
+  // `ToBytes` and `IntoBytes32` (M1.2: `Native` -> `Bytes<32>`).
+  syntax ValOrErr ::= "evalToBytes" "(" ValOrErr ")" [symbol(evalToBytes), function, total]
   // KRS zkir-krs/src/semantics/mod.rs: ExecControlCtor::BindInputs { decls }
   // Decode declared circuit inputs from `<rawinputs>` into `<mem>`.
   syntax ExecControl ::= "#" "bindInputs" "(" InputDeclList ")" [symbol(execControlCtorBindInputs), format(%1%2%3%4%5)]
@@ -481,6 +656,12 @@ module ZKIR
   syntax ExecStatus ::= "#" "refused" "(" String ")" [symbol(execStatusCtorRefused), format(%1%2%3%4%5)]
   // KRS zkir-krs/src/semantics/mod.rs: ExecStatusCtor::Running
   syntax ExecStatus ::= "#" "running" [symbol(execStatusCtorRunning), format(%1%2)]
+  // KRS zkir-krs/src/semantics/bytes.rs: FinalizeBytesFromNatives
+  syntax ValOrErr ::= "finalizeBytesFromNatives" "(" Int "," IntsOrErr ")" [symbol(finalizeBytesFromNatives), function, total]
+  // KRS zkir-krs/src/semantics/bytes.rs: FinalizeConcat
+  syntax ValOrErr ::= "finalizeConcat" "(" IntsOrErr ")" [symbol(finalizeConcat), function, total]
+  // KRS zkir-krs/src/semantics/bytes.rs: FinalizeConcatBytes
+  syntax ValOrErr ::= "finalizeConcatBytes" "(" IntList ")" [symbol(finalizeConcatBytes), function, total]
   // KRS zkir-krs/src/semantics/field.rs: FinalizeHexFr
   syntax Int ::= "finalizeHexFr" "(" Int "," Bool ")" [symbol(finalizeHexFr), function, total]
   // KRS zkir-krs/src/semantics/field.rs: FrAdd
@@ -514,10 +695,25 @@ module ZKIR
   syntax IntList ::= "#" "icons" "(" Int "," IntList ")" [symbol(intListCtorCons), group(krsgroup-93f9d607086e0ab46a4f733e), format(%1%2%3%4%5 %6%7)]
   // KRS zkir-krs/src/semantics/mod.rs: IntListCtor::Nil
   syntax IntList ::= "." "IntList" [symbol(intListCtorNil), group(krsgroup-93f9d607086e0ab46a4f733e), format(%1%2)]
+  // KRS zkir-krs/src/semantics/bytes.rs: IntListEq
+  syntax Bool ::= "intListEq" "(" IntList "," IntList ")" [symbol(intListEq), function, total]
+  // KRS zkir-krs/src/semantics/bytes.rs: IntListLen
+  syntax Int ::= "intListLen" "(" IntList ")" [symbol(intListLen), function, total]
+  // KRS zkir-krs/src/semantics/bytes.rs: IntToLeBytes
+  // Convert non-negative integer `val` into `count` little-endian bytes (`0..=255`).
+  syntax IntList ::= "intToLeBytes" "(" Int "," Int ")" [symbol(intToLeBytes), function, total]
   // KRS zkir-krs/src/semantics/mod.rs: IntsOrErrCtor::ErrInts { msg }
   syntax IntsOrErr ::= "#" "errInts" "(" String ")" [symbol(intsOrErrCtorErrInts), format(%1%2%3%4%5)]
   // KRS zkir-krs/src/semantics/mod.rs: IntsOrErrCtor::OkInts { vals }
   syntax IntsOrErr ::= "#" "okInts" "(" IntList ")" [symbol(intsOrErrCtorOkInts), format(%1%2%3%4%5)]
+  // KRS zkir-krs/src/semantics/mod.rs: IsTypeValid
+  syntax Bool ::= "isTypeValid" "(" RtType ")" [symbol(isTypeValid), function, total]
+  // KRS zkir-krs/src/semantics/bytes.rs: LeBytesToInt
+  // Pack a short byte list (`<= 31` bytes) into a canonical `Fr` integer (little-endian).
+  syntax Int ::= "leBytesToInt" "(" IntList "," Int "," Int ")" [symbol(leBytesToInt), function, total]
+  // KRS zkir-krs/src/semantics/bytes.rs: LeBytesToIntMod
+  // Interpret an arbitrary-length byte list as a little-endian integer reduced modulo `FrModulus()`.
+  syntax Int ::= "leBytesToIntMod" "(" IntList "," Int "," Int ")" [symbol(leBytesToIntMod), function, total]
   // KRS zkir-krs/src/semantics/mod.rs: LowerInputElems
   syntax InputDeclList ::= "lowerInputElems" "(" TypedInputElems ")" [symbol(lowerInputElems), function, total]
   // KRS zkir-krs/src/semantics/mod.rs: LowerInputList
@@ -540,19 +736,32 @@ module ZKIR
   syntax StrList ::= "lowerVarElems" "(" VarElems ")" [symbol(lowerVarElems), function, total]
   // KRS zkir-krs/src/semantics/mod.rs: LowerVarList
   syntax StrList ::= "lowerVarList" "(" VarList ")" [symbol(lowerVarList), function, total]
+  // KRS zkir-krs/src/semantics/eval.rs: MapOrErrCtor::ErrMap { msg }
+  syntax MapOrErr ::= "#" "errMap" "(" String ")" [symbol(mapOrErrCtorErrMap), format(%1%2%3%4%5)]
+  // KRS zkir-krs/src/semantics/eval.rs: MapOrErrCtor::OkMap { mem }
+  syntax MapOrErr ::= "#" "okMap" "(" Map ")" [symbol(mapOrErrCtorOkMap), format(%1%2%3%4%5)]
+  // KRS zkir-krs/src/semantics/bytes.rs: MinChunk
+  syntax Int ::= "minChunk" "(" Int "," Int ")" [symbol(minChunk), function, total]
   // KRS zkir-krs/src/semantics/field.rs: NatToRawStr
   syntax String ::= "natToRawStr" "(" NatLit ")" [symbol(natToRawStr), function, total, hook(STRING.token2string)]
+  // KRS zkir-krs/src/semantics/bytes.rs: NthIntList
+  syntax Int ::= "nthIntList" "(" Int "," IntList ")" [symbol(nthIntList), function, total]
   // KRS zkir-krs/src/semantics/mod.rs: OpQueueCtor::Cons { head, tail }
   syntax OpQueue ::= "#" "ocons" "(" Operand "," OpQueue ")" [symbol(opQueueCtorCons), group(krsgroup-cc142e1235d7092a06f6665c), format(%1%2%3%4%5 %6%7)]
   // KRS zkir-krs/src/semantics/mod.rs: OpQueueCtor::Nil
   syntax OpQueue ::= "." "OpQueue" [symbol(opQueueCtorNil), group(krsgroup-cc142e1235d7092a06f6665c), format(%1%2)]
   // KRS zkir-krs/src/semantics/mod.rs: OpQueueLen
   syntax Int ::= "opQueueLen" "(" OpQueue ")" [symbol(opQueueLen), function, total]
+  // KRS zkir-krs/src/semantics/bytes.rs: PackBytesChunks
+  // Pack a byte list into consecutive 31-byte little-endian `Fr` chunks.
+  syntax IntList ::= "packBytesChunks" "(" IntList ")" [symbol(packBytesChunks), function, total]
   // KRS zkir-krs/src/semantics/field.rs: Pow2
   // Compute `2^n` for `n >= 0`.
   syntax Int ::= "pow2" "(" Int ")" [symbol(pow2), function, total]
   // KRS zkir-krs/src/semantics/field.rs: PowMod
   syntax Int ::= "powMod" "(" Int "," Int "," Int ")" [symbol(powMod), function, total, hook(INT.powmod)]
+  // KRS zkir-krs/src/semantics/bytes.rs: PrependBytesOrErr
+  syntax IntsOrErr ::= "prependBytesOrErr" "(" IntList "," IntsOrErr ")" [symbol(prependBytesOrErr), function, total]
   // KRS zkir-krs/src/semantics/mod.rs: RepeatZeros
   syntax IntList ::= "repeatZeros" "(" Int ")" [symbol(repeatZeros), function, total]
   // KRS zkir-krs/src/semantics/eval.rs: ResolveHexInt
@@ -561,8 +770,14 @@ module ZKIR
   syntax ValOrErr ::= "resolveOp" "(" Map "," Operand ")" [symbol(resolveOp), function, total]
   // KRS zkir-krs/src/semantics/eval.rs: ResolveVarName
   syntax ValOrErr ::= "resolveVarName" "(" Map "," String ")" [symbol(resolveVarName), function, total]
+  // KRS zkir-krs/src/semantics/bytes.rs: ReverseIntList
+  syntax IntList ::= "reverseIntList" "(" IntList "," IntList ")" [symbol(reverseIntList), function, total]
   // KRS zkir-krs/src/semantics/mod.rs: RtTypeCtor::TBool
   syntax RtType ::= "#" "tBool" [symbol(rtTypeCtorTBool), format(%1%2)]
+  // KRS zkir-krs/src/semantics/mod.rs: RtTypeCtor::TByte
+  syntax RtType ::= "#" "tByte" [symbol(rtTypeCtorTByte), format(%1%2)]
+  // KRS zkir-krs/src/semantics/mod.rs: RtTypeCtor::TBytes { len }
+  syntax RtType ::= "#" "tBytes" "(" Int ")" [symbol(rtTypeCtorTBytes), format(%1%2%3%4%5)]
   // KRS zkir-krs/src/semantics/mod.rs: RtTypeCtor::TNative
   syntax RtType ::= "#" "tNative" [symbol(rtTypeCtorTNative), format(%1%2)]
   // KRS zkir-krs/src/semantics/mod.rs: RtTypeListCtor::Cons { head, tail }
@@ -583,10 +798,22 @@ module ZKIR
   syntax StrList ::= "#" "strcons" "(" String "," StrList ")" [symbol(strListCtorCons), group(krsgroup-48035ff0d52456e336c5cca1), format(%1%2%3%4%5 %6%7)]
   // KRS zkir-krs/src/semantics/mod.rs: StrListCtor::Nil
   syntax StrList ::= "." "StrList" [symbol(strListCtorNil), group(krsgroup-48035ff0d52456e336c5cca1), format(%1%2)]
+  // KRS zkir-krs/src/semantics/bytes.rs: StrListLen
+  syntax Int ::= "strListLen" "(" StrList ")" [symbol(strListLen), function, total]
   // KRS zkir-krs/src/semantics/field.rs: StrToBase
   syntax Int ::= "strToBase" "(" String "," Int ")" [symbol(strToBase), function, total, hook(STRING.string2base)]
   // KRS zkir-krs/src/semantics/field.rs: StripQuotes
   syntax String ::= "stripQuotes" "(" String ")" [symbol(stripQuotes), function, total]
+  // KRS zkir-krs/src/semantics/eval.rs: TakeAndDecode
+  syntax TakeRes ::= "takeAndDecode" "(" RtType "," IntList ")" [symbol(takeAndDecode), function, total]
+  // KRS zkir-krs/src/semantics/bytes.rs: TakeIntList
+  syntax IntList ::= "takeIntList" "(" Int "," IntList ")" [symbol(takeIntList), function, total]
+  // KRS zkir-krs/src/semantics/eval.rs: TakeResCtor::TakeErr { msg }
+  syntax TakeRes ::= "#" "takeErr" "(" String ")" [symbol(takeResCtorTakeErr), format(%1%2%3%4%5)]
+  // KRS zkir-krs/src/semantics/eval.rs: TakeResCtor::TakeOk { val, rest }
+  syntax TakeRes ::= "#" "takeOk" "(" ZkirVal "," IntList ")" [symbol(takeResCtorTakeOk), format(%1%2%3%4%5 %6%7)]
+  // KRS zkir-krs/src/semantics/field.rs: TyBytesToRawStr
+  syntax String ::= "tyBytesToRawStr" "(" TyBytes ")" [symbol(tyBytesToRawStr), function, total, hook(STRING.token2string)]
   // KRS zkir-krs/src/semantics/mod.rs: ValListCtor::Cons { head, tail }
   syntax ValList ::= "#" "vcons" "(" ZkirVal "," ValList ")" [symbol(valListCtorCons), group(krsgroup-ddfb270ac7064daa35f47797), format(%1%2%3%4%5 %6%7)]
   // KRS zkir-krs/src/semantics/mod.rs: ValListCtor::Nil
@@ -597,27 +824,44 @@ module ZKIR
   syntax ValOrErr ::= "#" "okVal" "(" ZkirVal ")" [symbol(valOrErrCtorOkVal), format(%1%2%3%4%5)]
   // KRS zkir-krs/src/semantics/field.rs: VarToRawStr
   syntax String ::= "varToRawStr" "(" VarStr ")" [symbol(varToRawStr), function, total, hook(STRING.token2string)]
+  // KRS zkir-krs/src/semantics/bytes.rs: WrapBytesOrErr
+  syntax ValOrErr ::= "wrapBytesOrErr" "(" IntsOrErr ")" [symbol(wrapBytesOrErr), function, total]
+  // KRS zkir-krs/src/semantics/eval.rs: WrapTakeDecode
+  syntax TakeRes ::= "wrapTakeDecode" "(" ValOrErr "," IntList ")" [symbol(wrapTakeDecode), function, total]
   // KRS zkir-krs/src/semantics/mod.rs: ZkirValCtor::VBool { v }
   syntax ZkirVal ::= "#" "vBool" "(" Bool ")" [symbol(zkirValCtorVBool), format(%1%2%3%4%5)]
+  // KRS zkir-krs/src/semantics/mod.rs: ZkirValCtor::VByte { v }
+  syntax ZkirVal ::= "#" "vByte" "(" Int ")" [symbol(zkirValCtorVByte), format(%1%2%3%4%5)]
+  // KRS zkir-krs/src/semantics/mod.rs: ZkirValCtor::VBytes { bs }
+  syntax ZkirVal ::= "#" "vBytes" "(" IntList ")" [symbol(zkirValCtorVBytes), format(%1%2%3%4%5)]
   // KRS zkir-krs/src/semantics/mod.rs: ZkirValCtor::VNative { v }
   syntax ZkirVal ::= "#" "vNative" "(" Int ")" [symbol(zkirValCtorVNative), format(%1%2%3%4%5)]
 
   syntax KItem ::= OpLessThan
+  syntax KItem ::= OpFromBytes
   syntax KItem ::= OpCondSelect
   syntax KItem ::= OpDivModPow2
   syntax KItem ::= KBindingInput
   syntax KItem ::= KInstructions
   syntax KItem ::= OpConstrainEq
+  syntax KItem ::= OpFromBytes32
+  syntax KItem ::= OpIntoBytes32
   syntax KItem ::= OpPublicInput
   syntax KItem ::= OpLoadConstant
   syntax KItem ::= OpPrivateInput
   syntax KItem ::= OpReconstitute
+  syntax KItem ::= OpReverseBytes
   syntax KItem ::= OpConstrainBits
   syntax KItem ::= OpConstrainBool
+  syntax KItem ::= OpBytesFromNatives
+  syntax KItem ::= OpBytesIntoNatives
+  syntax KItem ::= OpBytes32FromLowHigh
+  syntax KItem ::= OpBytes32IntoLowHigh
   syntax KItem ::= KA
   syntax KItem ::= KB
   syntax KItem ::= KOp
   syntax KItem ::= KBit
+  syntax KItem ::= KLen
   syntax KItem ::= KVal
   syntax KItem ::= OpOr
   syntax KItem ::= KBits
@@ -631,19 +875,26 @@ module ZKIR
   syntax KItem ::= OpMul
   syntax KItem ::= OpNeg
   syntax KItem ::= OpNot
+  syntax KItem ::= OpNth
   syntax KItem ::= OpXor
+  syntax KItem ::= KBytes
   syntax KItem ::= KGuard
+  syntax KItem ::= KIndex
   syntax KItem ::= KInput
   syntax KItem ::= KMajor
   syntax KItem ::= KMinor
+  syntax KItem ::= KStart
   syntax KItem ::= NatLit
   syntax KItem ::= OpCopy
   syntax KItem ::= TyBool
+  syntax KItem ::= TyByte
   syntax KItem ::= VarStr
   syntax KItem ::= KDoComm
   syntax KItem ::= KInputs
   syntax KItem ::= KOutput
   syntax KItem ::= KPrivTx
+  syntax KItem ::= OpSlice
+  syntax KItem ::= TyBytes
   syntax KItem ::= KCircuit
   syntax KItem ::= KDivisor
   syntax KItem ::= KModulus
@@ -651,6 +902,7 @@ module ZKIR
   syntax KItem ::= KPubTxIn
   syntax KItem ::= KVersion
   syntax KItem ::= OpAssert
+  syntax KItem ::= OpConcat
   syntax KItem ::= OpEncode
   syntax KItem ::= OpImpact
   syntax KItem ::= OpOutput
@@ -660,6 +912,8 @@ module ZKIR
   syntax KItem ::= KEncoding
   syntax KItem ::= KPreimage
   syntax KItem ::= KPubTxOut
+  syntax KItem ::= OpReverse
+  syntax KItem ::= OpToBytes
   syntax KItem ::= ExecControl
   syntax KItem ::= EvalStep
   syntax KResult ::= HexImmList
@@ -679,21 +933,30 @@ module ZKIR
   syntax KResult ::= VarList
   syntax KResult ::= VarElems
   syntax KResult ::= OpLessThan
+  syntax KResult ::= OpFromBytes
   syntax KResult ::= OpCondSelect
   syntax KResult ::= OpDivModPow2
   syntax KResult ::= KBindingInput
   syntax KResult ::= KInstructions
   syntax KResult ::= OpConstrainEq
+  syntax KResult ::= OpFromBytes32
+  syntax KResult ::= OpIntoBytes32
   syntax KResult ::= OpPublicInput
   syntax KResult ::= OpLoadConstant
   syntax KResult ::= OpPrivateInput
   syntax KResult ::= OpReconstitute
+  syntax KResult ::= OpReverseBytes
   syntax KResult ::= OpConstrainBits
   syntax KResult ::= OpConstrainBool
+  syntax KResult ::= OpBytesFromNatives
+  syntax KResult ::= OpBytesIntoNatives
+  syntax KResult ::= OpBytes32FromLowHigh
+  syntax KResult ::= OpBytes32IntoLowHigh
   syntax KResult ::= KA
   syntax KResult ::= KB
   syntax KResult ::= KOp
   syntax KResult ::= KBit
+  syntax KResult ::= KLen
   syntax KResult ::= KVal
   syntax KResult ::= OpOr
   syntax KResult ::= KBits
@@ -707,19 +970,26 @@ module ZKIR
   syntax KResult ::= OpMul
   syntax KResult ::= OpNeg
   syntax KResult ::= OpNot
+  syntax KResult ::= OpNth
   syntax KResult ::= OpXor
+  syntax KResult ::= KBytes
   syntax KResult ::= KGuard
+  syntax KResult ::= KIndex
   syntax KResult ::= KInput
   syntax KResult ::= KMajor
   syntax KResult ::= KMinor
+  syntax KResult ::= KStart
   syntax KResult ::= NatLit
   syntax KResult ::= OpCopy
   syntax KResult ::= TyBool
+  syntax KResult ::= TyByte
   syntax KResult ::= VarStr
   syntax KResult ::= KDoComm
   syntax KResult ::= KInputs
   syntax KResult ::= KOutput
   syntax KResult ::= KPrivTx
+  syntax KResult ::= OpSlice
+  syntax KResult ::= TyBytes
   syntax KResult ::= KCircuit
   syntax KResult ::= KDivisor
   syntax KResult ::= KModulus
@@ -727,6 +997,7 @@ module ZKIR
   syntax KResult ::= KPubTxIn
   syntax KResult ::= KVersion
   syntax KResult ::= OpAssert
+  syntax KResult ::= OpConcat
   syntax KResult ::= OpEncode
   syntax KResult ::= OpImpact
   syntax KResult ::= OpOutput
@@ -736,10 +1007,14 @@ module ZKIR
   syntax KResult ::= KEncoding
   syntax KResult ::= KPreimage
   syntax KResult ::= KPubTxOut
+  syntax KResult ::= OpReverse
+  syntax KResult ::= OpToBytes
   syntax KResult ::= ExecStatus
   syntax KResult ::= InstrQueue
   syntax KResult ::= RtTypeList
   syntax KResult ::= InputDeclList
+  syntax KResult ::= TakeRes
+  syntax KResult ::= MapOrErr
   syntax KResult ::= RtType
   syntax KResult ::= IntList
   syntax KResult ::= OpQueue
@@ -772,6 +1047,25 @@ module ZKIR
     <status> # running </status>
 
 
+  // KRS zkir-krs/src/semantics/eval.rs: apply_input_take_err
+  rule [apply-input-take-err]:
+    <k> # applyInputTake ( _:String , # takeErr ( Msg:String ) , _:InputDeclList ) => # fail ( Msg:String ) ... </k>
+    <status> # running </status>
+  // KRS zkir-krs/src/semantics/eval.rs: apply_input_take_ok
+  rule [apply-input-take-ok]:
+    <k> # applyInputTake ( Name:String , # takeOk ( Val:ZkirVal , RestRaws:IntList ) , RestDecls:InputDeclList ) => # bindInputs ( RestDecls:InputDeclList ) ... </k>
+    <rawinputs> _:IntList => RestRaws:IntList </rawinputs>
+    <mem> M:Map => M:Map [ Name:String <- Val:ZkirVal ] </mem>
+    <status> # running </status>
+  // KRS zkir-krs/src/semantics/eval.rs: apply_map_err
+  rule [apply-map-err]:
+    <k> # applyMapOrFail ( # errMap ( Msg:String ) ) => # fail ( Msg:String ) ... </k>
+    <status> # running </status>
+  // KRS zkir-krs/src/semantics/eval.rs: apply_map_ok
+  rule [apply-map-ok]:
+    <k> # applyMapOrFail ( # okMap ( NewM:Map ) ) => .K ... </k>
+    <mem> _:Map => NewM:Map </mem>
+    <status> # running </status>
   // KRS zkir-krs/src/semantics/eval.rs: bind_inputs_done_ok
   rule [bind-inputs-done-ok]:
     <k> # bindInputs ( . InputDeclList ) => # runInstrs ( Qs:InstrQueue ) ~> # finishExec ... </k>
@@ -785,16 +1079,10 @@ module ZKIR
     <k> # bindInputs ( . InputDeclList ) => # fail ( #token("\"too many raw inputs\"","String")::String ) ... </k>
     <rawinputs> # icons ( _:Int , _:IntList ) => . IntList </rawinputs>
     <status> # running </status>
-  // KRS zkir-krs/src/semantics/eval.rs: bind_inputs_missing_raw
-  rule [bind-inputs-missing-raw]:
-    <k> # bindInputs ( # dcons ( _:InputDecl , _:InputDeclList ) ) => # fail ( #token("\"not enough raw inputs\"","String")::String ) ... </k>
-    <rawinputs> . IntList </rawinputs>
-    <status> # running </status>
   // KRS zkir-krs/src/semantics/eval.rs: bind_inputs_step
   rule [bind-inputs-step]:
-    <k> # bindInputs ( # dcons ( # inputDecl ( Name:String , Ty:RtType ) , Rest:InputDeclList ) ) => # storeOrFail ( Name:String , decodeTypedFr ( Ty:RtType , Raw:Int ) ) ~> # bindInputs ( Rest:InputDeclList ) ... </k>
-    <rawinputs> # icons ( Raw:Int , Rtail:IntList ) => Rtail:IntList </rawinputs>
-    <mem> M:Map </mem>
+    <k> # bindInputs ( # dcons ( # inputDecl ( Name:String , Ty:RtType ) , Rest:InputDeclList ) ) => # applyInputTake ( Name:String , takeAndDecode ( Ty:RtType , Raws:IntList ) , Rest:InputDeclList ) ... </k>
+    <rawinputs> Raws:IntList </rawinputs>
     <status> # running </status>
   // KRS zkir-krs/src/semantics/eval.rs: check_assert_err
   rule [check-assert-err]:
@@ -815,43 +1103,16 @@ module ZKIR
     <status> # running </status>
   // KRS zkir-krs/src/semantics/eval.rs: check_assert_wrong_type
   rule [check-assert-wrong-type]:
-    <k> # checkAssertStep ( # okVal ( # vBool ( _:Bool ) ) ) => # fail ( #token("\"expected boolean\"","String")::String ) ... </k>
-    <status> # running </status>
-  // KRS zkir-krs/src/semantics/eval.rs: check_bits_err
-  rule [check-bits-err]:
-    <k> # checkBitsStep ( # errVal ( Msg:String ) , _:Int ) => # fail ( Msg:String ) ... </k>
-    <status> # running </status>
-  // KRS zkir-krs/src/semantics/eval.rs: check_bits_excessive
-  rule [check-bits-excessive]:
-    <k> # checkBitsStep ( # okVal ( # vNative ( _:Int ) ) , Bits:Int ) => # fail ( #token("\"excessive bit bound\"","String")::String ) ... </k>
-    <status> # running </status>
-    requires Bits:Int >=Int 255 /* FR_BITS */
-  // KRS zkir-krs/src/semantics/eval.rs: check_bits_ok
-  rule [check-bits-ok]:
-    <k> # checkBitsStep ( # okVal ( # vNative ( V:Int ) ) , Bits:Int ) => .K ... </k>
-    <status> # running </status>
-    requires (Bits:Int <Int 255 /* FR_BITS */) andThenBool (V:Int <Int pow2 ( Bits:Int ))
-  // KRS zkir-krs/src/semantics/eval.rs: check_bits_oob
-  rule [check-bits-oob]:
-    <k> # checkBitsStep ( # okVal ( # vNative ( _:Int ) ) , _:Int ) => # fail ( #token("\"bit bound failed\"","String")::String ) ... </k>
+    <k> # checkAssertStep ( # okVal ( _:ZkirVal ) ) => # fail ( #token("\"expected boolean\"","String")::String ) ... </k>
     <status> # running </status>
     [owise]
-  // KRS zkir-krs/src/semantics/eval.rs: check_bits_wrong_type
-  rule [check-bits-wrong-type]:
-    <k> # checkBitsStep ( # okVal ( # vBool ( _:Bool ) ) , _:Int ) => # fail ( #token("\"constrain_bits expects Native operand\"","String")::String ) ... </k>
-    <status> # running </status>
-  // KRS zkir-krs/src/semantics/eval.rs: check_circuit_exec_docomm_unsupported
-  rule [check-circuit-exec-docomm-unsupported]:
-    <k> # checkCircuitFields ( false ) => # fail ( #token("\"communications commitment requires Poseidon (M1.4)\"","String")::String ) ... </k>
+  // KRS zkir-krs/src/semantics/eval.rs: check_circuit_fields_dispatch
+  rule [check-circuit-fields-dispatch]:
+    <k> # checkCircuitFields ( SyntaxOnly:Bool ) => # checkCircuitValid ( SyntaxOnly:Bool , Comm:Bool , allInputTypesValid ( Decls:InputDeclList ) andThenBool allOutputTypesValid ( Outs:RtTypeList ) ) ... </k>
     <seenfields> Seen:Int </seenfields>
-    <docomm> true </docomm>
-    <status> # running </status>
-    requires Seen:Int ==Int 31
-  // KRS zkir-krs/src/semantics/eval.rs: check_circuit_exec_ok
-  rule [check-circuit-exec-ok]:
-    <k> # checkCircuitFields ( false ) => .K ... </k>
-    <seenfields> Seen:Int </seenfields>
-    <docomm> false </docomm>
+    <indecls> Decls:InputDeclList </indecls>
+    <outtypes> Outs:RtTypeList </outtypes>
+    <docomm> Comm:Bool </docomm>
     <status> # running </status>
     requires Seen:Int ==Int 31
   // KRS zkir-krs/src/semantics/eval.rs: check_circuit_missing_field
@@ -860,12 +1121,22 @@ module ZKIR
     <seenfields> Seen:Int </seenfields>
     <status> # running </status>
     requires Seen:Int =/=Int 31
-  // KRS zkir-krs/src/semantics/eval.rs: check_circuit_syntax_only_ok
-  rule [check-circuit-syntax-only-ok]:
-    <k> # checkCircuitFields ( true ) => .K ... </k>
-    <seenfields> Seen:Int </seenfields>
+  // KRS zkir-krs/src/semantics/eval.rs: check_circuit_valid_bad_type
+  rule [check-circuit-valid-bad-type]:
+    <k> # checkCircuitValid ( _:Bool , _:Bool , false ) => # fail ( #token("\"invalid type in circuit signature\"","String")::String ) ... </k>
+    <status> # running </status>
+  // KRS zkir-krs/src/semantics/eval.rs: check_circuit_valid_exec_docomm_unsupported
+  rule [check-circuit-valid-exec-docomm-unsupported]:
+    <k> # checkCircuitValid ( false , true , true ) => # fail ( #token("\"communications commitment requires Poseidon (M1.4)\"","String")::String ) ... </k>
+    <status> # running </status>
+  // KRS zkir-krs/src/semantics/eval.rs: check_circuit_valid_exec_ok
+  rule [check-circuit-valid-exec-ok]:
+    <k> # checkCircuitValid ( false , false , true ) => .K ... </k>
+    <status> # running </status>
+  // KRS zkir-krs/src/semantics/eval.rs: check_circuit_valid_syntax_only
+  rule [check-circuit-valid-syntax-only]:
+    <k> # checkCircuitValid ( true , _:Bool , true ) => .K ... </k>
     <status> # running => # done </status>
-    requires Seen:Int ==Int 31
   // KRS zkir-krs/src/semantics/eval.rs: check_val_err
   rule [check-val-err]:
     <k> # checkValOrFail ( # errVal ( Msg:String ) ) => # fail ( Msg:String ) ... </k>
@@ -942,54 +1213,6 @@ module ZKIR
   rule [circuit-fields-cons]:
     <k> # loadCircuitFields ( H:CircuitField , T:CircuitFields , SyntaxOnly:Bool ) => # loadCircuitFields ( H:CircuitField , SyntaxOnly:Bool ) ~> # loadCircuitFields ( T:CircuitFields , SyntaxOnly:Bool ) ... </k>
     <status> # running </status>
-  // KRS zkir-krs/src/semantics/eval.rs: divmod_bad_arity_0
-  rule [divmod-bad-arity-0]:
-    <k> # execDivModStep ( # okVal ( _:ZkirVal ) , _:Int , . StrList ) => # fail ( #token("\"div_mod_power_of_two requires exactly 2 outputs\"","String")::String ) ... </k>
-    <status> # running </status>
-  // KRS zkir-krs/src/semantics/eval.rs: divmod_bad_arity_1
-  rule [divmod-bad-arity-1]:
-    <k> # execDivModStep ( # okVal ( _:ZkirVal ) , _:Int , # strcons ( _:String , . StrList ) ) => # fail ( #token("\"div_mod_power_of_two requires exactly 2 outputs\"","String")::String ) ... </k>
-    <status> # running </status>
-  // KRS zkir-krs/src/semantics/eval.rs: divmod_bad_arity_many
-  rule [divmod-bad-arity-many]:
-    <k> # execDivModStep ( # okVal ( _:ZkirVal ) , _:Int , # strcons ( _:String , # strcons ( _:String , # strcons ( _:String , _:StrList ) ) ) ) => # fail ( #token("\"div_mod_power_of_two requires exactly 2 outputs\"","String")::String ) ... </k>
-    <status> # running </status>
-  // KRS zkir-krs/src/semantics/eval.rs: divmod_err
-  rule [divmod-err]:
-    <k> # execDivModStep ( # errVal ( Msg:String ) , _:Int , _:StrList ) => # fail ( Msg:String ) ... </k>
-    <status> # running </status>
-  // KRS zkir-krs/src/semantics/eval.rs: divmod_excessive_bits
-  rule [divmod-excessive-bits]:
-    <k> # execDivModStep ( # okVal ( # vNative ( _:Int ) ) , Bits:Int , # strcons ( _:String , # strcons ( _:String , . StrList ) ) ) => # fail ( #token("\"excessive bit count\"","String")::String ) ... </k>
-    <status> # running </status>
-    requires Bits:Int >Int 248 /* FR_STORED_BITS */
-  // KRS zkir-krs/src/semantics/eval.rs: divmod_ok
-  rule [divmod-ok]:
-    <k> # execDivModStep ( # okVal ( # vNative ( V:Int ) ) , Bits:Int , # strcons ( QName:String , # strcons ( RName:String , . StrList ) ) ) => .K ... </k>
-    <mem> M:Map => M:Map [ QName:String <- # vNative ( V:Int divInt pow2 ( Bits:Int ) ) ] [ RName:String <- # vNative ( V:Int modInt pow2 ( Bits:Int ) ) ] </mem>
-    <status> # running </status>
-    requires Bits:Int <=Int 248 /* FR_STORED_BITS */
-  // KRS zkir-krs/src/semantics/eval.rs: divmod_wrong_type
-  rule [divmod-wrong-type]:
-    <k> # execDivModStep ( # okVal ( # vBool ( _:Bool ) ) , _:Int , # strcons ( _:String , # strcons ( _:String , . StrList ) ) ) => # fail ( #token("\"div_mod_power_of_two expects Native operand\"","String")::String ) ... </k>
-    <status> # running </status>
-  // KRS zkir-krs/src/semantics/eval.rs: encode_step_bad_arity_0
-  rule [encode-step-bad-arity-0]:
-    <k> # execEncodeStep ( # okVal ( _:ZkirVal ) , . StrList ) => # fail ( #token("\"unexpected output length of encode instruction\"","String")::String ) ... </k>
-    <status> # running </status>
-  // KRS zkir-krs/src/semantics/eval.rs: encode_step_bad_arity_many
-  rule [encode-step-bad-arity-many]:
-    <k> # execEncodeStep ( # okVal ( _:ZkirVal ) , # strcons ( _:String , # strcons ( _:String , _:StrList ) ) ) => # fail ( #token("\"unexpected output length of encode instruction\"","String")::String ) ... </k>
-    <status> # running </status>
-  // KRS zkir-krs/src/semantics/eval.rs: encode_step_err
-  rule [encode-step-err]:
-    <k> # execEncodeStep ( # errVal ( Msg:String ) , _:StrList ) => # fail ( Msg:String ) ... </k>
-    <status> # running </status>
-  // KRS zkir-krs/src/semantics/eval.rs: encode_step_ok
-  rule [encode-step-ok]:
-    <k> # execEncodeStep ( # okVal ( Val:ZkirVal ) , # strcons ( Out:String , . StrList ) ) => .K ... </k>
-    <mem> M:Map => M:Map [ Out:String <- Val:ZkirVal ] </mem>
-    <status> # running </status>
   // KRS zkir-krs/src/semantics/eval.rs: enter_bare_circuit
   rule [enter-bare-circuit]:
     <k> { Fields:CircuitFields } => # loadCircuitFields ( Fields:CircuitFields , true ) ~> # checkCircuitFields ( true ) ... </k>
@@ -1013,6 +1236,31 @@ module ZKIR
     <k> # execInstr ( { _:KOp : _:OpAssert , _:KCond : Cond:Operand } ) => # checkAssertStep ( resolveOp ( M:Map , Cond:Operand ) ) ... </k>
     <mem> M:Map </mem>
     <status> # running </status>
+  // KRS zkir-krs/src/semantics/eval.rs: exec_bytes_from_natives
+  rule [exec-bytes-from-natives]:
+    <k> # execInstr ( { _:KOp : _:OpBytesFromNatives , _:KInputs : Ins:OperandList , _:KLen : Len:NatLit , _:KOutput : Out:VarStr } ) => # storeOrFail ( decodeVar ( Out:VarStr ) , evalBytesFromNatives ( M:Map , lowerOperandList ( Ins:OperandList ) , decodeNat ( Len:NatLit ) ) ) ... </k>
+    <mem> M:Map </mem>
+    <status> # running </status>
+  // KRS zkir-krs/src/semantics/eval.rs: exec_bytes_into_natives
+  rule [exec-bytes-into-natives]:
+    <k> # execInstr ( { _:KOp : _:OpBytesIntoNatives , _:KBytes : Bs:Operand , _:KOutputs : Outs:VarList } ) => # applyMapOrFail ( bindNativesMap ( M:Map , evalBytesIntoNatives ( resolveOp ( M:Map , Bs:Operand ) ) , lowerVarList ( Outs:VarList ) ) ) ... </k>
+    <mem> M:Map </mem>
+    <status> # running </status>
+  // KRS zkir-krs/src/semantics/eval.rs: exec_bytes32_from_low_high
+  rule [exec-bytes32-from-low-high]:
+    <k> # execInstr ( { _:KOp : _:OpBytes32FromLowHigh , _:KInputs : [ Lo:Operand , Hi:Operand ] , _:KOutput : Out:VarStr } ) => # storeOrFail ( decodeVar ( Out:VarStr ) , evalBytes32FromLowHigh ( resolveOp ( M:Map , Lo:Operand ) , resolveOp ( M:Map , Hi:Operand ) ) ) ... </k>
+    <mem> M:Map </mem>
+    <status> # running </status>
+  // KRS zkir-krs/src/semantics/eval.rs: exec_bytes32_into_low_high
+  rule [exec-bytes32-into-low-high]:
+    <k> # execInstr ( { _:KOp : _:OpBytes32IntoLowHigh , _:KBytes : Bs:Operand , _:KOutputs : [ Lo:VarStr , Hi:VarStr ] } ) => # applyMapOrFail ( bindNativesMap ( M:Map , evalBytes32IntoLowHigh ( resolveOp ( M:Map , Bs:Operand ) ) , # strcons ( decodeVar ( Lo:VarStr ) , # strcons ( decodeVar ( Hi:VarStr ) , . StrList ) ) ) ) ... </k>
+    <mem> M:Map </mem>
+    <status> # running </status>
+  // KRS zkir-krs/src/semantics/eval.rs: exec_concat
+  rule [exec-concat]:
+    <k> # execInstr ( { _:KOp : _:OpConcat , _:KInputs : Ins:OperandList , _:KOutput : Out:VarStr } ) => # storeOrFail ( decodeVar ( Out:VarStr ) , evalConcat ( M:Map , lowerOperandList ( Ins:OperandList ) ) ) ... </k>
+    <mem> M:Map </mem>
+    <status> # running </status>
   // KRS zkir-krs/src/semantics/eval.rs: exec_cond_select
   rule [exec-cond-select]:
     <k> # execInstr ( { _:KOp : _:OpCondSelect , _:KBit : Bit:Operand , _:KA : A:Operand , _:KB : B:Operand , _:KOutput : Out:VarStr } ) => # storeOrFail ( decodeVar ( Out:VarStr ) , evalCondSelect ( resolveOp ( M:Map , Bit:Operand ) , resolveOp ( M:Map , A:Operand ) , resolveOp ( M:Map , B:Operand ) ) ) ... </k>
@@ -1020,7 +1268,7 @@ module ZKIR
     <status> # running </status>
   // KRS zkir-krs/src/semantics/eval.rs: exec_constrain_bits
   rule [exec-constrain-bits]:
-    <k> # execInstr ( { _:KOp : _:OpConstrainBits , _:KVal : V:Operand , _:KBits : Bits:NatLit } ) => # checkBitsStep ( resolveOp ( M:Map , V:Operand ) , decodeNat ( Bits:NatLit ) ) ... </k>
+    <k> # execInstr ( { _:KOp : _:OpConstrainBits , _:KVal : V:Operand , _:KBits : Bits:NatLit } ) => # checkValOrFail ( evalCheckBits ( resolveOp ( M:Map , V:Operand ) , decodeNat ( Bits:NatLit ) ) ) ... </k>
     <mem> M:Map </mem>
     <status> # running </status>
   // KRS zkir-krs/src/semantics/eval.rs: exec_constrain_bool
@@ -1040,12 +1288,22 @@ module ZKIR
     <status> # running </status>
   // KRS zkir-krs/src/semantics/eval.rs: exec_div_mod_pow2
   rule [exec-div-mod-pow2]:
-    <k> # execInstr ( { _:KOp : _:OpDivModPow2 , _:KVal : V:Operand , _:KBits : Bits:NatLit , _:KOutputs : Outs:VarList } ) => # execDivModStep ( resolveOp ( M:Map , V:Operand ) , decodeNat ( Bits:NatLit ) , lowerVarList ( Outs:VarList ) ) ... </k>
+    <k> # execInstr ( { _:KOp : _:OpDivModPow2 , _:KVal : V:Operand , _:KBits : Bits:NatLit , _:KOutputs : Outs:VarList } ) => # applyMapOrFail ( bindNativesMap ( M:Map , evalDivMod ( resolveOp ( M:Map , V:Operand ) , decodeNat ( Bits:NatLit ) ) , lowerVarList ( Outs:VarList ) ) ) ... </k>
     <mem> M:Map </mem>
     <status> # running </status>
   // KRS zkir-krs/src/semantics/eval.rs: exec_encode
   rule [exec-encode]:
-    <k> # execInstr ( { _:KOp : _:OpEncode , _:KInput : Inp:Operand , _:KOutputs : Outs:VarList } ) => # execEncodeStep ( evalEncodeSingle ( resolveOp ( M:Map , Inp:Operand ) ) , lowerVarList ( Outs:VarList ) ) ... </k>
+    <k> # execInstr ( { _:KOp : _:OpEncode , _:KInput : Inp:Operand , _:KOutputs : Outs:VarList } ) => # applyMapOrFail ( bindNativesMap ( M:Map , evalEncode ( resolveOp ( M:Map , Inp:Operand ) ) , lowerVarList ( Outs:VarList ) ) ) ... </k>
+    <mem> M:Map </mem>
+    <status> # running </status>
+  // KRS zkir-krs/src/semantics/eval.rs: exec_from_bytes
+  rule [exec-from-bytes]:
+    <k> # execInstr ( { _:KOp : _:OpFromBytes , _:KBytes : Bs:Operand , _:KType : Ty:ZkirType , _:KOutput : Out:VarStr } ) => # storeOrFail ( decodeVar ( Out:VarStr ) , evalFromBytes ( resolveOp ( M:Map , Bs:Operand ) , lowerType ( Ty:ZkirType ) , false ) ) ... </k>
+    <mem> M:Map </mem>
+    <status> # running </status>
+  // KRS zkir-krs/src/semantics/eval.rs: exec_from_bytes32
+  rule [exec-from-bytes32]:
+    <k> # execInstr ( { _:KOp : _:OpFromBytes32 , _:KBytes : Bs:Operand , _:KType : Ty:ZkirType , _:KOutput : Out:VarStr } ) => # storeOrFail ( decodeVar ( Out:VarStr ) , evalFromBytes ( resolveOp ( M:Map , Bs:Operand ) , lowerType ( Ty:ZkirType ) , true ) ) ... </k>
     <mem> M:Map </mem>
     <status> # running </status>
   // KRS zkir-krs/src/semantics/eval.rs: exec_impact
@@ -1060,6 +1318,11 @@ module ZKIR
   // KRS zkir-krs/src/semantics/eval.rs: exec_impact_active_step
   rule [exec-impact-active-step]:
     <k> # execImpactActive ( # ocons ( Op:Operand , Rest:OpQueue ) ) => # execImpactEmit ( resolveOp ( M:Map , Op:Operand ) ) ~> # execImpactActive ( Rest:OpQueue ) ... </k>
+    <mem> M:Map </mem>
+    <status> # running </status>
+  // KRS zkir-krs/src/semantics/eval.rs: exec_into_bytes32
+  rule [exec-into-bytes32]:
+    <k> # execInstr ( { _:KOp : _:OpIntoBytes32 , _:KInput : Inp:Operand , _:KOutput : Out:VarStr } ) => # storeOrFail ( decodeVar ( Out:VarStr ) , evalToBytes ( resolveOp ( M:Map , Inp:Operand ) ) ) ... </k>
     <mem> M:Map </mem>
     <status> # running </status>
   // KRS zkir-krs/src/semantics/eval.rs: exec_inv
@@ -1090,6 +1353,11 @@ module ZKIR
   // KRS zkir-krs/src/semantics/eval.rs: exec_not
   rule [exec-not]:
     <k> # execInstr ( { _:KOp : _:OpNot , _:KA : A:Operand , _:KOutput : Out:VarStr } ) => # storeOrFail ( decodeVar ( Out:VarStr ) , evalNot ( resolveOp ( M:Map , A:Operand ) ) ) ... </k>
+    <mem> M:Map </mem>
+    <status> # running </status>
+  // KRS zkir-krs/src/semantics/eval.rs: exec_nth
+  rule [exec-nth]:
+    <k> # execInstr ( { _:KOp : _:OpNth , _:KBytes : Bs:Operand , _:KIndex : Idx:NatLit , _:KOutput : Out:VarStr } ) => # storeOrFail ( decodeVar ( Out:VarStr ) , evalNth ( resolveOp ( M:Map , Bs:Operand ) , decodeNat ( Idx:NatLit ) ) ) ... </k>
     <mem> M:Map </mem>
     <status> # running </status>
   // KRS zkir-krs/src/semantics/eval.rs: exec_or
@@ -1142,9 +1410,29 @@ module ZKIR
     <k> # execInstr ( { _:KOp : _:OpReconstitute , _:KDivisor : D:Operand , _:KModulus : Md:Operand , _:KBits : Bits:NatLit , _:KOutput : Out:VarStr } ) => # storeOrFail ( decodeVar ( Out:VarStr ) , evalReconstitute ( resolveOp ( M:Map , D:Operand ) , resolveOp ( M:Map , Md:Operand ) , decodeNat ( Bits:NatLit ) ) ) ... </k>
     <mem> M:Map </mem>
     <status> # running </status>
+  // KRS zkir-krs/src/semantics/eval.rs: exec_reverse
+  rule [exec-reverse]:
+    <k> # execInstr ( { _:KOp : _:OpReverse , _:KBytes : Bs:Operand , _:KOutput : Out:VarStr } ) => # storeOrFail ( decodeVar ( Out:VarStr ) , evalReverse ( resolveOp ( M:Map , Bs:Operand ) ) ) ... </k>
+    <mem> M:Map </mem>
+    <status> # running </status>
+  // KRS zkir-krs/src/semantics/eval.rs: exec_reverse_bytes
+  rule [exec-reverse-bytes]:
+    <k> # execInstr ( { _:KOp : _:OpReverseBytes , _:KBytes : Bs:Operand , _:KOutput : Out:VarStr } ) => # storeOrFail ( decodeVar ( Out:VarStr ) , evalReverse ( resolveOp ( M:Map , Bs:Operand ) ) ) ... </k>
+    <mem> M:Map </mem>
+    <status> # running </status>
+  // KRS zkir-krs/src/semantics/eval.rs: exec_slice
+  rule [exec-slice]:
+    <k> # execInstr ( { _:KOp : _:OpSlice , _:KBytes : Bs:Operand , _:KStart : Start:NatLit , _:KLen : Len:NatLit , _:KOutput : Out:VarStr } ) => # storeOrFail ( decodeVar ( Out:VarStr ) , evalSlice ( resolveOp ( M:Map , Bs:Operand ) , decodeNat ( Start:NatLit ) , decodeNat ( Len:NatLit ) ) ) ... </k>
+    <mem> M:Map </mem>
+    <status> # running </status>
   // KRS zkir-krs/src/semantics/eval.rs: exec_test_eq
   rule [exec-test-eq]:
     <k> # execInstr ( { _:KOp : _:OpTestEq , _:KA : A:Operand , _:KB : B:Operand , _:KOutput : Out:VarStr } ) => # storeOrFail ( decodeVar ( Out:VarStr ) , evalTestEq ( resolveOp ( M:Map , A:Operand ) , resolveOp ( M:Map , B:Operand ) ) ) ... </k>
+    <mem> M:Map </mem>
+    <status> # running </status>
+  // KRS zkir-krs/src/semantics/eval.rs: exec_to_bytes
+  rule [exec-to-bytes]:
+    <k> # execInstr ( { _:KOp : _:OpToBytes , _:KInput : Inp:Operand , _:KOutput : Out:VarStr } ) => # storeOrFail ( decodeVar ( Out:VarStr ) , evalToBytes ( resolveOp ( M:Map , Inp:Operand ) ) ) ... </k>
     <mem> M:Map </mem>
     <status> # running </status>
   // KRS zkir-krs/src/semantics/eval.rs: exec_xor
@@ -1192,8 +1480,9 @@ module ZKIR
     <status> # running </status>
   // KRS zkir-krs/src/semantics/eval.rs: impact_emit_wrong_type
   rule [impact-emit-wrong-type]:
-    <k> # execImpactEmit ( # okVal ( # vBool ( _:Bool ) ) ) => # fail ( #token("\"impact expects Native inputs\"","String")::String ) ... </k>
+    <k> # execImpactEmit ( # okVal ( _:ZkirVal ) ) => # fail ( #token("\"impact expects Native inputs\"","String")::String ) ... </k>
     <status> # running </status>
+    [owise]
   // KRS zkir-krs/src/semantics/eval.rs: impact_guard_err
   rule [impact-guard-err]:
     <k> # execImpactStep ( # errVal ( Msg:String ) , _:OpQueue ) => # fail ( Msg:String ) ... </k>
@@ -1308,34 +1597,48 @@ module ZKIR
     <k> # storeOrFail ( Name:String , # okVal ( Val:ZkirVal ) ) => .K ... </k>
     <mem> M:Map => M:Map [ Name:String <- Val:ZkirVal ] </mem>
     <status> # running </status>
+  // KRS zkir-krs/src/semantics/eval.rs: tx_read_default_bad
+  rule [tx-read-default-bad]:
+    <k> # applyTxDefault ( false , _:RtType , _:String ) => # fail ( #token("\"invalid type\"","String")::String ) ... </k>
+    <status> # running </status>
+  // KRS zkir-krs/src/semantics/eval.rs: tx_read_default_ok
+  rule [tx-read-default-ok]:
+    <k> # applyTxDefault ( true , Ty:RtType , Out:String ) => .K ... </k>
+    <mem> M:Map => M:Map [ Out:String <- defaultValForType ( Ty:RtType ) ] </mem>
+    <status> # running </status>
   // KRS zkir-krs/src/semantics/eval.rs: tx_read_guard_err
   rule [tx-read-guard-err]:
     <k> # execTranscriptRead ( _:Bool , # errVal ( Msg:String ) , _:RtType , _:String ) => # fail ( Msg:String ) ... </k>
     <status> # running </status>
   // KRS zkir-krs/src/semantics/eval.rs: tx_read_guarded_off
   rule [tx-read-guarded-off]:
-    <k> # execTranscriptRead ( _:Bool , # okVal ( # vNative ( 0 ) ) , Ty:RtType , Out:String ) => .K ... </k>
-    <mem> M:Map => M:Map [ Out:String <- defaultValForType ( Ty:RtType ) ] </mem>
+    <k> # execTranscriptRead ( _:Bool , # okVal ( # vNative ( 0 ) ) , Ty:RtType , Out:String ) => # applyTxDefault ( isTypeValid ( Ty:RtType ) , Ty:RtType , Out:String ) ... </k>
     <status> # running </status>
-  // KRS zkir-krs/src/semantics/eval.rs: tx_read_priv_empty
-  rule [tx-read-priv-empty]:
-    <k> # execTranscriptRead ( false , # okVal ( # vNative ( 1 ) ) , _:RtType , _:String ) => # fail ( #token("\"private transcript underflow\"","String")::String ) ... </k>
-    <privtx> . IntList </privtx>
+  // KRS zkir-krs/src/semantics/eval.rs: tx_read_priv_dispatch
+  rule [tx-read-priv-dispatch]:
+    <k> # execTranscriptRead ( false , # okVal ( # vNative ( 1 ) ) , Ty:RtType , Out:String ) => # applyTxTake ( false , Out:String , takeAndDecode ( Ty:RtType , Q:IntList ) ) ... </k>
+    <privtx> Q:IntList </privtx>
     <status> # running </status>
-  // KRS zkir-krs/src/semantics/eval.rs: tx_read_priv_ok
-  rule [tx-read-priv-ok]:
-    <k> # execTranscriptRead ( false , # okVal ( # vNative ( 1 ) ) , Ty:RtType , Out:String ) => # storeOrFail ( Out:String , decodeTypedFr ( Ty:RtType , Raw:Int ) ) ... </k>
-    <privtx> # icons ( Raw:Int , Rest:IntList ) => Rest:IntList </privtx>
+  // KRS zkir-krs/src/semantics/eval.rs: tx_read_pub_dispatch
+  rule [tx-read-pub-dispatch]:
+    <k> # execTranscriptRead ( true , # okVal ( # vNative ( 1 ) ) , Ty:RtType , Out:String ) => # applyTxTake ( true , Out:String , takeAndDecode ( Ty:RtType , Q:IntList ) ) ... </k>
+    <pubtxout> Q:IntList </pubtxout>
     <status> # running </status>
-  // KRS zkir-krs/src/semantics/eval.rs: tx_read_pub_empty
-  rule [tx-read-pub-empty]:
-    <k> # execTranscriptRead ( true , # okVal ( # vNative ( 1 ) ) , _:RtType , _:String ) => # fail ( #token("\"public transcript output underflow\"","String")::String ) ... </k>
-    <pubtxout> . IntList </pubtxout>
+  // KRS zkir-krs/src/semantics/eval.rs: tx_take_err
+  rule [tx-take-err]:
+    <k> # applyTxTake ( _:Bool , _:String , # takeErr ( Msg:String ) ) => # fail ( Msg:String ) ... </k>
     <status> # running </status>
-  // KRS zkir-krs/src/semantics/eval.rs: tx_read_pub_ok
-  rule [tx-read-pub-ok]:
-    <k> # execTranscriptRead ( true , # okVal ( # vNative ( 1 ) ) , Ty:RtType , Out:String ) => # storeOrFail ( Out:String , decodeTypedFr ( Ty:RtType , Raw:Int ) ) ... </k>
-    <pubtxout> # icons ( Raw:Int , Rest:IntList ) => Rest:IntList </pubtxout>
+  // KRS zkir-krs/src/semantics/eval.rs: tx_take_priv_ok
+  rule [tx-take-priv-ok]:
+    <k> # applyTxTake ( false , Out:String , # takeOk ( Val:ZkirVal , Rest:IntList ) ) => .K ... </k>
+    <privtx> _:IntList => Rest:IntList </privtx>
+    <mem> M:Map => M:Map [ Out:String <- Val:ZkirVal ] </mem>
+    <status> # running </status>
+  // KRS zkir-krs/src/semantics/eval.rs: tx_take_pub_ok
+  rule [tx-take-pub-ok]:
+    <k> # applyTxTake ( true , Out:String , # takeOk ( Val:ZkirVal , Rest:IntList ) ) => .K ... </k>
+    <pubtxout> _:IntList => Rest:IntList </pubtxout>
+    <mem> M:Map => M:Map [ Out:String <- Val:ZkirVal ] </mem>
     <status> # running </status>
   // KRS zkir-krs/src/semantics/mod.rs: append_il_cons
   rule appendIntList ( # icons ( H:Int , T:IntList ) , B:IntList ) => # icons ( H:Int , appendIntList ( T:IntList , B:IntList ) ) [label(zkir--semantics--append_il_cons)]
@@ -1349,6 +1652,281 @@ module ZKIR
   rule appendValList ( # vcons ( H:ZkirVal , T:ValList ) , B:ValList ) => # vcons ( H:ZkirVal , appendValList ( T:ValList , B:ValList ) ) [label(zkir--semantics--append_vl_cons)]
   // KRS zkir-krs/src/semantics/mod.rs: append_vl_nil
   rule appendValList ( . ValList , B:ValList ) => B:ValList [label(zkir--semantics--append_vl_nil)]
+  // KRS zkir-krs/src/semantics/bytes.rs: BytesEncodedLen
+  rule bytesEncodedLen ( N:Int ) => ((N:Int +Int 31 /* BYTES_PER_FIELD_ELEMENT */) -Int 1) divInt 31 /* BYTES_PER_FIELD_ELEMENT */ [label(zkir--semantics--bytes--bytes_encoded_len)]
+  // KRS zkir-krs/src/semantics/bytes.rs: col_nat_cons
+  rule collectNativeOps ( Mem:Map , # ocons ( H:Operand , T:OpQueue ) ) => collectNativeOne ( resolveOp ( Mem:Map , H:Operand ) , collectNativeOps ( Mem:Map , T:OpQueue ) ) [label(zkir--semantics--bytes--col_nat_cons)]
+  // KRS zkir-krs/src/semantics/bytes.rs: col_nat_nil
+  rule collectNativeOps ( _:Map , . OpQueue ) => # okInts ( . IntList ) [label(zkir--semantics--bytes--col_nat_nil)]
+  // KRS zkir-krs/src/semantics/bytes.rs: col_no_bad
+  rule collectNativeOne ( _:ValOrErr , _:IntsOrErr ) => # errInts ( #token("\"expected Native operand\"","String")::String ) [owise, label(zkir--semantics--bytes--col_no_bad)]
+  // KRS zkir-krs/src/semantics/bytes.rs: col_no_err
+  rule collectNativeOne ( # errVal ( Msg:String ) , _:IntsOrErr ) => # errInts ( Msg:String ) [label(zkir--semantics--bytes--col_no_err)]
+  // KRS zkir-krs/src/semantics/bytes.rs: col_no_nat
+  rule collectNativeOne ( # okVal ( # vNative ( X:Int ) ) , # okInts ( Tail:IntList ) ) => # okInts ( # icons ( X:Int , Tail:IntList ) ) [label(zkir--semantics--bytes--col_no_nat)]
+  // KRS zkir-krs/src/semantics/bytes.rs: col_no_rerr
+  rule collectNativeOne ( # okVal ( _:ZkirVal ) , # errInts ( Msg:String ) ) => # errInts ( Msg:String ) [label(zkir--semantics--bytes--col_no_rerr)]
+  // KRS zkir-krs/src/semantics/bytes.rs: concat_ao_bad
+  rule concatAppendOne ( _:ValOrErr , _:IntsOrErr ) => # errInts ( #token("\"concat expects Byte or Bytes inputs\"","String")::String ) [owise, label(zkir--semantics--bytes--concat_ao_bad)]
+  // KRS zkir-krs/src/semantics/bytes.rs: concat_ao_byte
+  rule concatAppendOne ( # okVal ( # vByte ( B:Int ) ) , # okInts ( Tail:IntList ) ) => # okInts ( # icons ( B:Int , Tail:IntList ) ) [label(zkir--semantics--bytes--concat_ao_byte)]
+  // KRS zkir-krs/src/semantics/bytes.rs: concat_ao_bytes
+  rule concatAppendOne ( # okVal ( # vBytes ( Bs:IntList ) ) , # okInts ( Tail:IntList ) ) => # okInts ( appendIntList ( Bs:IntList , Tail:IntList ) ) [label(zkir--semantics--bytes--concat_ao_bytes)]
+  // KRS zkir-krs/src/semantics/bytes.rs: concat_ao_err
+  rule concatAppendOne ( # errVal ( Msg:String ) , _:IntsOrErr ) => # errInts ( Msg:String ) [label(zkir--semantics--bytes--concat_ao_err)]
+  // KRS zkir-krs/src/semantics/bytes.rs: concat_ao_rerr
+  rule concatAppendOne ( # okVal ( _:ZkirVal ) , # errInts ( Msg:String ) ) => # errInts ( Msg:String ) [label(zkir--semantics--bytes--concat_ao_rerr)]
+  // KRS zkir-krs/src/semantics/bytes.rs: concat_col_cons
+  rule evalConcatCollect ( Mem:Map , # ocons ( H:Operand , T:OpQueue ) ) => concatAppendOne ( resolveOp ( Mem:Map , H:Operand ) , evalConcatCollect ( Mem:Map , T:OpQueue ) ) [label(zkir--semantics--bytes--concat_col_cons)]
+  // KRS zkir-krs/src/semantics/bytes.rs: concat_col_nil
+  rule evalConcatCollect ( _:Map , . OpQueue ) => # okInts ( . IntList ) [label(zkir--semantics--bytes--concat_col_nil)]
+  // KRS zkir-krs/src/semantics/bytes.rs: concat_fin_err
+  rule finalizeConcat ( # errInts ( Msg:String ) ) => # errVal ( Msg:String ) [label(zkir--semantics--bytes--concat_fin_err)]
+  // KRS zkir-krs/src/semantics/bytes.rs: concat_fin_ok
+  rule finalizeConcat ( # okInts ( Bs:IntList ) ) => finalizeConcatBytes ( Bs:IntList ) [label(zkir--semantics--bytes--concat_fin_ok)]
+  // KRS zkir-krs/src/semantics/bytes.rs: decode_bl_cons
+  rule decodeBytesLimbs ( # icons ( Limb:Int , Rest:IntList ) , Rem:Int ) => decodeBytesLimbStep ( Limb:Int , minChunk ( Rem:Int , 31 /* BYTES_PER_FIELD_ELEMENT */ ) , Rest:IntList , Rem:Int ) [label(zkir--semantics--bytes--decode_bl_cons)]
+  // KRS zkir-krs/src/semantics/bytes.rs: decode_bl_nil
+  rule decodeBytesLimbs ( . IntList , _:Int ) => # okInts ( . IntList ) [label(zkir--semantics--bytes--decode_bl_nil)]
+  // KRS zkir-krs/src/semantics/bytes.rs: DecodeByteInt, branch 1
+  rule decodeByteInt ( X:Int ) => # okVal ( # vByte ( X:Int ) )
+    requires (X:Int >=Int 0) andThenBool (X:Int <Int 256) [label(zkir--semantics--bytes--decode_byte_int_1)]
+  // KRS zkir-krs/src/semantics/bytes.rs: DecodeByteInt, branch 2
+  rule decodeByteInt ( X:Int ) => # errVal ( #token("\"non-canonical Byte encoding\"","String")::String )
+    requires notBool ((X:Int >=Int 0) andThenBool (X:Int <Int 256)) [label(zkir--semantics--bytes--decode_byte_int_2)]
+  // KRS zkir-krs/src/semantics/bytes.rs: DecodeBytesLimbStep, branch 1
+  rule decodeBytesLimbStep ( Limb:Int , ChunkLen:Int , _:IntList , _:Int ) => # errInts ( #token("\"non-canonical Bytes limb\"","String")::String )
+    requires (Limb:Int <Int 0) orElseBool (Limb:Int >=Int pow2 ( ChunkLen:Int *Int 8 )) [label(zkir--semantics--bytes--decode_bytes_limb_step_1)]
+  // KRS zkir-krs/src/semantics/bytes.rs: DecodeBytesLimbStep, branch 2
+  rule decodeBytesLimbStep ( Limb:Int , ChunkLen:Int , Rest:IntList , Rem:Int ) => prependBytesOrErr ( intToLeBytes ( Limb:Int , ChunkLen:Int ) , decodeBytesLimbs ( Rest:IntList , Rem:Int -Int ChunkLen:Int ) )
+    requires notBool ((Limb:Int <Int 0) orElseBool (Limb:Int >=Int pow2 ( ChunkLen:Int *Int 8 ))) [label(zkir--semantics--bytes--decode_bytes_limb_step_2)]
+  // KRS zkir-krs/src/semantics/bytes.rs: DecodeBytesVal, branch 1
+  rule decodeBytesVal ( N:Int , _:IntList ) => # errVal ( #token("\"invalid Bytes length\"","String")::String )
+    requires (N:Int <Int 1) orElseBool (N:Int >Int 16777216 /* MAX_BYTES_LEN */) [label(zkir--semantics--bytes--decode_bytes_val_1)]
+  // KRS zkir-krs/src/semantics/bytes.rs: DecodeBytesVal, branch 2
+  rule decodeBytesVal ( N:Int , Xs:IntList ) => # errVal ( #token("\"invalid Bytes encoded limb count\"","String")::String )
+    requires (notBool ((N:Int <Int 1) orElseBool (N:Int >Int 16777216 /* MAX_BYTES_LEN */))) andThenBool (intListLen ( Xs:IntList ) =/=Int bytesEncodedLen ( N:Int )) [label(zkir--semantics--bytes--decode_bytes_val_2)]
+  // KRS zkir-krs/src/semantics/bytes.rs: DecodeBytesVal, branch 3
+  rule decodeBytesVal ( N:Int , Xs:IntList ) => wrapBytesOrErr ( decodeBytesLimbs ( Xs:IntList , N:Int ) )
+    requires (notBool ((N:Int <Int 1) orElseBool (N:Int >Int 16777216 /* MAX_BYTES_LEN */))) andThenBool (notBool (intListLen ( Xs:IntList ) =/=Int bytesEncodedLen ( N:Int ))) [label(zkir--semantics--bytes--decode_bytes_val_3)]
+  // KRS zkir-krs/src/semantics/bytes.rs: decode_frs_bad_len
+  rule decodeTypedFrs ( _:RtType , _:IntList ) => # errVal ( #token("\"invalid encoded length\"","String")::String ) [owise, label(zkir--semantics--bytes--decode_frs_bad_len)]
+  // KRS zkir-krs/src/semantics/bytes.rs: decode_frs_bool_0
+  rule decodeTypedFrs ( # tBool , # icons ( 0 , . IntList ) ) => # okVal ( # vBool ( false ) ) [label(zkir--semantics--bytes--decode_frs_bool_0)]
+  // KRS zkir-krs/src/semantics/bytes.rs: decode_frs_bool_1
+  rule decodeTypedFrs ( # tBool , # icons ( 1 , . IntList ) ) => # okVal ( # vBool ( true ) ) [label(zkir--semantics--bytes--decode_frs_bool_1)]
+  // KRS zkir-krs/src/semantics/bytes.rs: decode_frs_bool_bad
+  rule decodeTypedFrs ( # tBool , # icons ( X:Int , . IntList ) ) => # errVal ( #token("\"non-canonical Bool encoding\"","String")::String )
+    requires (X:Int =/=Int 0) andThenBool (X:Int =/=Int 1) [label(zkir--semantics--bytes--decode_frs_bool_bad)]
+  // KRS zkir-krs/src/semantics/bytes.rs: decode_frs_byte
+  rule decodeTypedFrs ( # tByte , # icons ( X:Int , . IntList ) ) => decodeByteInt ( X:Int ) [label(zkir--semantics--bytes--decode_frs_byte)]
+  // KRS zkir-krs/src/semantics/bytes.rs: decode_frs_bytes
+  rule decodeTypedFrs ( # tBytes ( N:Int ) , Xs:IntList ) => decodeBytesVal ( N:Int , Xs:IntList ) [label(zkir--semantics--bytes--decode_frs_bytes)]
+  // KRS zkir-krs/src/semantics/bytes.rs: decode_frs_native
+  rule decodeTypedFrs ( # tNative , # icons ( X:Int , . IntList ) ) => # okVal ( # vNative ( X:Int ) ) [label(zkir--semantics--bytes--decode_frs_native)]
+  // KRS zkir-krs/src/semantics/bytes.rs: drop_il_cons
+  rule dropIntList ( N:Int , # icons ( _:Int , T:IntList ) ) => dropIntList ( N:Int -Int 1 , T:IntList )
+    requires N:Int >Int 0 [label(zkir--semantics--bytes--drop_il_cons)]
+  // KRS zkir-krs/src/semantics/bytes.rs: drop_il_nil
+  rule dropIntList ( N:Int , . IntList ) => . IntList
+    requires N:Int >Int 0 [label(zkir--semantics--bytes--drop_il_nil)]
+  // KRS zkir-krs/src/semantics/bytes.rs: drop_il_zero
+  rule dropIntList ( N:Int , Xs:IntList ) => Xs:IntList
+    requires N:Int <=Int 0 [label(zkir--semantics--bytes--drop_il_zero)]
+  // KRS zkir-krs/src/semantics/bytes.rs: enclen_bool
+  rule encodedLen ( # tBool ) => 1 [label(zkir--semantics--bytes--enclen_bool)]
+  // KRS zkir-krs/src/semantics/bytes.rs: enclen_byte
+  rule encodedLen ( # tByte ) => 1 [label(zkir--semantics--bytes--enclen_byte)]
+  // KRS zkir-krs/src/semantics/bytes.rs: enclen_bytes
+  rule encodedLen ( # tBytes ( N:Int ) ) => bytesEncodedLen ( N:Int ) [label(zkir--semantics--bytes--enclen_bytes)]
+  // KRS zkir-krs/src/semantics/bytes.rs: enclen_native
+  rule encodedLen ( # tNative ) => 1 [label(zkir--semantics--bytes--enclen_native)]
+  // KRS zkir-krs/src/semantics/bytes.rs: encode_val_bool
+  rule encodeVal ( # vBool ( B:Bool ) ) => # icons ( boolToInt ( B:Bool ) , . IntList ) [label(zkir--semantics--bytes--encode_val_bool)]
+  // KRS zkir-krs/src/semantics/bytes.rs: encode_val_byte
+  rule encodeVal ( # vByte ( B:Int ) ) => # icons ( B:Int , . IntList ) [label(zkir--semantics--bytes--encode_val_byte)]
+  // KRS zkir-krs/src/semantics/bytes.rs: encode_val_bytes
+  rule encodeVal ( # vBytes ( Bs:IntList ) ) => packBytesChunks ( Bs:IntList ) [label(zkir--semantics--bytes--encode_val_bytes)]
+  // KRS zkir-krs/src/semantics/bytes.rs: encode_val_native
+  rule encodeVal ( # vNative ( X:Int ) ) => # icons ( X:Int , . IntList ) [label(zkir--semantics--bytes--encode_val_native)]
+  // KRS zkir-krs/src/semantics/bytes.rs: eval_b32flh_bad
+  rule evalBytes32FromLowHigh ( _:ValOrErr , _:ValOrErr ) => # errVal ( #token("\"bytes32_from_low_high expects Native operands\"","String")::String ) [owise, label(zkir--semantics--bytes--eval_b32flh_bad)]
+  // KRS zkir-krs/src/semantics/bytes.rs: eval_b32flh_err_hi
+  rule evalBytes32FromLowHigh ( # okVal ( _:ZkirVal ) , # errVal ( Msg:String ) ) => # errVal ( Msg:String ) [label(zkir--semantics--bytes--eval_b32flh_err_hi)]
+  // KRS zkir-krs/src/semantics/bytes.rs: eval_b32flh_err_lo
+  rule evalBytes32FromLowHigh ( # errVal ( Msg:String ) , _:ValOrErr ) => # errVal ( Msg:String ) [label(zkir--semantics--bytes--eval_b32flh_err_lo)]
+  // KRS zkir-krs/src/semantics/bytes.rs: eval_b32flh_nat
+  rule evalBytes32FromLowHigh ( # okVal ( # vNative ( Lo:Int ) ) , # okVal ( # vNative ( Hi:Int ) ) ) => evalBytes32FromLowHighNat ( Lo:Int , Hi:Int ) [label(zkir--semantics--bytes--eval_b32flh_nat)]
+  // KRS zkir-krs/src/semantics/bytes.rs: eval_b32lh_bad
+  rule evalBytes32IntoLowHigh ( _:ValOrErr ) => # errInts ( #token("\"bytes32_into_low_high expects Bytes<32>\"","String")::String ) [owise, label(zkir--semantics--bytes--eval_b32lh_bad)]
+  // KRS zkir-krs/src/semantics/bytes.rs: eval_b32lh_bytes
+  rule evalBytes32IntoLowHigh ( # okVal ( # vBytes ( Bs:IntList ) ) ) => evalBytes32IntoLowHighBytes ( Bs:IntList ) [label(zkir--semantics--bytes--eval_b32lh_bytes)]
+  // KRS zkir-krs/src/semantics/bytes.rs: eval_b32lh_err
+  rule evalBytes32IntoLowHigh ( # errVal ( Msg:String ) ) => # errInts ( Msg:String ) [label(zkir--semantics--bytes--eval_b32lh_err)]
+  // KRS zkir-krs/src/semantics/bytes.rs: eval_bin_bad
+  rule evalBytesIntoNatives ( _:ValOrErr ) => # errInts ( #token("\"bytes_into_natives expects Bytes operand\"","String")::String ) [owise, label(zkir--semantics--bytes--eval_bin_bad)]
+  // KRS zkir-krs/src/semantics/bytes.rs: eval_bin_bytes
+  rule evalBytesIntoNatives ( # okVal ( # vBytes ( Bs:IntList ) ) ) => # okInts ( packBytesChunks ( Bs:IntList ) ) [label(zkir--semantics--bytes--eval_bin_bytes)]
+  // KRS zkir-krs/src/semantics/bytes.rs: eval_bin_err
+  rule evalBytesIntoNatives ( # errVal ( Msg:String ) ) => # errInts ( Msg:String ) [label(zkir--semantics--bytes--eval_bin_err)]
+  // KRS zkir-krs/src/semantics/bytes.rs: EvalBytes32FromLowHighNat, branch 1
+  rule evalBytes32FromLowHighNat ( Lo:Int , Hi:Int ) => # errVal ( #token("\"bytes32_from_low_high operand out of range\"","String")::String )
+    requires (Lo:Int >=Int pow2 ( 248 /* FR_STORED_BITS */ )) orElseBool (Hi:Int >=Int 256) [label(zkir--semantics--bytes--eval_bytes32_from_low_high_nat_1)]
+  // KRS zkir-krs/src/semantics/bytes.rs: EvalBytes32FromLowHighNat, branch 2
+  rule evalBytes32FromLowHighNat ( Lo:Int , Hi:Int ) => # okVal ( # vBytes ( appendIntList ( intToLeBytes ( Lo:Int , 31 /* BYTES_PER_FIELD_ELEMENT */ ) , # icons ( Hi:Int , . IntList ) ) ) )
+    requires notBool ((Lo:Int >=Int pow2 ( 248 /* FR_STORED_BITS */ )) orElseBool (Hi:Int >=Int 256)) [label(zkir--semantics--bytes--eval_bytes32_from_low_high_nat_2)]
+  // KRS zkir-krs/src/semantics/bytes.rs: EvalBytes32IntoLowHighBytes, branch 1
+  rule evalBytes32IntoLowHighBytes ( Bs:IntList ) => # errInts ( #token("\"bytes32_into_low_high expects Bytes<32>\"","String")::String )
+    requires intListLen ( Bs:IntList ) =/=Int 32 /* FR_BYTES */ [label(zkir--semantics--bytes--eval_bytes32_into_low_high_bytes_1)]
+  // KRS zkir-krs/src/semantics/bytes.rs: EvalBytes32IntoLowHighBytes, branch 2
+  rule evalBytes32IntoLowHighBytes ( Bs:IntList ) => # okInts ( # icons ( leBytesToInt ( takeIntList ( 31 /* BYTES_PER_FIELD_ELEMENT */ , Bs:IntList ) , 1 , 0 ) , # icons ( nthIntList ( 31 /* BYTES_PER_FIELD_ELEMENT */ , Bs:IntList ) , . IntList ) ) )
+    requires notBool (intListLen ( Bs:IntList ) =/=Int 32 /* FR_BYTES */) [label(zkir--semantics--bytes--eval_bytes32_into_low_high_bytes_2)]
+  // KRS zkir-krs/src/semantics/bytes.rs: EvalBytesFromNatives, branch 1
+  rule evalBytesFromNatives ( _:Map , _:OpQueue , Len:Int ) => # errVal ( #token("\"bytes_from_natives invalid output length\"","String")::String )
+    requires (Len:Int <Int 1) orElseBool (Len:Int >Int 16777216 /* MAX_BYTES_LEN */) [label(zkir--semantics--bytes--eval_bytes_from_natives_1)]
+  // KRS zkir-krs/src/semantics/bytes.rs: EvalBytesFromNatives, branch 2
+  rule evalBytesFromNatives ( _:Map , Ops:OpQueue , Len:Int ) => # errVal ( #token("\"bytes_from_natives input count mismatch\"","String")::String )
+    requires (notBool ((Len:Int <Int 1) orElseBool (Len:Int >Int 16777216 /* MAX_BYTES_LEN */))) andThenBool (opQueueLen ( Ops:OpQueue ) =/=Int bytesEncodedLen ( Len:Int )) [label(zkir--semantics--bytes--eval_bytes_from_natives_2)]
+  // KRS zkir-krs/src/semantics/bytes.rs: EvalBytesFromNatives, branch 3
+  rule evalBytesFromNatives ( Mem:Map , Ops:OpQueue , Len:Int ) => finalizeBytesFromNatives ( Len:Int , collectNativeOps ( Mem:Map , Ops:OpQueue ) )
+    requires (notBool ((Len:Int <Int 1) orElseBool (Len:Int >Int 16777216 /* MAX_BYTES_LEN */))) andThenBool (notBool (opQueueLen ( Ops:OpQueue ) =/=Int bytesEncodedLen ( Len:Int ))) [label(zkir--semantics--bytes--eval_bytes_from_natives_3)]
+  // KRS zkir-krs/src/semantics/bytes.rs: EvalConcat
+  rule evalConcat ( Mem:Map , Ops:OpQueue ) => finalizeConcat ( evalConcatCollect ( Mem:Map , Ops:OpQueue ) ) [label(zkir--semantics--bytes--eval_concat)]
+  // KRS zkir-krs/src/semantics/bytes.rs: eval_enc_err
+  rule evalEncode ( # errVal ( Msg:String ) ) => # errInts ( Msg:String ) [label(zkir--semantics--bytes--eval_enc_err)]
+  // KRS zkir-krs/src/semantics/bytes.rs: eval_enc_ok
+  rule evalEncode ( # okVal ( Val:ZkirVal ) ) => # okInts ( encodeVal ( Val:ZkirVal ) ) [label(zkir--semantics--bytes--eval_enc_ok)]
+  // KRS zkir-krs/src/semantics/bytes.rs: eval_fb_bad
+  rule evalFromBytes ( _:ValOrErr , _:RtType , _:Bool ) => # errVal ( #token("\"unsupported from_bytes operand or target type\"","String")::String ) [owise, label(zkir--semantics--bytes--eval_fb_bad)]
+  // KRS zkir-krs/src/semantics/bytes.rs: eval_fb_bytes
+  rule evalFromBytes ( # okVal ( # vBytes ( Bs:IntList ) ) , # tNative , Req32:Bool ) => evalFromBytesNative ( Bs:IntList , Req32:Bool ) [label(zkir--semantics--bytes--eval_fb_bytes)]
+  // KRS zkir-krs/src/semantics/bytes.rs: eval_fb_err
+  rule evalFromBytes ( # errVal ( Msg:String ) , _:RtType , _:Bool ) => # errVal ( Msg:String ) [label(zkir--semantics--bytes--eval_fb_err)]
+  // KRS zkir-krs/src/semantics/bytes.rs: EvalFromBytesNative, branch 1
+  rule evalFromBytesNative ( Bs:IntList , Require32:Bool ) => # errVal ( #token("\"from_bytes32 requires Bytes<32>\"","String")::String )
+    requires Require32:Bool andThenBool (intListLen ( Bs:IntList ) =/=Int 32 /* FR_BYTES */) [label(zkir--semantics--bytes--eval_from_bytes_native_1)]
+  // KRS zkir-krs/src/semantics/bytes.rs: EvalFromBytesNative, branch 2
+  rule evalFromBytesNative ( Bs:IntList , Require32:Bool ) => # okVal ( # vNative ( leBytesToIntMod ( Bs:IntList , 1 , 0 ) ) )
+    requires notBool (Require32:Bool andThenBool (intListLen ( Bs:IntList ) =/=Int 32 /* FR_BYTES */)) [label(zkir--semantics--bytes--eval_from_bytes_native_2)]
+  // KRS zkir-krs/src/semantics/bytes.rs: eval_nth_bad
+  rule evalNth ( _:ValOrErr , _:Int ) => # errVal ( #token("\"nth expects Bytes operand\"","String")::String ) [owise, label(zkir--semantics--bytes--eval_nth_bad)]
+  // KRS zkir-krs/src/semantics/bytes.rs: eval_nth_bytes
+  rule evalNth ( # okVal ( # vBytes ( Bs:IntList ) ) , Idx:Int ) => evalNthBytes ( Bs:IntList , Idx:Int ) [label(zkir--semantics--bytes--eval_nth_bytes)]
+  // KRS zkir-krs/src/semantics/bytes.rs: EvalNthBytes, branch 1
+  rule evalNthBytes ( Bs:IntList , Idx:Int ) => # errVal ( #token("\"nth out of bounds\"","String")::String )
+    requires (Idx:Int <Int 0) orElseBool (Idx:Int >=Int intListLen ( Bs:IntList )) [label(zkir--semantics--bytes--eval_nth_bytes_1)]
+  // KRS zkir-krs/src/semantics/bytes.rs: EvalNthBytes, branch 2
+  rule evalNthBytes ( Bs:IntList , Idx:Int ) => # okVal ( # vByte ( nthIntList ( Idx:Int , Bs:IntList ) ) )
+    requires notBool ((Idx:Int <Int 0) orElseBool (Idx:Int >=Int intListLen ( Bs:IntList ))) [label(zkir--semantics--bytes--eval_nth_bytes_2)]
+  // KRS zkir-krs/src/semantics/bytes.rs: eval_nth_err
+  rule evalNth ( # errVal ( Msg:String ) , _:Int ) => # errVal ( Msg:String ) [label(zkir--semantics--bytes--eval_nth_err)]
+  // KRS zkir-krs/src/semantics/bytes.rs: eval_rev_bad
+  rule evalReverse ( _:ValOrErr ) => # errVal ( #token("\"reverse expects Bytes operand\"","String")::String ) [owise, label(zkir--semantics--bytes--eval_rev_bad)]
+  // KRS zkir-krs/src/semantics/bytes.rs: eval_rev_bytes
+  rule evalReverse ( # okVal ( # vBytes ( Bs:IntList ) ) ) => # okVal ( # vBytes ( reverseIntList ( Bs:IntList , . IntList ) ) ) [label(zkir--semantics--bytes--eval_rev_bytes)]
+  // KRS zkir-krs/src/semantics/bytes.rs: eval_rev_err
+  rule evalReverse ( # errVal ( Msg:String ) ) => # errVal ( Msg:String ) [label(zkir--semantics--bytes--eval_rev_err)]
+  // KRS zkir-krs/src/semantics/bytes.rs: eval_slice_bad
+  rule evalSlice ( _:ValOrErr , _:Int , _:Int ) => # errVal ( #token("\"slice expects Bytes operand\"","String")::String ) [owise, label(zkir--semantics--bytes--eval_slice_bad)]
+  // KRS zkir-krs/src/semantics/bytes.rs: eval_slice_bytes
+  rule evalSlice ( # okVal ( # vBytes ( Bs:IntList ) ) , Start:Int , Len:Int ) => evalSliceBytes ( Bs:IntList , Start:Int , Len:Int ) [label(zkir--semantics--bytes--eval_slice_bytes)]
+  // KRS zkir-krs/src/semantics/bytes.rs: EvalSliceBytes, branch 1
+  rule evalSliceBytes ( _:IntList , _:Int , Len:Int ) => # errVal ( #token("\"slice length must be at least 1\"","String")::String )
+    requires Len:Int <Int 1 [label(zkir--semantics--bytes--eval_slice_bytes_1)]
+  // KRS zkir-krs/src/semantics/bytes.rs: EvalSliceBytes, branch 2
+  rule evalSliceBytes ( Bs:IntList , Start:Int , Len:Int ) => # errVal ( #token("\"slice out of bounds\"","String")::String )
+    requires (notBool (Len:Int <Int 1)) andThenBool ((Start:Int <Int 0) orElseBool ((Start:Int +Int Len:Int) >Int intListLen ( Bs:IntList ))) [label(zkir--semantics--bytes--eval_slice_bytes_2)]
+  // KRS zkir-krs/src/semantics/bytes.rs: EvalSliceBytes, branch 3
+  rule evalSliceBytes ( Bs:IntList , Start:Int , Len:Int ) => # okVal ( # vBytes ( takeIntList ( Len:Int , dropIntList ( Start:Int , Bs:IntList ) ) ) )
+    requires (notBool (Len:Int <Int 1)) andThenBool (notBool ((Start:Int <Int 0) orElseBool ((Start:Int +Int Len:Int) >Int intListLen ( Bs:IntList )))) [label(zkir--semantics--bytes--eval_slice_bytes_3)]
+  // KRS zkir-krs/src/semantics/bytes.rs: eval_slice_err
+  rule evalSlice ( # errVal ( Msg:String ) , _:Int , _:Int ) => # errVal ( Msg:String ) [label(zkir--semantics--bytes--eval_slice_err)]
+  // KRS zkir-krs/src/semantics/bytes.rs: eval_tb_bad
+  rule evalToBytes ( _:ValOrErr ) => # errVal ( #token("\"unsupported to_bytes type\"","String")::String ) [owise, label(zkir--semantics--bytes--eval_tb_bad)]
+  // KRS zkir-krs/src/semantics/bytes.rs: eval_tb_err
+  rule evalToBytes ( # errVal ( Msg:String ) ) => # errVal ( Msg:String ) [label(zkir--semantics--bytes--eval_tb_err)]
+  // KRS zkir-krs/src/semantics/bytes.rs: eval_tb_nat
+  rule evalToBytes ( # okVal ( # vNative ( X:Int ) ) ) => # okVal ( # vBytes ( intToLeBytes ( X:Int , 32 /* FR_BYTES */ ) ) ) [label(zkir--semantics--bytes--eval_tb_nat)]
+  // KRS zkir-krs/src/semantics/bytes.rs: fin_bfn_err
+  rule finalizeBytesFromNatives ( _:Int , # errInts ( Msg:String ) ) => # errVal ( Msg:String ) [label(zkir--semantics--bytes--fin_bfn_err)]
+  // KRS zkir-krs/src/semantics/bytes.rs: fin_bfn_ok
+  rule finalizeBytesFromNatives ( Len:Int , # okInts ( Xs:IntList ) ) => decodeBytesVal ( Len:Int , Xs:IntList ) [label(zkir--semantics--bytes--fin_bfn_ok)]
+  // KRS zkir-krs/src/semantics/bytes.rs: FinalizeConcatBytes, branch 1
+  rule finalizeConcatBytes ( Bs:IntList ) => # errVal ( #token("\"concat requires at least one byte of input\"","String")::String )
+    requires intListLen ( Bs:IntList ) ==Int 0 [label(zkir--semantics--bytes--finalize_concat_bytes_1)]
+  // KRS zkir-krs/src/semantics/bytes.rs: FinalizeConcatBytes, branch 2
+  rule finalizeConcatBytes ( Bs:IntList ) => # errVal ( #token("\"concat result exceeds MAX_BYTES_LEN\"","String")::String )
+    requires (notBool (intListLen ( Bs:IntList ) ==Int 0)) andThenBool (intListLen ( Bs:IntList ) >Int 16777216 /* MAX_BYTES_LEN */) [label(zkir--semantics--bytes--finalize_concat_bytes_2)]
+  // KRS zkir-krs/src/semantics/bytes.rs: FinalizeConcatBytes, branch 3
+  rule finalizeConcatBytes ( Bs:IntList ) => # okVal ( # vBytes ( Bs:IntList ) )
+    requires (notBool (intListLen ( Bs:IntList ) ==Int 0)) andThenBool (notBool (intListLen ( Bs:IntList ) >Int 16777216 /* MAX_BYTES_LEN */)) [label(zkir--semantics--bytes--finalize_concat_bytes_3)]
+  // KRS zkir-krs/src/semantics/bytes.rs: il_eq_cons
+  rule intListEq ( # icons ( X:Int , Xs:IntList ) , # icons ( Y:Int , Ys:IntList ) ) => (X:Int ==Int Y:Int) andThenBool intListEq ( Xs:IntList , Ys:IntList ) [label(zkir--semantics--bytes--il_eq_cons)]
+  // KRS zkir-krs/src/semantics/bytes.rs: il_eq_diff
+  rule intListEq ( _:IntList , _:IntList ) => false [owise, label(zkir--semantics--bytes--il_eq_diff)]
+  // KRS zkir-krs/src/semantics/bytes.rs: il_eq_nil
+  rule intListEq ( . IntList , . IntList ) => true [label(zkir--semantics--bytes--il_eq_nil)]
+  // KRS zkir-krs/src/semantics/bytes.rs: il_len_cons
+  rule intListLen ( # icons ( _:Int , T:IntList ) ) => 1 +Int intListLen ( T:IntList ) [label(zkir--semantics--bytes--il_len_cons)]
+  // KRS zkir-krs/src/semantics/bytes.rs: il_len_nil
+  rule intListLen ( . IntList ) => 0 [label(zkir--semantics--bytes--il_len_nil)]
+  // KRS zkir-krs/src/semantics/bytes.rs: IntToLeBytes, branch 1
+  rule intToLeBytes ( _:Int , Count:Int ) => . IntList
+    requires Count:Int <=Int 0 [label(zkir--semantics--bytes--int_to_le_bytes_1)]
+  // KRS zkir-krs/src/semantics/bytes.rs: IntToLeBytes, branch 2
+  rule intToLeBytes ( Val:Int , Count:Int ) => # icons ( Val:Int modInt 256 , intToLeBytes ( Val:Int divInt 256 , Count:Int -Int 1 ) )
+    requires notBool (Count:Int <=Int 0) [label(zkir--semantics--bytes--int_to_le_bytes_2)]
+  // KRS zkir-krs/src/semantics/bytes.rs: le_b2i_cons
+  rule leBytesToInt ( # icons ( B:Int , T:IntList ) , Mult:Int , Acc:Int ) => leBytesToInt ( T:IntList , Mult:Int *Int 256 , Acc:Int +Int (B:Int *Int Mult:Int) ) [label(zkir--semantics--bytes--le_b2i_cons)]
+  // KRS zkir-krs/src/semantics/bytes.rs: le_b2i_nil
+  rule leBytesToInt ( . IntList , _:Int , Acc:Int ) => Acc:Int [label(zkir--semantics--bytes--le_b2i_nil)]
+  // KRS zkir-krs/src/semantics/bytes.rs: le_b2im_cons
+  rule leBytesToIntMod ( # icons ( B:Int , T:IntList ) , Mult:Int , Acc:Int ) => leBytesToIntMod ( T:IntList , frMul ( Mult:Int , 256 ) , frAdd ( Acc:Int , frMul ( B:Int , Mult:Int ) ) ) [label(zkir--semantics--bytes--le_b2im_cons)]
+  // KRS zkir-krs/src/semantics/bytes.rs: le_b2im_nil
+  rule leBytesToIntMod ( . IntList , _:Int , Acc:Int ) => Acc:Int [label(zkir--semantics--bytes--le_b2im_nil)]
+  // KRS zkir-krs/src/semantics/bytes.rs: MinChunk, branch 1
+  rule minChunk ( A:Int , B:Int ) => A:Int
+    requires A:Int <=Int B:Int [label(zkir--semantics--bytes--min_chunk_1)]
+  // KRS zkir-krs/src/semantics/bytes.rs: MinChunk, branch 2
+  rule minChunk ( A:Int , B:Int ) => B:Int
+    requires notBool (A:Int <=Int B:Int) [label(zkir--semantics--bytes--min_chunk_2)]
+  // KRS zkir-krs/src/semantics/bytes.rs: nth_il_empty
+  rule nthIntList ( _:Int , . IntList ) => -1 [label(zkir--semantics--bytes--nth_il_empty)]
+  // KRS zkir-krs/src/semantics/bytes.rs: nth_il_step
+  rule nthIntList ( Idx:Int , # icons ( _:Int , T:IntList ) ) => nthIntList ( Idx:Int -Int 1 , T:IntList )
+    requires Idx:Int >Int 0 [label(zkir--semantics--bytes--nth_il_step)]
+  // KRS zkir-krs/src/semantics/bytes.rs: nth_il_zero
+  rule nthIntList ( Idx:Int , # icons ( H:Int , _:IntList ) ) => H:Int
+    requires Idx:Int <=Int 0 [label(zkir--semantics--bytes--nth_il_zero)]
+  // KRS zkir-krs/src/semantics/bytes.rs: pack_bc_ne
+  rule packBytesChunks ( # icons ( H:Int , T:IntList ) ) => # icons ( leBytesToInt ( takeIntList ( 31 /* BYTES_PER_FIELD_ELEMENT */ , # icons ( H:Int , T:IntList ) ) , 1 , 0 ) , packBytesChunks ( dropIntList ( 31 /* BYTES_PER_FIELD_ELEMENT */ , # icons ( H:Int , T:IntList ) ) ) ) [label(zkir--semantics--bytes--pack_bc_ne)]
+  // KRS zkir-krs/src/semantics/bytes.rs: pack_bc_nil
+  rule packBytesChunks ( . IntList ) => . IntList [label(zkir--semantics--bytes--pack_bc_nil)]
+  // KRS zkir-krs/src/semantics/bytes.rs: prep_boe_err
+  rule prependBytesOrErr ( _:IntList , # errInts ( Msg:String ) ) => # errInts ( Msg:String ) [label(zkir--semantics--bytes--prep_boe_err)]
+  // KRS zkir-krs/src/semantics/bytes.rs: prep_boe_ok
+  rule prependBytesOrErr ( Prefix:IntList , # okInts ( Tail:IntList ) ) => # okInts ( appendIntList ( Prefix:IntList , Tail:IntList ) ) [label(zkir--semantics--bytes--prep_boe_ok)]
+  // KRS zkir-krs/src/semantics/bytes.rs: rev_il_cons
+  rule reverseIntList ( # icons ( H:Int , T:IntList ) , Acc:IntList ) => reverseIntList ( T:IntList , # icons ( H:Int , Acc:IntList ) ) [label(zkir--semantics--bytes--rev_il_cons)]
+  // KRS zkir-krs/src/semantics/bytes.rs: rev_il_nil
+  rule reverseIntList ( . IntList , Acc:IntList ) => Acc:IntList [label(zkir--semantics--bytes--rev_il_nil)]
+  // KRS zkir-krs/src/semantics/bytes.rs: sl_len_cons
+  rule strListLen ( # strcons ( _:String , T:StrList ) ) => 1 +Int strListLen ( T:StrList ) [label(zkir--semantics--bytes--sl_len_cons)]
+  // KRS zkir-krs/src/semantics/bytes.rs: sl_len_nil
+  rule strListLen ( . StrList ) => 0 [label(zkir--semantics--bytes--sl_len_nil)]
+  // KRS zkir-krs/src/semantics/bytes.rs: take_il_cons
+  rule takeIntList ( N:Int , # icons ( H:Int , T:IntList ) ) => # icons ( H:Int , takeIntList ( N:Int -Int 1 , T:IntList ) )
+    requires N:Int >Int 0 [label(zkir--semantics--bytes--take_il_cons)]
+  // KRS zkir-krs/src/semantics/bytes.rs: take_il_nil
+  rule takeIntList ( N:Int , . IntList ) => . IntList
+    requires N:Int >Int 0 [label(zkir--semantics--bytes--take_il_nil)]
+  // KRS zkir-krs/src/semantics/bytes.rs: take_il_zero
+  rule takeIntList ( N:Int , _:IntList ) => . IntList
+    requires N:Int <=Int 0 [label(zkir--semantics--bytes--take_il_zero)]
+  // KRS zkir-krs/src/semantics/bytes.rs: wrap_boe_err
+  rule wrapBytesOrErr ( # errInts ( Msg:String ) ) => # errVal ( Msg:String ) [label(zkir--semantics--bytes--wrap_boe_err)]
+  // KRS zkir-krs/src/semantics/bytes.rs: wrap_boe_ok
+  rule wrapBytesOrErr ( # okInts ( Bs:IntList ) ) => # okVal ( # vBytes ( Bs:IntList ) ) [label(zkir--semantics--bytes--wrap_boe_ok)]
   // KRS zkir-krs/src/semantics/mod.rs: comb_hex_bad
   rule combineDecodedHex ( Val:Int , _:IntsOrErr ) => # errInts ( #token("\"out of range for field element\"","String")::String )
     requires Val:Int <Int 0 [label(zkir--semantics--comb_hex_bad)]
@@ -1369,8 +1947,22 @@ module ZKIR
   rule decodeHexImmList ( [ Es:HexImmElems ] ) => decodeHexImmElems ( Es:HexImmElems ) [label(zkir--semantics--decode_hl_ne)]
   // KRS zkir-krs/src/semantics/mod.rs: default_bool
   rule defaultValForType ( # tBool ) => # vBool ( false ) [label(zkir--semantics--default_bool)]
+  // KRS zkir-krs/src/semantics/mod.rs: default_byte
+  rule defaultValForType ( # tByte ) => # vByte ( 0 ) [label(zkir--semantics--default_byte)]
+  // KRS zkir-krs/src/semantics/mod.rs: default_bytes
+  rule defaultValForType ( # tBytes ( N:Int ) ) => # vBytes ( repeatZeros ( N:Int ) ) [label(zkir--semantics--default_bytes)]
   // KRS zkir-krs/src/semantics/mod.rs: default_native
   rule defaultValForType ( # tNative ) => # vNative ( 0 ) [label(zkir--semantics--default_native)]
+  // KRS zkir-krs/src/semantics/eval.rs: bind_nl_arity
+  rule bindNativesLoop ( _:Map , _:IntList , _:StrList ) => # errMap ( #token("\"unexpected output length\"","String")::String ) [owise, label(zkir--semantics--eval--bind_nl_arity)]
+  // KRS zkir-krs/src/semantics/eval.rs: bind_nl_done
+  rule bindNativesLoop ( Mem:Map , . IntList , . StrList ) => # okMap ( Mem:Map ) [label(zkir--semantics--eval--bind_nl_done)]
+  // KRS zkir-krs/src/semantics/eval.rs: bind_nl_step
+  rule bindNativesLoop ( Mem:Map , # icons ( X:Int , Xs:IntList ) , # strcons ( Name:String , Names:StrList ) ) => bindNativesLoop ( Mem:Map [ Name:String <- # vNative ( X:Int ) ] , Xs:IntList , Names:StrList ) [label(zkir--semantics--eval--bind_nl_step)]
+  // KRS zkir-krs/src/semantics/eval.rs: bind_nm_err
+  rule bindNativesMap ( _:Map , # errInts ( Msg:String ) , _:StrList ) => # errMap ( Msg:String ) [label(zkir--semantics--eval--bind_nm_err)]
+  // KRS zkir-krs/src/semantics/eval.rs: bind_nm_ok
+  rule bindNativesMap ( Mem:Map , # okInts ( Xs:IntList ) , Outs:StrList ) => bindNativesLoop ( Mem:Map , Xs:IntList , Outs:StrList ) [label(zkir--semantics--eval--bind_nm_ok)]
   // KRS zkir-krs/src/semantics/eval.rs: BoolToInt, branch 1
   rule boolToInt ( B:Bool ) => 1
     requires B:Bool [label(zkir--semantics--eval--bool_to_int_1)]
@@ -1385,37 +1977,60 @@ module ZKIR
   rule checkBoolNative ( _:ValOrErr ) => # errVal ( #token("\"expected boolean\"","String")::String ) [owise, label(zkir--semantics--eval--check_bn_bad)]
   // KRS zkir-krs/src/semantics/eval.rs: check_bn_err
   rule checkBoolNative ( # errVal ( Msg:String ) ) => # errVal ( Msg:String ) [label(zkir--semantics--eval--check_bn_err)]
-  // KRS zkir-krs/src/semantics/eval.rs: check_eq_bool_fail
-  rule checkEqualVals ( # okVal ( # vBool ( A:Bool ) ) , # okVal ( # vBool ( B:Bool ) ) ) => # errVal ( #token("\"equality constraint failed\"","String")::String )
-    requires A:Bool =/=Bool B:Bool [label(zkir--semantics--eval--check_eq_bool_fail)]
-  // KRS zkir-krs/src/semantics/eval.rs: check_eq_bool_ok
-  rule checkEqualVals ( # okVal ( # vBool ( A:Bool ) ) , # okVal ( # vBool ( B:Bool ) ) ) => # okVal ( # vBool ( A:Bool ) )
-    requires A:Bool ==Bool B:Bool [label(zkir--semantics--eval--check_eq_bool_ok)]
+  // KRS zkir-krs/src/semantics/eval.rs: check_eq_bool
+  rule checkEqualVals ( # okVal ( # vBool ( A:Bool ) ) , # okVal ( # vBool ( B:Bool ) ) ) => checkEqualBool ( A:Bool , B:Bool ) [label(zkir--semantics--eval--check_eq_bool)]
+  // KRS zkir-krs/src/semantics/eval.rs: check_eq_byte
+  rule checkEqualVals ( # okVal ( # vByte ( A:Int ) ) , # okVal ( # vByte ( B:Int ) ) ) => checkEqualByte ( A:Int , B:Int ) [label(zkir--semantics--eval--check_eq_byte)]
+  // KRS zkir-krs/src/semantics/eval.rs: check_eq_bytes
+  rule checkEqualVals ( # okVal ( # vBytes ( Xs:IntList ) ) , # okVal ( # vBytes ( Ys:IntList ) ) ) => checkEqualBytes ( Xs:IntList , Ys:IntList ) [label(zkir--semantics--eval--check_eq_bytes)]
   // KRS zkir-krs/src/semantics/eval.rs: check_eq_err_a
   rule checkEqualVals ( # errVal ( Msg:String ) , _:ValOrErr ) => # errVal ( Msg:String ) [label(zkir--semantics--eval--check_eq_err_a)]
   // KRS zkir-krs/src/semantics/eval.rs: check_eq_err_b
   rule checkEqualVals ( # okVal ( _:ZkirVal ) , # errVal ( Msg:String ) ) => # errVal ( Msg:String ) [label(zkir--semantics--eval--check_eq_err_b)]
-  // KRS zkir-krs/src/semantics/eval.rs: check_eq_nat_fail
-  rule checkEqualVals ( # okVal ( # vNative ( A:Int ) ) , # okVal ( # vNative ( B:Int ) ) ) => # errVal ( #token("\"equality constraint failed\"","String")::String )
-    requires A:Int =/=Int B:Int [label(zkir--semantics--eval--check_eq_nat_fail)]
-  // KRS zkir-krs/src/semantics/eval.rs: check_eq_nat_ok
-  rule checkEqualVals ( # okVal ( # vNative ( A:Int ) ) , # okVal ( # vNative ( B:Int ) ) ) => # okVal ( # vNative ( A:Int ) )
-    requires A:Int ==Int B:Int [label(zkir--semantics--eval--check_eq_nat_ok)]
+  // KRS zkir-krs/src/semantics/eval.rs: check_eq_nat
+  rule checkEqualVals ( # okVal ( # vNative ( A:Int ) ) , # okVal ( # vNative ( B:Int ) ) ) => checkEqualNat ( A:Int , B:Int ) [label(zkir--semantics--eval--check_eq_nat)]
   // KRS zkir-krs/src/semantics/eval.rs: check_eq_type
   rule checkEqualVals ( _:ValOrErr , _:ValOrErr ) => # errVal ( #token("\"unsupported constrain_eq types\"","String")::String ) [owise, label(zkir--semantics--eval--check_eq_type)]
+  // KRS zkir-krs/src/semantics/eval.rs: CheckEqualBool, branch 1
+  rule checkEqualBool ( A:Bool , B:Bool ) => # okVal ( # vBool ( A:Bool ) )
+    requires A:Bool ==Bool B:Bool [label(zkir--semantics--eval--check_equal_bool_1)]
+  // KRS zkir-krs/src/semantics/eval.rs: CheckEqualBool, branch 2
+  rule checkEqualBool ( A:Bool , B:Bool ) => # errVal ( #token("\"equality constraint failed\"","String")::String )
+    requires notBool (A:Bool ==Bool B:Bool) [label(zkir--semantics--eval--check_equal_bool_2)]
+  // KRS zkir-krs/src/semantics/eval.rs: CheckEqualByte, branch 1
+  rule checkEqualByte ( A:Int , B:Int ) => # okVal ( # vByte ( A:Int ) )
+    requires A:Int ==Int B:Int [label(zkir--semantics--eval--check_equal_byte_1)]
+  // KRS zkir-krs/src/semantics/eval.rs: CheckEqualByte, branch 2
+  rule checkEqualByte ( A:Int , B:Int ) => # errVal ( #token("\"equality constraint failed\"","String")::String )
+    requires notBool (A:Int ==Int B:Int) [label(zkir--semantics--eval--check_equal_byte_2)]
+  // KRS zkir-krs/src/semantics/eval.rs: CheckEqualBytes, branch 1
+  rule checkEqualBytes ( Xs:IntList , Ys:IntList ) => # errVal ( #token("\"unsupported constrain_eq types\"","String")::String )
+    requires intListLen ( Xs:IntList ) =/=Int intListLen ( Ys:IntList ) [label(zkir--semantics--eval--check_equal_bytes_1)]
+  // KRS zkir-krs/src/semantics/eval.rs: CheckEqualBytes, branch 2
+  rule checkEqualBytes ( Xs:IntList , Ys:IntList ) => # okVal ( # vBytes ( Xs:IntList ) )
+    requires (notBool (intListLen ( Xs:IntList ) =/=Int intListLen ( Ys:IntList ))) andThenBool intListEq ( Xs:IntList , Ys:IntList ) [label(zkir--semantics--eval--check_equal_bytes_2)]
+  // KRS zkir-krs/src/semantics/eval.rs: CheckEqualBytes, branch 3
+  rule checkEqualBytes ( Xs:IntList , Ys:IntList ) => # errVal ( #token("\"equality constraint failed\"","String")::String )
+    requires (notBool (intListLen ( Xs:IntList ) =/=Int intListLen ( Ys:IntList ))) andThenBool (notBool intListEq ( Xs:IntList , Ys:IntList )) [label(zkir--semantics--eval--check_equal_bytes_3)]
+  // KRS zkir-krs/src/semantics/eval.rs: CheckEqualNat, branch 1
+  rule checkEqualNat ( A:Int , B:Int ) => # okVal ( # vNative ( A:Int ) )
+    requires A:Int ==Int B:Int [label(zkir--semantics--eval--check_equal_nat_1)]
+  // KRS zkir-krs/src/semantics/eval.rs: CheckEqualNat, branch 2
+  rule checkEqualNat ( A:Int , B:Int ) => # errVal ( #token("\"equality constraint failed\"","String")::String )
+    requires notBool (A:Int ==Int B:Int) [label(zkir--semantics--eval--check_equal_nat_2)]
   // KRS zkir-krs/src/semantics/eval.rs: check_og_null
   rule checkOptGuard ( _:Map , null ) => # okVal ( # vNative ( 1 ) ) [label(zkir--semantics--eval--check_og_null)]
   // KRS zkir-krs/src/semantics/eval.rs: check_og_some
   rule checkOptGuard ( Mem:Map , Op:Operand ) => checkBoolNative ( resolveOp ( Mem:Map , Op:Operand ) )
     requires isOperand(Op:Operand) [label(zkir--semantics--eval--check_og_some)]
-  // KRS zkir-krs/src/semantics/eval.rs: decode_fr_bool_0
-  rule decodeTypedFr ( # tBool , 0 ) => # okVal ( # vBool ( false ) ) [label(zkir--semantics--eval--decode_fr_bool_0)]
-  // KRS zkir-krs/src/semantics/eval.rs: decode_fr_bool_1
-  rule decodeTypedFr ( # tBool , 1 ) => # okVal ( # vBool ( true ) ) [label(zkir--semantics--eval--decode_fr_bool_1)]
-  // KRS zkir-krs/src/semantics/eval.rs: decode_fr_bool_bad
-  rule decodeTypedFr ( # tBool , _:Int ) => # errVal ( #token("\"non-canonical Bool encoding\"","String")::String ) [owise, label(zkir--semantics--eval--decode_fr_bool_bad)]
-  // KRS zkir-krs/src/semantics/eval.rs: decode_fr_native
-  rule decodeTypedFr ( # tNative , X:Int ) => # okVal ( # vNative ( X:Int ) ) [label(zkir--semantics--eval--decode_fr_native)]
+  // KRS zkir-krs/src/semantics/eval.rs: cs_sup_bool
+  rule condSelectSupported ( # tBool ) => true [label(zkir--semantics--eval--cs_sup_bool)]
+  // KRS zkir-krs/src/semantics/eval.rs: cs_sup_byte
+  rule condSelectSupported ( # tByte ) => true [label(zkir--semantics--eval--cs_sup_byte)]
+  // KRS zkir-krs/src/semantics/eval.rs: cs_sup_bytes
+  rule condSelectSupported ( # tBytes ( _:Int ) ) => false [label(zkir--semantics--eval--cs_sup_bytes)]
+  // KRS zkir-krs/src/semantics/eval.rs: cs_sup_native
+  rule condSelectSupported ( # tNative ) => true [label(zkir--semantics--eval--cs_sup_native)]
   // KRS zkir-krs/src/semantics/eval.rs: eval_add_err_a
   rule evalAdd ( # errVal ( Msg:String ) , _:ValOrErr ) => # errVal ( Msg:String ) [label(zkir--semantics--eval--eval_add_err_a)]
   // KRS zkir-krs/src/semantics/eval.rs: eval_add_err_b
@@ -1446,6 +2061,33 @@ module ZKIR
   rule evalBoolGateStep ( Kind:Int , Mem:Map , # okVal ( # vBool ( Acc:Bool ) ) , # ocons ( H:Operand , T:OpQueue ) ) => evalBoolGateFold ( Kind:Int , Mem:Map , Acc:Bool , resolveOp ( Mem:Map , H:Operand ) , T:OpQueue ) [label(zkir--semantics--eval--eval_bgs_next)]
   // KRS zkir-krs/src/semantics/eval.rs: eval_bgs_type
   rule evalBoolGateStep ( _:Int , _:Map , _:ValOrErr , _:OpQueue ) => # errVal ( #token("\"boolean gate expects Bool inputs\"","String")::String ) [owise, label(zkir--semantics--eval--eval_bgs_type)]
+  // KRS zkir-krs/src/semantics/eval.rs: eval_cb_bad
+  rule evalCheckBits ( _:ValOrErr , _:Int ) => # errVal ( #token("\"constrain_bits expects Native operand\"","String")::String ) [owise, label(zkir--semantics--eval--eval_cb_bad)]
+  // KRS zkir-krs/src/semantics/eval.rs: eval_cb_err
+  rule evalCheckBits ( # errVal ( Msg:String ) , _:Int ) => # errVal ( Msg:String ) [label(zkir--semantics--eval--eval_cb_err)]
+  // KRS zkir-krs/src/semantics/eval.rs: eval_cb_nat
+  rule evalCheckBits ( # okVal ( # vNative ( V:Int ) ) , Bits:Int ) => evalCheckBitsNat ( V:Int , Bits:Int ) [label(zkir--semantics--eval--eval_cb_nat)]
+  // KRS zkir-krs/src/semantics/eval.rs: EvalCheckBitsNat, branch 1
+  rule evalCheckBitsNat ( _:Int , Bits:Int ) => # errVal ( #token("\"excessive bit bound\"","String")::String )
+    requires Bits:Int >=Int 255 /* FR_BITS */ [label(zkir--semantics--eval--eval_check_bits_nat_1)]
+  // KRS zkir-krs/src/semantics/eval.rs: EvalCheckBitsNat, branch 2
+  rule evalCheckBitsNat ( V:Int , Bits:Int ) => # errVal ( #token("\"bit bound failed\"","String")::String )
+    requires (notBool (Bits:Int >=Int 255 /* FR_BITS */)) andThenBool (V:Int >=Int pow2 ( Bits:Int )) [label(zkir--semantics--eval--eval_check_bits_nat_2)]
+  // KRS zkir-krs/src/semantics/eval.rs: EvalCheckBitsNat, branch 3
+  rule evalCheckBitsNat ( V:Int , Bits:Int ) => # okVal ( # vNative ( V:Int ) )
+    requires (notBool (Bits:Int >=Int 255 /* FR_BITS */)) andThenBool (notBool (V:Int >=Int pow2 ( Bits:Int ))) [label(zkir--semantics--eval--eval_check_bits_nat_3)]
+  // KRS zkir-krs/src/semantics/eval.rs: EvalCondSelectNat, branch 1
+  rule evalCondSelectNat ( Bit:Int , _:ZkirVal , _:ZkirVal ) => # errVal ( #token("\"expected boolean\"","String")::String )
+    requires (Bit:Int =/=Int 0) andThenBool (Bit:Int =/=Int 1) [label(zkir--semantics--eval--eval_cond_select_nat_1)]
+  // KRS zkir-krs/src/semantics/eval.rs: EvalCondSelectNat, branch 2
+  rule evalCondSelectNat ( Bit:Int , A:ZkirVal , B:ZkirVal ) => # errVal ( #token("\"unsupported cond_select types\"","String")::String )
+    requires (notBool ((Bit:Int =/=Int 0) andThenBool (Bit:Int =/=Int 1))) andThenBool ((notBool condSelectSupported ( rtTypeOfVal ( A:ZkirVal ) )) orElseBool (rtTypeOfVal ( A:ZkirVal ) =/=K rtTypeOfVal ( B:ZkirVal ))) [label(zkir--semantics--eval--eval_cond_select_nat_2)]
+  // KRS zkir-krs/src/semantics/eval.rs: EvalCondSelectNat, branch 3
+  rule evalCondSelectNat ( Bit:Int , A:ZkirVal , B:ZkirVal ) => # okVal ( A:ZkirVal )
+    requires ((notBool ((Bit:Int =/=Int 0) andThenBool (Bit:Int =/=Int 1))) andThenBool (notBool ((notBool condSelectSupported ( rtTypeOfVal ( A:ZkirVal ) )) orElseBool (rtTypeOfVal ( A:ZkirVal ) =/=K rtTypeOfVal ( B:ZkirVal ))))) andThenBool (Bit:Int ==Int 1) [label(zkir--semantics--eval--eval_cond_select_nat_3)]
+  // KRS zkir-krs/src/semantics/eval.rs: EvalCondSelectNat, branch 4
+  rule evalCondSelectNat ( Bit:Int , A:ZkirVal , B:ZkirVal ) => # okVal ( B:ZkirVal )
+    requires ((notBool ((Bit:Int =/=Int 0) andThenBool (Bit:Int =/=Int 1))) andThenBool (notBool ((notBool condSelectSupported ( rtTypeOfVal ( A:ZkirVal ) )) orElseBool (rtTypeOfVal ( A:ZkirVal ) =/=K rtTypeOfVal ( B:ZkirVal ))))) andThenBool (notBool (Bit:Int ==Int 1)) [label(zkir--semantics--eval--eval_cond_select_nat_4)]
   // KRS zkir-krs/src/semantics/eval.rs: eval_cs_bad_bit
   rule evalCondSelect ( _:ValOrErr , _:ValOrErr , _:ValOrErr ) => # errVal ( #token("\"expected boolean\"","String")::String ) [owise, label(zkir--semantics--eval--eval_cs_bad_bit)]
   // KRS zkir-krs/src/semantics/eval.rs: eval_cs_err_a
@@ -1454,21 +2096,20 @@ module ZKIR
   rule evalCondSelect ( # okVal ( _:ZkirVal ) , # okVal ( _:ZkirVal ) , # errVal ( Msg:String ) ) => # errVal ( Msg:String ) [label(zkir--semantics--eval--eval_cs_err_b)]
   // KRS zkir-krs/src/semantics/eval.rs: eval_cs_err_bit
   rule evalCondSelect ( # errVal ( Msg:String ) , _:ValOrErr , _:ValOrErr ) => # errVal ( Msg:String ) [label(zkir--semantics--eval--eval_cs_err_bit)]
-  // KRS zkir-krs/src/semantics/eval.rs: eval_cs_false
-  rule evalCondSelect ( # okVal ( # vNative ( 0 ) ) , # okVal ( A:ZkirVal ) , # okVal ( B:ZkirVal ) ) => # okVal ( B:ZkirVal )
-    requires rtTypeOfVal ( A:ZkirVal ) ==K rtTypeOfVal ( B:ZkirVal ) [label(zkir--semantics--eval--eval_cs_false)]
-  // KRS zkir-krs/src/semantics/eval.rs: eval_cs_true
-  rule evalCondSelect ( # okVal ( # vNative ( 1 ) ) , # okVal ( A:ZkirVal ) , # okVal ( B:ZkirVal ) ) => # okVal ( A:ZkirVal )
-    requires rtTypeOfVal ( A:ZkirVal ) ==K rtTypeOfVal ( B:ZkirVal ) [label(zkir--semantics--eval--eval_cs_true)]
-  // KRS zkir-krs/src/semantics/eval.rs: eval_cs_type_mismatch
-  rule evalCondSelect ( # okVal ( # vNative ( _:Int ) ) , # okVal ( A:ZkirVal ) , # okVal ( B:ZkirVal ) ) => # errVal ( #token("\"unsupported cond_select types\"","String")::String )
-    requires rtTypeOfVal ( A:ZkirVal ) =/=K rtTypeOfVal ( B:ZkirVal ) [label(zkir--semantics--eval--eval_cs_type_mismatch)]
-  // KRS zkir-krs/src/semantics/eval.rs: eval_enc_bool
-  rule evalEncodeSingle ( # okVal ( # vBool ( B:Bool ) ) ) => # okVal ( # vNative ( boolToInt ( B:Bool ) ) ) [label(zkir--semantics--eval--eval_enc_bool)]
-  // KRS zkir-krs/src/semantics/eval.rs: eval_enc_err
-  rule evalEncodeSingle ( # errVal ( Msg:String ) ) => # errVal ( Msg:String ) [label(zkir--semantics--eval--eval_enc_err)]
-  // KRS zkir-krs/src/semantics/eval.rs: eval_enc_native
-  rule evalEncodeSingle ( # okVal ( # vNative ( X:Int ) ) ) => # okVal ( # vNative ( X:Int ) ) [label(zkir--semantics--eval--eval_enc_native)]
+  // KRS zkir-krs/src/semantics/eval.rs: eval_cs_nat
+  rule evalCondSelect ( # okVal ( # vNative ( B:Int ) ) , # okVal ( A:ZkirVal ) , # okVal ( C:ZkirVal ) ) => evalCondSelectNat ( B:Int , A:ZkirVal , C:ZkirVal ) [label(zkir--semantics--eval--eval_cs_nat)]
+  // KRS zkir-krs/src/semantics/eval.rs: EvalDivModNat, branch 1
+  rule evalDivModNat ( _:Int , Bits:Int ) => # errInts ( #token("\"excessive bit count\"","String")::String )
+    requires Bits:Int >Int 248 /* FR_STORED_BITS */ [label(zkir--semantics--eval--eval_div_mod_nat_1)]
+  // KRS zkir-krs/src/semantics/eval.rs: EvalDivModNat, branch 2
+  rule evalDivModNat ( V:Int , Bits:Int ) => # okInts ( # icons ( V:Int divInt pow2 ( Bits:Int ) , # icons ( V:Int modInt pow2 ( Bits:Int ) , . IntList ) ) )
+    requires notBool (Bits:Int >Int 248 /* FR_STORED_BITS */) [label(zkir--semantics--eval--eval_div_mod_nat_2)]
+  // KRS zkir-krs/src/semantics/eval.rs: eval_dm_bad
+  rule evalDivMod ( _:ValOrErr , _:Int ) => # errInts ( #token("\"div_mod_power_of_two expects Native operand\"","String")::String ) [owise, label(zkir--semantics--eval--eval_dm_bad)]
+  // KRS zkir-krs/src/semantics/eval.rs: eval_dm_err
+  rule evalDivMod ( # errVal ( Msg:String ) , _:Int ) => # errInts ( Msg:String ) [label(zkir--semantics--eval--eval_dm_err)]
+  // KRS zkir-krs/src/semantics/eval.rs: eval_dm_nat
+  rule evalDivMod ( # okVal ( # vNative ( V:Int ) ) , Bits:Int ) => evalDivModNat ( V:Int , Bits:Int ) [label(zkir--semantics--eval--eval_dm_nat)]
   // KRS zkir-krs/src/semantics/eval.rs: eval_inv_err
   rule evalInv ( # errVal ( Msg:String ) ) => # errVal ( Msg:String ) [label(zkir--semantics--eval--eval_inv_err)]
   // KRS zkir-krs/src/semantics/eval.rs: eval_inv_ok
@@ -1478,12 +2119,10 @@ module ZKIR
   rule evalInv ( _:ValOrErr ) => # errVal ( #token("\"unsupported inv type\"","String")::String ) [owise, label(zkir--semantics--eval--eval_inv_type)]
   // KRS zkir-krs/src/semantics/eval.rs: eval_inv_zero
   rule evalInv ( # okVal ( # vNative ( 0 ) ) ) => # errVal ( #token("\"division by zero\"","String")::String ) [label(zkir--semantics--eval--eval_inv_zero)]
-  // KRS zkir-krs/src/semantics/eval.rs: eval_lc_bad_len
-  rule evalLoadConstant ( _:RtType , _:IntsOrErr ) => # errVal ( #token("\"invalid constant encoding length\"","String")::String ) [owise, label(zkir--semantics--eval--eval_lc_bad_len)]
   // KRS zkir-krs/src/semantics/eval.rs: eval_lc_err
   rule evalLoadConstant ( _:RtType , # errInts ( Msg:String ) ) => # errVal ( Msg:String ) [label(zkir--semantics--eval--eval_lc_err)]
-  // KRS zkir-krs/src/semantics/eval.rs: eval_lc_one
-  rule evalLoadConstant ( Ty:RtType , # okInts ( # icons ( X:Int , . IntList ) ) ) => decodeTypedFr ( Ty:RtType , X:Int ) [label(zkir--semantics--eval--eval_lc_one)]
+  // KRS zkir-krs/src/semantics/eval.rs: eval_lc_ok
+  rule evalLoadConstant ( Ty:RtType , # okInts ( Xs:IntList ) ) => decodeTypedFrs ( Ty:RtType , Xs:IntList ) [label(zkir--semantics--eval--eval_lc_ok)]
   // KRS zkir-krs/src/semantics/eval.rs: EvalLessThanNat, branch 1
   rule evalLessThanNat ( _:Int , _:Int , Bits:Int ) => # errVal ( #token("\"excessive bit bound\"","String")::String )
     requires Bits:Int >=Int 255 /* FR_BITS */ [label(zkir--semantics--eval--eval_less_than_nat_1)]
@@ -1545,6 +2184,10 @@ module ZKIR
     requires ((notBool ((Bits:Int >Int 248 /* FR_STORED_BITS */) orElseBool (Bits:Int <=Int 0))) andThenBool (notBool ((M:Int >=Int pow2 ( Bits:Int )) orElseBool (D:Int >=Int pow2 ( 255 /* FR_BITS */ -Int Bits:Int ))))) andThenBool (notBool (((D:Int *Int pow2 ( Bits:Int )) +Int M:Int) >=Int frModulus ( ))) [label(zkir--semantics--eval--eval_reconstitute_nat_4)]
   // KRS zkir-krs/src/semantics/eval.rs: eval_teq_bool
   rule evalTestEq ( # okVal ( # vBool ( A:Bool ) ) , # okVal ( # vBool ( B:Bool ) ) ) => # okVal ( # vNative ( boolToInt ( A:Bool ==Bool B:Bool ) ) ) [label(zkir--semantics--eval--eval_teq_bool)]
+  // KRS zkir-krs/src/semantics/eval.rs: eval_teq_byte
+  rule evalTestEq ( # okVal ( # vByte ( A:Int ) ) , # okVal ( # vByte ( B:Int ) ) ) => # okVal ( # vNative ( boolToInt ( A:Int ==Int B:Int ) ) ) [label(zkir--semantics--eval--eval_teq_byte)]
+  // KRS zkir-krs/src/semantics/eval.rs: eval_teq_bytes
+  rule evalTestEq ( # okVal ( # vBytes ( Xs:IntList ) ) , # okVal ( # vBytes ( Ys:IntList ) ) ) => evalTestEqBytes ( Xs:IntList , Ys:IntList ) [label(zkir--semantics--eval--eval_teq_bytes)]
   // KRS zkir-krs/src/semantics/eval.rs: eval_teq_err_a
   rule evalTestEq ( # errVal ( Msg:String ) , _:ValOrErr ) => # errVal ( Msg:String ) [label(zkir--semantics--eval--eval_teq_err_a)]
   // KRS zkir-krs/src/semantics/eval.rs: eval_teq_err_b
@@ -1553,6 +2196,12 @@ module ZKIR
   rule evalTestEq ( # okVal ( # vNative ( A:Int ) ) , # okVal ( # vNative ( B:Int ) ) ) => # okVal ( # vNative ( boolToInt ( A:Int ==Int B:Int ) ) ) [label(zkir--semantics--eval--eval_teq_native)]
   // KRS zkir-krs/src/semantics/eval.rs: eval_teq_type
   rule evalTestEq ( _:ValOrErr , _:ValOrErr ) => # errVal ( #token("\"unsupported test_eq types\"","String")::String ) [owise, label(zkir--semantics--eval--eval_teq_type)]
+  // KRS zkir-krs/src/semantics/eval.rs: EvalTestEqBytes, branch 1
+  rule evalTestEqBytes ( Xs:IntList , Ys:IntList ) => # errVal ( #token("\"unsupported test_eq types\"","String")::String )
+    requires intListLen ( Xs:IntList ) =/=Int intListLen ( Ys:IntList ) [label(zkir--semantics--eval--eval_test_eq_bytes_1)]
+  // KRS zkir-krs/src/semantics/eval.rs: EvalTestEqBytes, branch 2
+  rule evalTestEqBytes ( Xs:IntList , Ys:IntList ) => # okVal ( # vNative ( boolToInt ( intListEq ( Xs:IntList , Ys:IntList ) ) ) )
+    requires notBool (intListLen ( Xs:IntList ) =/=Int intListLen ( Ys:IntList )) [label(zkir--semantics--eval--eval_test_eq_bytes_2)]
   // KRS zkir-krs/src/semantics/eval.rs: resolve_hex
   rule resolveOp ( _:Map , H:HexImmStr ) => resolveHexInt ( decodeHexImm ( H:HexImmStr ) )
     requires isHexImmStr(H:HexImmStr) [label(zkir--semantics--eval--resolve_hex)]
@@ -1571,6 +2220,23 @@ module ZKIR
   // KRS zkir-krs/src/semantics/eval.rs: ResolveVarName, branch 2
   rule resolveVarName ( Mem:Map , Name:String ) => # errVal ( #token("\"variable not found\"","String")::String )
     requires notBool Name:String in_keys(Mem:Map) [label(zkir--semantics--eval--resolve_var_name_2)]
+  // KRS zkir-krs/src/semantics/eval.rs: TakeAndDecode, branch 1
+  rule takeAndDecode ( Ty:RtType , _:IntList ) => # takeErr ( #token("\"invalid type\"","String")::String )
+    requires notBool isTypeValid ( Ty:RtType ) [label(zkir--semantics--eval--take_and_decode_1)]
+  // KRS zkir-krs/src/semantics/eval.rs: TakeAndDecode, branch 2
+  rule takeAndDecode ( Ty:RtType , Queue:IntList ) => # takeErr ( #token("\"input or transcript underflow\"","String")::String )
+    requires (notBool (notBool isTypeValid ( Ty:RtType ))) andThenBool (intListLen ( Queue:IntList ) <Int encodedLen ( Ty:RtType )) [label(zkir--semantics--eval--take_and_decode_2)]
+  // KRS zkir-krs/src/semantics/eval.rs: TakeAndDecode, branch 3
+  rule takeAndDecode ( Ty:RtType , Queue:IntList ) => wrapTakeDecode ( decodeTypedFrs ( Ty:RtType , takeIntList ( encodedLen ( Ty:RtType ) , Queue:IntList ) ) , dropIntList ( encodedLen ( Ty:RtType ) , Queue:IntList ) )
+    requires (notBool (notBool isTypeValid ( Ty:RtType ))) andThenBool (notBool (intListLen ( Queue:IntList ) <Int encodedLen ( Ty:RtType ))) [label(zkir--semantics--eval--take_and_decode_3)]
+  // KRS zkir-krs/src/semantics/eval.rs: wrap_td_err
+  rule wrapTakeDecode ( # errVal ( Msg:String ) , _:IntList ) => # takeErr ( Msg:String ) [label(zkir--semantics--eval--wrap_td_err)]
+  // KRS zkir-krs/src/semantics/eval.rs: wrap_td_ok
+  rule wrapTakeDecode ( # okVal ( Val:ZkirVal ) , Rest:IntList ) => # takeOk ( Val:ZkirVal , Rest:IntList ) [label(zkir--semantics--eval--wrap_td_ok)]
+  // KRS zkir-krs/src/semantics/field.rs: DecodeBytesTypeLen
+  rule decodeBytesTypeLen ( Tok:TyBytes ) => decodeBytesTypeLenStr ( tyBytesToRawStr ( Tok:TyBytes ) ) [label(zkir--semantics--field--decode_bytes_type_len)]
+  // KRS zkir-krs/src/semantics/field.rs: DecodeBytesTypeLenStr
+  rule decodeBytesTypeLenStr ( Raw:String ) => String2Int(substrString(Raw:String, 7, (lengthString(Raw:String)) -Int 2)) [label(zkir--semantics--field--decode_bytes_type_len_str)]
   // KRS zkir-krs/src/semantics/field.rs: DecodeHexImm
   rule decodeHexImm ( Tok:HexImmStr ) => decodeHexImmInner ( stripQuotes ( hexImmToRawStr ( Tok:HexImmStr ) ) ) [label(zkir--semantics--field--decode_hex_imm)]
   // KRS zkir-krs/src/semantics/field.rs: DecodeHexImmInner, branch 1
@@ -1668,6 +2334,12 @@ module ZKIR
   // KRS zkir-krs/src/semantics/mod.rs: lower_ty_bool
   rule lowerType ( T:ZkirType ) => # tBool
     requires isTyBool(T:ZkirType) [label(zkir--semantics--lower_ty_bool)]
+  // KRS zkir-krs/src/semantics/mod.rs: lower_ty_byte
+  rule lowerType ( T:ZkirType ) => # tByte
+    requires isTyByte(T:ZkirType) [label(zkir--semantics--lower_ty_byte)]
+  // KRS zkir-krs/src/semantics/mod.rs: lower_ty_bytes
+  rule lowerType ( T:TyBytes ) => # tBytes ( decodeBytesTypeLen ( T:TyBytes ) )
+    requires isTyBytes(T:TyBytes) [label(zkir--semantics--lower_ty_bytes)]
   // KRS zkir-krs/src/semantics/mod.rs: lower_ty_native
   rule lowerType ( T:ZkirType ) => # tNative
     requires isTyNative(T:ZkirType) [label(zkir--semantics--lower_ty_native)]
@@ -1702,6 +2374,26 @@ module ZKIR
     requires N:Int <=Int 0 [label(zkir--semantics--repeat_zeros_zero)]
   // KRS zkir-krs/src/semantics/mod.rs: rtty_bool
   rule rtTypeOfVal ( # vBool ( _:Bool ) ) => # tBool [label(zkir--semantics--rtty_bool)]
+  // KRS zkir-krs/src/semantics/mod.rs: rtty_byte
+  rule rtTypeOfVal ( # vByte ( _:Int ) ) => # tByte [label(zkir--semantics--rtty_byte)]
+  // KRS zkir-krs/src/semantics/mod.rs: rtty_bytes
+  rule rtTypeOfVal ( # vBytes ( Bs:IntList ) ) => # tBytes ( intListLen ( Bs:IntList ) ) [label(zkir--semantics--rtty_bytes)]
   // KRS zkir-krs/src/semantics/mod.rs: rtty_native
   rule rtTypeOfVal ( # vNative ( _:Int ) ) => # tNative [label(zkir--semantics--rtty_native)]
+  // KRS zkir-krs/src/semantics/mod.rs: valid_ins_cons
+  rule allInputTypesValid ( # dcons ( # inputDecl ( _:String , Ty:RtType ) , Rest:InputDeclList ) ) => isTypeValid ( Ty:RtType ) andThenBool allInputTypesValid ( Rest:InputDeclList ) [label(zkir--semantics--valid_ins_cons)]
+  // KRS zkir-krs/src/semantics/mod.rs: valid_ins_nil
+  rule allInputTypesValid ( . InputDeclList ) => true [label(zkir--semantics--valid_ins_nil)]
+  // KRS zkir-krs/src/semantics/mod.rs: valid_outs_cons
+  rule allOutputTypesValid ( # tcons ( Ty:RtType , Rest:RtTypeList ) ) => isTypeValid ( Ty:RtType ) andThenBool allOutputTypesValid ( Rest:RtTypeList ) [label(zkir--semantics--valid_outs_cons)]
+  // KRS zkir-krs/src/semantics/mod.rs: valid_outs_nil
+  rule allOutputTypesValid ( . RtTypeList ) => true [label(zkir--semantics--valid_outs_nil)]
+  // KRS zkir-krs/src/semantics/mod.rs: valid_ty_bool
+  rule isTypeValid ( # tBool ) => true [label(zkir--semantics--valid_ty_bool)]
+  // KRS zkir-krs/src/semantics/mod.rs: valid_ty_byte
+  rule isTypeValid ( # tByte ) => true [label(zkir--semantics--valid_ty_byte)]
+  // KRS zkir-krs/src/semantics/mod.rs: valid_ty_bytes
+  rule isTypeValid ( # tBytes ( N:Int ) ) => (N:Int >=Int 1) andThenBool (N:Int <=Int 16777216 /* MAX_BYTES_LEN */) [label(zkir--semantics--valid_ty_bytes)]
+  // KRS zkir-krs/src/semantics/mod.rs: valid_ty_native
+  rule isTypeValid ( # tNative ) => true [label(zkir--semantics--valid_ty_native)]
 endmodule

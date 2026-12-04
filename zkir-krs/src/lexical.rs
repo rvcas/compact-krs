@@ -24,24 +24,30 @@ k::sorts! {
         VarStr, HexImmStr, NatLit,
         KCircuit, KPreimage, KVersion, KMajor, KMinor, KInputs, KOutputs, KDoComm, KInstructions,
         KName, KType, KBindingInput, KPrivTx, KPubTxIn, KPubTxOut,
-        TyNative, TyBool,
+        TyNative, TyBool, TyByte, TyBytes,
         KOp, KA, KB, KOutput, KBit, KVal, KVals, KCond, KBits, KDivisor, KModulus, KEncoding,
-        KInput, KGuard,
+        KInput, KGuard, KBytes, KStart, KLen, KIndex,
         OpAdd, OpMul, OpNeg, OpInv, OpNot, OpAnd, OpOr, OpXor, OpTestEq, OpCondSelect, OpCopy,
         OpLessThan, OpAssert, OpConstrainEq, OpConstrainBool, OpConstrainBits, OpDivModPow2,
         OpReconstitute, OpLoadConstant, OpEncode, OpPublicInput, OpPrivateInput, OpImpact,
-        OpOutput;
+        OpOutput,
+        OpToBytes, OpFromBytes, OpReverse, OpSlice, OpNth, OpConcat,
+        OpBytesIntoNatives, OpBytesFromNatives,
+        OpIntoBytes32, OpFromBytes32, OpReverseBytes, OpBytes32IntoLowHigh, OpBytes32FromLowHigh;
     impl KResult for
         VarStr, HexImmStr, NatLit,
         KCircuit, KPreimage, KVersion, KMajor, KMinor, KInputs, KOutputs, KDoComm, KInstructions,
         KName, KType, KBindingInput, KPrivTx, KPubTxIn, KPubTxOut,
-        TyNative, TyBool,
+        TyNative, TyBool, TyByte, TyBytes,
         KOp, KA, KB, KOutput, KBit, KVal, KVals, KCond, KBits, KDivisor, KModulus, KEncoding,
-        KInput, KGuard,
+        KInput, KGuard, KBytes, KStart, KLen, KIndex,
         OpAdd, OpMul, OpNeg, OpInv, OpNot, OpAnd, OpOr, OpXor, OpTestEq, OpCondSelect, OpCopy,
         OpLessThan, OpAssert, OpConstrainEq, OpConstrainBool, OpConstrainBits, OpDivModPow2,
         OpReconstitute, OpLoadConstant, OpEncode, OpPublicInput, OpPrivateInput, OpImpact,
-        OpOutput;
+        OpOutput,
+        OpToBytes, OpFromBytes, OpReverse, OpSlice, OpNth, OpConcat,
+        OpBytesIntoNatives, OpBytesFromNatives,
+        OpIntoBytes32, OpFromBytes32, OpReverseBytes, OpBytes32IntoLowHigh, OpBytes32FromLowHigh;
 }
 
 // ---------------------------------------------------------------------------
@@ -82,6 +88,9 @@ pub struct NatLit(pub String);
 
 #[k::token(regex = r#"\"Scalar<BLS12-381>\""#)] pub struct TyNative(pub String);
 #[k::token(regex = r#"\"Bool\""#)] pub struct TyBool(pub String);
+#[k::token(regex = r#"\"Byte\""#)] pub struct TyByte(pub String);
+/// Canonical `Bytes<n>` type token (`n >= 1`, no leading zeros; upper bound `<= 2^24` checked semantically).
+#[k::token(regex = r#"\"Bytes<[1-9][0-9]*>\""#)] pub struct TyBytes(pub String);
 
 #[k::token(regex = r#"\"op\""#)] pub struct KOp(pub String);
 #[k::token(regex = r#"\"a\""#)] pub struct KA(pub String);
@@ -97,6 +106,10 @@ pub struct NatLit(pub String);
 #[k::token(regex = r#"\"encoding\""#)] pub struct KEncoding(pub String);
 #[k::token(regex = r#"\"input\""#)] pub struct KInput(pub String);
 #[k::token(regex = r#"\"guard\""#)] pub struct KGuard(pub String);
+#[k::token(regex = r#"\"bytes\""#)] pub struct KBytes(pub String);
+#[k::token(regex = r#"\"start\""#)] pub struct KStart(pub String);
+#[k::token(regex = r#"\"len\""#)] pub struct KLen(pub String);
+#[k::token(regex = r#"\"index\""#)] pub struct KIndex(pub String);
 
 #[k::token(regex = r#"\"add\""#)] pub struct OpAdd(pub String);
 #[k::token(regex = r#"\"mul\""#)] pub struct OpMul(pub String);
@@ -122,3 +135,18 @@ pub struct NatLit(pub String);
 #[k::token(regex = r#"\"private_input\""#)] pub struct OpPrivateInput(pub String);
 #[k::token(regex = r#"\"impact\""#)] pub struct OpImpact(pub String);
 #[k::token(regex = r#"\"output\""#)] pub struct OpOutput(pub String);
+
+// Byte & Bytes<n> opcodes (M1.2)
+#[k::token(regex = r#"\"to_bytes\""#)] pub struct OpToBytes(pub String);
+#[k::token(regex = r#"\"from_bytes\""#)] pub struct OpFromBytes(pub String);
+#[k::token(regex = r#"\"reverse\""#)] pub struct OpReverse(pub String);
+#[k::token(regex = r#"\"slice\""#)] pub struct OpSlice(pub String);
+#[k::token(regex = r#"\"nth\""#)] pub struct OpNth(pub String);
+#[k::token(regex = r#"\"concat\""#)] pub struct OpConcat(pub String);
+#[k::token(regex = r#"\"bytes_into_natives\""#)] pub struct OpBytesIntoNatives(pub String);
+#[k::token(regex = r#"\"bytes_from_natives\""#)] pub struct OpBytesFromNatives(pub String);
+#[k::token(regex = r#"\"into_bytes32\""#)] pub struct OpIntoBytes32(pub String);
+#[k::token(regex = r#"\"from_bytes32\""#)] pub struct OpFromBytes32(pub String);
+#[k::token(regex = r#"\"reverse_bytes\""#)] pub struct OpReverseBytes(pub String);
+#[k::token(regex = r#"\"bytes32_into_low_high\""#)] pub struct OpBytes32IntoLowHigh(pub String);
+#[k::token(regex = r#"\"bytes32_from_low_high\""#)] pub struct OpBytes32FromLowHigh(pub String);

@@ -1,0 +1,45 @@
+{
+  "circuit": {
+    "version": { "major": 3, "minor": 2 },
+    "inputs": [
+      { "name": "%b", "type": "Byte" },
+      { "name": "%bs32", "type": "Bytes<32>" },
+      { "name": "%small", "type": "Bytes<3>" }
+    ],
+    "outputs": ["Byte", "Bytes<4>"],
+    "do_communications_commitment": false,
+    "instructions": [
+      { "op": "copy", "val": "%b", "output": "%b_cp" },
+      { "op": "load_constant", "type": "Byte", "encoding": ["0x2a"], "output": "%c_byte" },
+      { "op": "load_constant", "type": "Bytes<4>", "encoding": ["0x01020304"], "output": "%c_b4" },
+      { "op": "cond_select", "bit": "0x01", "a": "%b_cp", "b": "%c_byte", "output": "%sel1" },
+      { "op": "cond_select", "bit": "0x00", "a": "%b_cp", "b": "%c_byte", "output": "%sel0" },
+      { "op": "test_eq", "a": "%sel1", "b": "%b", "output": "%eq_b1" },
+      { "op": "test_eq", "a": "%sel1", "b": "%sel0", "output": "%eq_b0" },
+      { "op": "constrain_eq", "a": "%sel0", "b": "%c_byte" },
+      { "op": "copy", "val": "%small", "output": "%small_cp" },
+      { "op": "test_eq", "a": "%small", "b": "%small_cp", "output": "%eq_s1" },
+      { "op": "load_constant", "type": "Bytes<3>", "encoding": ["0x010209"], "output": "%other3" },
+      { "op": "test_eq", "a": "%small", "b": "%other3", "output": "%eq_s0" },
+      { "op": "constrain_eq", "a": "%small", "b": "%small_cp" },
+      { "op": "public_input", "guard": "0x01", "type": "Byte", "output": "%pub_b" },
+      { "op": "public_input", "guard": "0x00", "type": "Bytes<2>", "output": "%pub_def" },
+      { "op": "private_input", "guard": "0x01", "type": "Bytes<32>", "output": "%priv_b32" },
+      { "op": "private_input", "guard": "0x00", "type": "Byte", "output": "%priv_def" },
+      { "op": "constrain_eq", "a": "%bs32", "b": "%priv_b32" },
+      { "op": "encode", "input": "%pub_b", "outputs": ["%e_pub_b"] },
+      { "op": "encode", "input": "%priv_def", "outputs": ["%e_priv_def"] },
+      { "op": "encode", "input": "%bs32", "outputs": ["%e_lo", "%e_hi"] },
+      { "op": "encode", "input": "%pub_def", "outputs": ["%e_pub_def"] },
+      { "op": "impact", "guard": "0x01", "inputs": ["%eq_b1", "%eq_b0", "%eq_s1", "%eq_s0", "%e_pub_b", "%e_priv_def", "%e_lo", "%e_hi", "%e_pub_def"] },
+      { "op": "output", "vals": ["%sel1", "%c_b4"] }
+    ]
+  },
+  "preimage": {
+    "binding_input": "0x05",
+    "inputs": ["0x07", "0x1020", "0xab", "0x010203"],
+    "private_transcript": ["0x1020", "0xab"],
+    "public_transcript_inputs": ["0x01", "0x00", "0x01", "0x00", "0x7f", "0x00", "0x1020", "0xab", "0x00"],
+    "public_transcript_outputs": ["0x7f"]
+  }
+}

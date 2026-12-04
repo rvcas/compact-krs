@@ -6,7 +6,7 @@
 use k::Term;
 use k::builtin::{Bool, Int, int, string};
 
-use crate::lexical::{HexImmStr, NatLit, VarStr};
+use crate::lexical::{HexImmStr, NatLit, TyBytes, VarStr};
 
 // ---------------------------------------------------------------------------
 // Builtin hooks for token decoding and modular exponentiation
@@ -20,6 +20,9 @@ pub fn HexImmToRawStr(tok: Term<HexImmStr>) -> Term<string::String>;
 
 #[k::function(total, internal, hook = "STRING.token2string")]
 pub fn NatToRawStr(tok: Term<NatLit>) -> Term<string::String>;
+
+#[k::function(total, internal, hook = "STRING.token2string")]
+pub fn TyBytesToRawStr(tok: Term<TyBytes>) -> Term<string::String>;
 
 #[k::function(total, internal, hook = "STRING.string2base")]
 pub fn StrToBase(text: Term<string::String>, base: Term<Int>) -> Term<Int>;
@@ -39,9 +42,17 @@ pub const FR_BITS: Int = 255;
 #[k::constant]
 pub const FR_BYTES: Int = 32;
 
-/// Number of whole bytes stored in one `Fr` (`FR_BYTES_STORED * 8 = 248`).
+/// Number of whole bytes stored in one `Fr` (`BYTES_PER_FIELD_ELEMENT = 31`).
+#[k::constant]
+pub const BYTES_PER_FIELD_ELEMENT: Int = 31;
+
+/// Number of whole bits stored in one `Fr` (`FR_BYTES_STORED * 8 = 248`).
 #[k::constant]
 pub const FR_STORED_BITS: Int = 248;
+
+/// Maximum length `n` allowed for a `Bytes<n>` type (`2^24 = 16777216`).
+#[k::constant]
+pub const MAX_BYTES_LEN: Int = 16777216;
 
 /// BLS12-381 scalar field prime modulus `r`.
 #[k::function(total, internal)]
@@ -75,6 +86,25 @@ pub fn StripQuotes(raw: Term<string::String>) -> Term<string::String> {
 #[k::function(total, assumed = "NatLit matches canonical unsigned int", internal)]
 pub fn DecodeNat(tok: Term<NatLit>) -> Term<Int> {
     string::to_int(NatToRawStr(tok))
+}
+
+/// Extract length `n` from a `TyBytes` token (`"Bytes<32>"` -> `32`).
+#[k::function(
+    total,
+    assumed = "TyBytes always matches \"Bytes<[1-9][0-9]*>\"",
+    internal
+)]
+pub fn DecodeBytesTypeLen(tok: Term<TyBytes>) -> Term<Int> {
+    DecodeBytesTypeLenStr(TyBytesToRawStr(tok))
+}
+
+#[k::function(
+    total,
+    assumed = "raw always has prefix \"Bytes< (len 7) and suffix >\" (len 2)",
+    internal
+)]
+pub fn DecodeBytesTypeLenStr(raw: Term<string::String>) -> Term<Int> {
+    string::to_int(string::substr(raw, 7, string::length(raw) - 2))
 }
 
 /// Decode a `HexImmStr` token (`"0x..."`, `"-0x..."`, `"0X..."`, `"-0X..."`)

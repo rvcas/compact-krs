@@ -1,26 +1,32 @@
-//! Elaboration and operational execution rules for `zkir-krs` (M1.1 core slice).
+//! Elaboration and operational execution rules for `zkir-krs` (M1.1–M1.2).
 
 use k::Term;
 use k::builtin::{Bool, Int, Map, int, map, string};
 
 use crate::lexical::{HexImmStr, VarStr};
-use crate::syntax::Operand;
+use crate::semantics::bytes::{
+    DecodeTypedFrs, DropIntList, EncodedLen, EvalBytes32FromLowHigh, EvalBytes32IntoLowHigh,
+    EvalBytesFromNatives, EvalBytesIntoNatives, EvalConcat, EvalEncode, EvalFromBytes, EvalNth,
+    EvalReverse, EvalSlice, EvalToBytes, IntListEq, IntListLen, TakeIntList,
+};
 use crate::semantics::field::{
     DecodeHexImm, DecodeNat, DecodeVar, FR_BITS, FR_STORED_BITS, FrAdd, FrInv, FrModulus, FrMul,
     FrNeg, Pow2,
 };
 use crate::semantics::{
-    AppendIntList, AppendSkipList, AppendValList, DecodeHexImmList, DefaultValForType,
-    ExecControlCtor, ExecStatusCtor, HasBit, InputDeclCtor, InputDeclListCtor, InstrQueueCtor,
-    IntListCtor, IntsOrErr, IntsOrErrCtor, LowerInputList, LowerInstrList, LowerOperandList,
-    LowerType, LowerTypeList, LowerVarList, OpQueue, OpQueueCtor, OpQueueLen, RepeatZeros, RtType,
-    RtTypeCtor, RtTypeListCtor, RtTypeOfVal, SkipItemCtor, SkipListCtor, StrListCtor, ValListCtor,
-    ValOrErr, ValOrErrCtor, ZkirMachine, ZkirVal, ZkirValCtor,
+    AllInputTypesValid, AllOutputTypesValid, AppendIntList, AppendSkipList, AppendValList,
+    DecodeHexImmList, DefaultValForType, ExecControlCtor, ExecStatusCtor, HasBit, InputDeclCtor,
+    InputDeclListCtor, InstrQueueCtor, IntList, IntListCtor, IntsOrErr, IntsOrErrCtor, IsTypeValid,
+    LowerInputList, LowerInstrList, LowerOperandList, LowerType, LowerTypeList, LowerVarList,
+    OpQueue, OpQueueCtor, OpQueueLen, RepeatZeros, RtType, RtTypeCtor, RtTypeListCtor, RtTypeOfVal,
+    SkipItemCtor, SkipListCtor, StrList, StrListCtor, ValListCtor, ValOrErr, ValOrErrCtor,
+    ZkirMachine, ZkirVal, ZkirValCtor,
 };
+use crate::syntax::byte_ops::ByteInstrSyntax;
 use crate::syntax::core_ops::CoreInstrSyntax;
 use crate::syntax::{
-    CircuitFieldSyntax, CircuitFieldsSeq, OptOperand, OptOperandSyntax, PreimageFieldSyntax,
-    PreimageFieldsSeq, ZkirCircuitSyntax, ZkirPreimageSyntax, ZkirTestSyntax,
+    CircuitFieldSyntax, CircuitFieldsSeq, Operand, OptOperand, OptOperandSyntax,
+    PreimageFieldSyntax, PreimageFieldsSeq, ZkirCircuitSyntax, ZkirPreimageSyntax, ZkirTestSyntax,
 };
 
 // ---------------------------------------------------------------------------
@@ -60,23 +66,6 @@ pub fn ResolveHexInt(val: Term<Int>) -> Term<ValOrErr> {
     } else {
         ValOrErrCtor::OkVal(ZkirValCtor::VNative(val))
     }
-}
-
-#[k::function(total, internal)]
-pub fn DecodeTypedFr(ty: Term<RtType>, raw: Term<Int>) -> Term<ValOrErr>;
-
-k::equations! {
-    for DecodeTypedFr;
-    use RtTypeCtor::*;
-    use ZkirValCtor::*;
-    use ValOrErrCtor::*;
-
-    decode_fr_native: (TNative(), x) => OkVal(VNative(x));
-    decode_fr_bool_0: (TBool(), 0) => OkVal(VBool(false));
-    decode_fr_bool_1: (TBool(), 1) => OkVal(VBool(true));
-
-    #[k::equation(owise)]
-    decode_fr_bool_bad: (TBool(), _) => ErrVal("non-canonical Bool encoding");
 }
 
 #[k::function(total, internal)]
@@ -244,11 +233,38 @@ k::equations! {
         OkVal(VNative(BoolToInt(a == b)));
     eval_teq_bool:   (OkVal(VBool(a)), OkVal(VBool(b))) =>
         OkVal(VNative(BoolToInt(a == b)));
+    eval_teq_byte:   (OkVal(VByte(a)), OkVal(VByte(b))) =>
+        OkVal(VNative(BoolToInt(a == b)));
+    eval_teq_bytes:  (OkVal(VBytes(xs)), OkVal(VBytes(ys))) =>
+        EvalTestEqBytes(xs, ys);
     eval_teq_err_a:  (ErrVal(msg), _) => ErrVal(msg);
     eval_teq_err_b:  (OkVal(_), ErrVal(msg)) => ErrVal(msg);
 
     #[k::equation(owise)]
     eval_teq_type: (_, _) => ErrVal("unsupported test_eq types");
+}
+
+#[k::function(total, internal)]
+pub fn EvalTestEqBytes(xs: Term<IntList>, ys: Term<IntList>) -> Term<ValOrErr> {
+    if IntListLen(xs) != IntListLen(ys) {
+        ValOrErrCtor::ErrVal("unsupported test_eq types")
+    } else {
+        ValOrErrCtor::OkVal(ZkirValCtor::VNative(BoolToInt(IntListEq(xs, ys))))
+    }
+}
+
+/// Types supported by in-circuit `CondSelect` (ZKIR v3: `Native`, `Bool`, `Byte`, curves; not `Bytes<n>`).
+#[k::function(total, internal)]
+pub fn CondSelectSupported(ty: Term<RtType>) -> Term<Bool>;
+
+k::equations! {
+    for CondSelectSupported;
+    use RtTypeCtor::*;
+
+    cs_sup_native: TNative() => true;
+    cs_sup_bool:   TBool() => true;
+    cs_sup_byte:   TByte() => true;
+    cs_sup_bytes:  TBytes(_) => false;
 }
 
 #[k::function(total, internal)]
@@ -267,18 +283,23 @@ k::equations! {
     eval_cs_err_a:   (OkVal(_), ErrVal(msg), _) => ErrVal(msg);
     eval_cs_err_b:   (OkVal(_), OkVal(_), ErrVal(msg)) => ErrVal(msg);
 
-    #[k::requires(RtTypeOfVal(a).eq::<K>(RtTypeOfVal(b)))]
-    eval_cs_true: (OkVal(VNative(1)), OkVal(a), OkVal(b)) => OkVal(a);
-
-    #[k::requires(RtTypeOfVal(a).eq::<K>(RtTypeOfVal(b)))]
-    eval_cs_false: (OkVal(VNative(0)), OkVal(a), OkVal(b)) => OkVal(b);
-
-    #[k::requires(RtTypeOfVal(a).ne::<K>(RtTypeOfVal(b)))]
-    eval_cs_type_mismatch: (OkVal(VNative(_)), OkVal(a), OkVal(b)) =>
-        ErrVal("unsupported cond_select types");
+    eval_cs_nat: (OkVal(VNative(b)), OkVal(a), OkVal(c)) => EvalCondSelectNat(b, a, c);
 
     #[k::equation(owise)]
     eval_cs_bad_bit: (_, _, _) => ErrVal("expected boolean");
+}
+
+#[k::function(total, internal)]
+pub fn EvalCondSelectNat(bit: Term<Int>, a: Term<ZkirVal>, b: Term<ZkirVal>) -> Term<ValOrErr> {
+    if bit != 0 && bit != 1 {
+        ValOrErrCtor::ErrVal("expected boolean")
+    } else if !CondSelectSupported(RtTypeOfVal(a)) || RtTypeOfVal(a).ne::<K>(RtTypeOfVal(b)) {
+        ValOrErrCtor::ErrVal("unsupported cond_select types")
+    } else if bit == 1 {
+        ValOrErrCtor::OkVal(a)
+    } else {
+        ValOrErrCtor::OkVal(b)
+    }
 }
 
 #[k::function(total, internal)]
@@ -351,27 +372,64 @@ pub fn EvalLoadConstant(ty: Term<RtType>, encoded: Term<IntsOrErr>) -> Term<ValO
 k::equations! {
     for EvalLoadConstant;
     use IntsOrErrCtor::*;
-    use IntListCtor::*;
     use ValOrErrCtor::*;
 
-    eval_lc_err:     (_, ErrInts(msg)) => ErrVal(msg);
-    eval_lc_one:     (ty, OkInts(Cons(x, Nil()))) => DecodeTypedFr(ty, x);
-
-    #[k::equation(owise)]
-    eval_lc_bad_len: (_, _) => ErrVal("invalid constant encoding length");
+    eval_lc_err: (_, ErrInts(msg)) => ErrVal(msg);
+    eval_lc_ok:  (ty, OkInts(xs)) => DecodeTypedFrs(ty, xs);
 }
 
 #[k::function(total, internal)]
-pub fn EvalEncodeSingle(v: Term<ValOrErr>) -> Term<ValOrErr>;
+pub fn EvalCheckBits(v: Term<ValOrErr>, bits: Term<Int>) -> Term<ValOrErr>;
 
 k::equations! {
-    for EvalEncodeSingle;
+    for EvalCheckBits;
     use ValOrErrCtor::*;
     use ZkirValCtor::*;
 
-    eval_enc_err:    ErrVal(msg) => ErrVal(msg);
-    eval_enc_native: OkVal(VNative(x)) => OkVal(VNative(x));
-    eval_enc_bool:   OkVal(VBool(b)) => OkVal(VNative(BoolToInt(b)));
+    eval_cb_err: (ErrVal(msg), _) => ErrVal(msg);
+    eval_cb_nat: (OkVal(VNative(v)), bits) => EvalCheckBitsNat(v, bits);
+
+    #[k::equation(owise)]
+    eval_cb_bad: (_, _) => ErrVal("constrain_bits expects Native operand");
+}
+
+#[k::function(total, internal)]
+pub fn EvalCheckBitsNat(v: Term<Int>, bits: Term<Int>) -> Term<ValOrErr> {
+    if bits >= FR_BITS {
+        ValOrErrCtor::ErrVal("excessive bit bound")
+    } else if v >= Pow2(bits) {
+        ValOrErrCtor::ErrVal("bit bound failed")
+    } else {
+        ValOrErrCtor::OkVal(ZkirValCtor::VNative(v))
+    }
+}
+
+#[k::function(total, internal)]
+pub fn EvalDivMod(v: Term<ValOrErr>, bits: Term<Int>) -> Term<IntsOrErr>;
+
+k::equations! {
+    for EvalDivMod;
+    use ValOrErrCtor::*;
+    use ZkirValCtor::*;
+    use IntsOrErrCtor::*;
+
+    eval_dm_err: (ErrVal(msg), _) => ErrInts(msg);
+    eval_dm_nat: (OkVal(VNative(v)), bits) => EvalDivModNat(v, bits);
+
+    #[k::equation(owise)]
+    eval_dm_bad: (_, _) => ErrInts("div_mod_power_of_two expects Native operand");
+}
+
+#[k::function(total, assumed = "Pow2(bits) > 0 for bits >= 0", internal)]
+pub fn EvalDivModNat(v: Term<Int>, bits: Term<Int>) -> Term<IntsOrErr> {
+    if bits > FR_STORED_BITS {
+        IntsOrErrCtor::ErrInts("excessive bit count")
+    } else {
+        IntsOrErrCtor::OkInts(IntListCtor::Cons(
+            int::div_euclid(v, Pow2(bits)),
+            IntListCtor::Cons(int::rem_euclid(v, Pow2(bits)), IntListCtor::Nil()),
+        ))
+    }
 }
 
 #[k::function(total, internal)]
@@ -385,20 +443,51 @@ k::equations! {
     check_eq_err_a: (ErrVal(msg), _) => ErrVal(msg);
     check_eq_err_b: (OkVal(_), ErrVal(msg)) => ErrVal(msg);
 
-    #[k::requires(a == b)]
-    check_eq_nat_ok: (OkVal(VNative(a)), OkVal(VNative(b))) => OkVal(VNative(a));
-
-    #[k::requires(a != b)]
-    check_eq_nat_fail: (OkVal(VNative(a)), OkVal(VNative(b))) => ErrVal("equality constraint failed");
-
-    #[k::requires(a == b)]
-    check_eq_bool_ok: (OkVal(VBool(a)), OkVal(VBool(b))) => OkVal(VBool(a));
-
-    #[k::requires(a != b)]
-    check_eq_bool_fail: (OkVal(VBool(a)), OkVal(VBool(b))) => ErrVal("equality constraint failed");
+    check_eq_nat:   (OkVal(VNative(a)), OkVal(VNative(b))) => CheckEqualNat(a, b);
+    check_eq_bool:  (OkVal(VBool(a)), OkVal(VBool(b))) => CheckEqualBool(a, b);
+    check_eq_byte:  (OkVal(VByte(a)), OkVal(VByte(b))) => CheckEqualByte(a, b);
+    check_eq_bytes: (OkVal(VBytes(xs)), OkVal(VBytes(ys))) => CheckEqualBytes(xs, ys);
 
     #[k::equation(owise)]
     check_eq_type: (_, _) => ErrVal("unsupported constrain_eq types");
+}
+
+#[k::function(total, internal)]
+pub fn CheckEqualNat(a: Term<Int>, b: Term<Int>) -> Term<ValOrErr> {
+    if a == b {
+        ValOrErrCtor::OkVal(ZkirValCtor::VNative(a))
+    } else {
+        ValOrErrCtor::ErrVal("equality constraint failed")
+    }
+}
+
+#[k::function(total, internal)]
+pub fn CheckEqualBool(a: Term<Bool>, b: Term<Bool>) -> Term<ValOrErr> {
+    if a == b {
+        ValOrErrCtor::OkVal(ZkirValCtor::VBool(a))
+    } else {
+        ValOrErrCtor::ErrVal("equality constraint failed")
+    }
+}
+
+#[k::function(total, internal)]
+pub fn CheckEqualByte(a: Term<Int>, b: Term<Int>) -> Term<ValOrErr> {
+    if a == b {
+        ValOrErrCtor::OkVal(ZkirValCtor::VByte(a))
+    } else {
+        ValOrErrCtor::ErrVal("equality constraint failed")
+    }
+}
+
+#[k::function(total, internal)]
+pub fn CheckEqualBytes(xs: Term<IntList>, ys: Term<IntList>) -> Term<ValOrErr> {
+    if IntListLen(xs) != IntListLen(ys) {
+        ValOrErrCtor::ErrVal("unsupported constrain_eq types")
+    } else if IntListEq(xs, ys) {
+        ValOrErrCtor::OkVal(ZkirValCtor::VBytes(xs))
+    } else {
+        ValOrErrCtor::ErrVal("equality constraint failed")
+    }
 }
 
 #[k::function(total, internal)]
@@ -442,6 +531,7 @@ k::equations! {
 k::rules! {
     for ZkirMachine;
 
+    use ByteInstrSyntax::*;
     use CoreInstrSyntax::*;
     use CircuitFieldSyntax::*;
     use EvalStepCtor::*;
@@ -624,39 +714,26 @@ k::rules! {
 
     // Required fields bitmask = 1 + 2 + 4 + 8 + 16 = 31.
     #[k::requires(seen == 31)]
-    check_circuit_syntax_only_ok: {
-        k: [CheckCircuitFields(true), ..],
+    check_circuit_fields_dispatch: {
+        k: [CheckCircuitFields(syntax_only), ..],
         seenfields: seen,
+        indecls: decls,
+        outtypes: outs,
+        docomm: comm,
         status: Running(),
     } => {
-        k: [..],
+        k: [
+            CheckCircuitValid(
+                syntax_only,
+                comm,
+                AllInputTypesValid(decls) && AllOutputTypesValid(outs),
+            ),
+            ..
+        ],
         seenfields: seen,
-        status: Done(),
-    };
-
-    #[k::requires(seen == 31)]
-    check_circuit_exec_ok: {
-        k: [CheckCircuitFields(false), ..],
-        seenfields: seen,
-        docomm: false,
-        status: Running(),
-    } => {
-        k: [..],
-        seenfields: seen,
-        docomm: false,
-        status: Running(),
-    };
-
-    #[k::requires(seen == 31)]
-    check_circuit_exec_docomm_unsupported: {
-        k: [CheckCircuitFields(false), ..],
-        seenfields: seen,
-        docomm: true,
-        status: Running(),
-    } => {
-        k: [Fail("communications commitment requires Poseidon (M1.4)"), ..],
-        seenfields: seen,
-        docomm: true,
+        indecls: decls,
+        outtypes: outs,
+        docomm: comm,
         status: Running(),
     };
 
@@ -783,25 +860,13 @@ k::rules! {
         status: Running(),
     };
 
-    bind_inputs_missing_raw: {
-        k: [BindInputs(InputDeclListCtor::Cons(_, _)), ..],
-        rawinputs: IntListCtor::Nil(),
-        status: Running(),
-    } => {
-        k: [Fail("not enough raw inputs"), ..],
-        rawinputs: IntListCtor::Nil(),
-        status: Running(),
-    };
-
     bind_inputs_step: {
         k: [BindInputs(InputDeclListCtor::Cons(Decl(name, ty), rest)), ..],
-        rawinputs: IntListCtor::Cons(raw, rtail),
-        mem: m,
+        rawinputs: raws,
         status: Running(),
     } => {
-        k: [StoreOrFail(name, DecodeTypedFr(ty, raw)), BindInputs(rest), ..],
-        rawinputs: rtail,
-        mem: m,
+        k: [ApplyInputTake(name, TakeAndDecode(ty, raws), rest), ..],
+        rawinputs: raws,
         status: Running(),
     };
 
@@ -984,13 +1049,13 @@ k::rules! {
         status: Running(),
     };
 
-    // -- Encode (M1.1: 1 output for Native / Bool) --
+    // -- Encode (multi-limb for Bytes<n>, single-limb for Native / Bool / Byte) --
     exec_encode: {
         k: [ExecInstr(Encode(_, _, _, inp, _, outs)), ..],
         mem: m,
         status: Running(),
     } => {
-        k: [ExecEncodeStep(EvalEncodeSingle(ResolveOp(m, inp)), LowerVarList(outs)), ..],
+        k: [ApplyMapOrFail(BindNativesMap(m, EvalEncode(ResolveOp(m, inp)), LowerVarList(outs))), ..],
         mem: m,
         status: Running(),
     };
@@ -1001,7 +1066,189 @@ k::rules! {
         mem: m,
         status: Running(),
     } => {
-        k: [ExecDivModStep(ResolveOp(m, v), DecodeNat(bits), LowerVarList(outs)), ..],
+        k: [
+            ApplyMapOrFail(BindNativesMap(
+                m,
+                EvalDivMod(ResolveOp(m, v), DecodeNat(bits)),
+                LowerVarList(outs),
+            )),
+            ..
+        ],
+        mem: m,
+        status: Running(),
+    };
+
+    // -- Byte & Bytes<n> instructions (M1.2) --
+    exec_to_bytes: {
+        k: [ExecInstr(ToBytes(_, _, _, inp, _, out)), ..],
+        mem: m,
+        status: Running(),
+    } => {
+        k: [StoreOrFail(DecodeVar(out), EvalToBytes(ResolveOp(m, inp))), ..],
+        mem: m,
+        status: Running(),
+    };
+
+    exec_into_bytes32: {
+        k: [ExecInstr(IntoBytes32(_, _, _, inp, _, out)), ..],
+        mem: m,
+        status: Running(),
+    } => {
+        k: [StoreOrFail(DecodeVar(out), EvalToBytes(ResolveOp(m, inp))), ..],
+        mem: m,
+        status: Running(),
+    };
+
+    exec_from_bytes: {
+        k: [ExecInstr(FromBytes(_, _, _, bs, _, ty, _, out)), ..],
+        mem: m,
+        status: Running(),
+    } => {
+        k: [
+            StoreOrFail(
+                DecodeVar(out),
+                EvalFromBytes(ResolveOp(m, bs), LowerType(ty), false),
+            ),
+            ..
+        ],
+        mem: m,
+        status: Running(),
+    };
+
+    exec_from_bytes32: {
+        k: [ExecInstr(FromBytes32(_, _, _, bs, _, ty, _, out)), ..],
+        mem: m,
+        status: Running(),
+    } => {
+        k: [
+            StoreOrFail(
+                DecodeVar(out),
+                EvalFromBytes(ResolveOp(m, bs), LowerType(ty), true),
+            ),
+            ..
+        ],
+        mem: m,
+        status: Running(),
+    };
+
+    exec_reverse: {
+        k: [ExecInstr(Reverse(_, _, _, bs, _, out)), ..],
+        mem: m,
+        status: Running(),
+    } => {
+        k: [StoreOrFail(DecodeVar(out), EvalReverse(ResolveOp(m, bs))), ..],
+        mem: m,
+        status: Running(),
+    };
+
+    exec_reverse_bytes: {
+        k: [ExecInstr(ReverseBytes(_, _, _, bs, _, out)), ..],
+        mem: m,
+        status: Running(),
+    } => {
+        k: [StoreOrFail(DecodeVar(out), EvalReverse(ResolveOp(m, bs))), ..],
+        mem: m,
+        status: Running(),
+    };
+
+    exec_slice: {
+        k: [ExecInstr(Slice(_, _, _, bs, _, start, _, len, _, out)), ..],
+        mem: m,
+        status: Running(),
+    } => {
+        k: [
+            StoreOrFail(
+                DecodeVar(out),
+                EvalSlice(ResolveOp(m, bs), DecodeNat(start), DecodeNat(len)),
+            ),
+            ..
+        ],
+        mem: m,
+        status: Running(),
+    };
+
+    exec_nth: {
+        k: [ExecInstr(Nth(_, _, _, bs, _, idx, _, out)), ..],
+        mem: m,
+        status: Running(),
+    } => {
+        k: [StoreOrFail(DecodeVar(out), EvalNth(ResolveOp(m, bs), DecodeNat(idx))), ..],
+        mem: m,
+        status: Running(),
+    };
+
+    exec_concat: {
+        k: [ExecInstr(Concat(_, _, _, ins, _, out)), ..],
+        mem: m,
+        status: Running(),
+    } => {
+        k: [StoreOrFail(DecodeVar(out), EvalConcat(m, LowerOperandList(ins))), ..],
+        mem: m,
+        status: Running(),
+    };
+
+    exec_bytes_into_natives: {
+        k: [ExecInstr(BytesIntoNatives(_, _, _, bs, _, outs)), ..],
+        mem: m,
+        status: Running(),
+    } => {
+        k: [
+            ApplyMapOrFail(BindNativesMap(
+                m,
+                EvalBytesIntoNatives(ResolveOp(m, bs)),
+                LowerVarList(outs),
+            )),
+            ..
+        ],
+        mem: m,
+        status: Running(),
+    };
+
+    exec_bytes_from_natives: {
+        k: [ExecInstr(BytesFromNatives(_, _, _, ins, _, len, _, out)), ..],
+        mem: m,
+        status: Running(),
+    } => {
+        k: [
+            StoreOrFail(
+                DecodeVar(out),
+                EvalBytesFromNatives(m, LowerOperandList(ins), DecodeNat(len)),
+            ),
+            ..
+        ],
+        mem: m,
+        status: Running(),
+    };
+
+    exec_bytes32_into_low_high: {
+        k: [ExecInstr(Bytes32IntoLowHigh(_, _, _, bs, _, lo, hi)), ..],
+        mem: m,
+        status: Running(),
+    } => {
+        k: [
+            ApplyMapOrFail(BindNativesMap(
+                m,
+                EvalBytes32IntoLowHigh(ResolveOp(m, bs)),
+                StrListCtor::Cons(DecodeVar(lo), StrListCtor::Cons(DecodeVar(hi), StrListCtor::Nil())),
+            )),
+            ..
+        ],
+        mem: m,
+        status: Running(),
+    };
+
+    exec_bytes32_from_low_high: {
+        k: [ExecInstr(Bytes32FromLowHigh(_, _, _, lo, hi, _, out)), ..],
+        mem: m,
+        status: Running(),
+    } => {
+        k: [
+            StoreOrFail(
+                DecodeVar(out),
+                EvalBytes32FromLowHigh(ResolveOp(m, lo), ResolveOp(m, hi)),
+            ),
+            ..
+        ],
         mem: m,
         status: Running(),
     };
@@ -1042,7 +1289,7 @@ k::rules! {
         mem: m,
         status: Running(),
     } => {
-        k: [CheckBitsStep(ResolveOp(m, v), DecodeNat(bits)), ..],
+        k: [CheckValOrFail(EvalCheckBits(ResolveOp(m, v), DecodeNat(bits))), ..],
         mem: m,
         status: Running(),
     };
@@ -1189,25 +1436,113 @@ k::rules! {
 
 k::sorts! {
     EvalStep: k::KItem;
+    // Result of taking & decoding `EncodedLen(ty)` elements from an `IntList`.
+    TakeRes: k::KResult;
+    // Result of binding a list of `Native` values into `<mem>`.
+    MapOrErr: k::KResult;
+}
+
+#[k::constructors(sort = TakeRes, result = k::KResult, internal)]
+#[rustfmt::skip]
+pub enum TakeResCtor {
+    #[k::syntax("#takeOk({val}, {rest})")] TakeOk { val: ZkirVal, rest: IntList },
+    #[k::syntax("#takeErr({msg})")] TakeErr { msg: string::String },
+}
+
+#[k::constructors(sort = MapOrErr, result = k::KResult, internal)]
+#[rustfmt::skip]
+pub enum MapOrErrCtor {
+    #[k::syntax("#okMap({mem})")] OkMap { mem: Map<string::String, ZkirVal> },
+    #[k::syntax("#errMap({msg})")] ErrMap { msg: string::String },
+}
+
+#[k::function(total, internal)]
+pub fn TakeAndDecode(ty: Term<RtType>, queue: Term<IntList>) -> Term<TakeRes> {
+    if !IsTypeValid(ty) {
+        TakeResCtor::TakeErr("invalid type")
+    } else if IntListLen(queue) < EncodedLen(ty) {
+        TakeResCtor::TakeErr("input or transcript underflow")
+    } else {
+        WrapTakeDecode(
+            DecodeTypedFrs(ty, TakeIntList(EncodedLen(ty), queue)),
+            DropIntList(EncodedLen(ty), queue),
+        )
+    }
+}
+
+#[k::function(total, internal)]
+pub fn WrapTakeDecode(res: Term<ValOrErr>, rest: Term<IntList>) -> Term<TakeRes>;
+
+k::equations! {
+    for WrapTakeDecode;
+    use ValOrErrCtor::*;
+    use TakeResCtor::*;
+
+    wrap_td_ok:  (OkVal(val), rest) => TakeOk(val, rest);
+    wrap_td_err: (ErrVal(msg), _) => TakeErr(msg);
+}
+
+#[k::function(total, internal)]
+pub fn BindNativesMap(
+    mem: Term<Map<string::String, ZkirVal>>,
+    vals: Term<IntsOrErr>,
+    outs: Term<StrList>,
+) -> Term<MapOrErr>;
+
+k::equations! {
+    for BindNativesMap;
+    use IntsOrErrCtor::*;
+    use MapOrErrCtor::*;
+
+    bind_nm_err: (_, ErrInts(msg), _) => ErrMap(msg);
+    bind_nm_ok:  (mem, OkInts(xs), outs) => BindNativesLoop(mem, xs, outs);
+}
+
+#[k::function(total, internal)]
+pub fn BindNativesLoop(
+    mem: Term<Map<string::String, ZkirVal>>,
+    xs: Term<IntList>,
+    outs: Term<StrList>,
+) -> Term<MapOrErr>;
+
+k::equations! {
+    for BindNativesLoop;
+    use MapOrErrCtor::*;
+    use ZkirValCtor::*;
+
+    bind_nl_done: (mem, IntListCtor::Nil(), StrListCtor::Nil()) => OkMap(mem);
+    bind_nl_step: (mem, IntListCtor::Cons(x, xs), StrListCtor::Cons(name, names)) =>
+        BindNativesLoop(map::update(mem, name, VNative(x)), xs, names);
+
+    #[k::equation(owise)]
+    bind_nl_arity: (_, _, _) => ErrMap("unexpected output length");
 }
 
 #[k::constructors(sort = EvalStep, result = k::KResult, internal)]
 #[rustfmt::skip]
 pub enum EvalStepCtor {
+    #[k::syntax("#checkCircuitValid({syntax_only}, {docomm}, {types_ok})")]
+    CheckCircuitValid { syntax_only: Bool, docomm: Bool, types_ok: Bool },
+    #[k::syntax("#applyInputTake({name}, {res}, {rest})")]
+    ApplyInputTake {
+        name: string::String,
+        res: TakeRes,
+        rest: crate::semantics::InputDeclList,
+    },
+    #[k::syntax("#applyTxTake({is_pub}, {name}, {res})")]
+    ApplyTxTake { is_pub: Bool, name: string::String, res: TakeRes },
+    #[k::syntax("#applyTxDefault({valid}, {ty}, {out})")]
+    ApplyTxDefault { valid: Bool, ty: RtType, out: string::String },
     #[k::syntax("#setPreimageList({slot}, {res})")]
     SetPreimageList { slot: Int, res: IntsOrErr },
     #[k::syntax("#storeOrFail({name}, {res})")]
     StoreOrFail { name: string::String, res: ValOrErr },
+    #[k::syntax("#applyMapOrFail({res})")]
+    ApplyMapOrFail { res: MapOrErr },
     #[k::syntax("#checkValOrFail({res})")]
     CheckValOrFail { res: ValOrErr },
     #[k::syntax("#checkAssertStep({res})")]
     CheckAssertStep { res: ValOrErr },
-    #[k::syntax("#checkBitsStep({res}, {bits})")]
-    CheckBitsStep { res: ValOrErr, bits: Int },
-    #[k::syntax("#execEncodeStep({res}, {outs})")]
-    ExecEncodeStep { res: ValOrErr, outs: crate::semantics::StrList },
-    #[k::syntax("#execDivModStep({res}, {bits}, {outs})")]
-    ExecDivModStep { res: ValOrErr, bits: Int, outs: crate::semantics::StrList },
     #[k::syntax("#execTranscriptRead({is_pub}, {guard}, {ty}, {out})")]
     ExecTranscriptRead {
         is_pub: Bool,
@@ -1231,12 +1566,86 @@ k::rules! {
     use ExecStatusCtor::*;
     use IntListCtor::*;
     use IntsOrErrCtor::*;
+    use MapOrErrCtor::*;
     use SkipItemCtor::*;
     use SkipListCtor::*;
-    use StrListCtor::*;
+    use TakeResCtor::*;
     use ValListCtor::*;
     use ValOrErrCtor::*;
     use ZkirValCtor::*;
+
+    // -- CheckCircuitValid --
+    check_circuit_valid_bad_type: {
+        k: [CheckCircuitValid(_, _, false), ..],
+        status: Running(),
+    } => {
+        k: [Fail("invalid type in circuit signature"), ..],
+        status: Running(),
+    };
+
+    check_circuit_valid_syntax_only: {
+        k: [CheckCircuitValid(true, _, true), ..],
+        status: Running(),
+    } => {
+        k: [..],
+        status: Done(),
+    };
+
+    check_circuit_valid_exec_ok: {
+        k: [CheckCircuitValid(false, false, true), ..],
+        status: Running(),
+    } => {
+        k: [..],
+        status: Running(),
+    };
+
+    check_circuit_valid_exec_docomm_unsupported: {
+        k: [CheckCircuitValid(false, true, true), ..],
+        status: Running(),
+    } => {
+        k: [Fail("communications commitment requires Poseidon (M1.4)"), ..],
+        status: Running(),
+    };
+
+    // -- ApplyInputTake --
+    apply_input_take_ok: {
+        k: [ApplyInputTake(name, TakeOk(val, rest_raws), rest_decls), ..],
+        rawinputs: _,
+        mem: m,
+        status: Running(),
+    } => {
+        k: [BindInputs(rest_decls), ..],
+        rawinputs: rest_raws,
+        mem: map::update(m, name, val),
+        status: Running(),
+    };
+
+    apply_input_take_err: {
+        k: [ApplyInputTake(_, TakeErr(msg), _), ..],
+        status: Running(),
+    } => {
+        k: [Fail(msg), ..],
+        status: Running(),
+    };
+
+    // -- ApplyMapOrFail --
+    apply_map_ok: {
+        k: [ApplyMapOrFail(OkMap(new_m)), ..],
+        mem: _,
+        status: Running(),
+    } => {
+        k: [..],
+        mem: new_m,
+        status: Running(),
+    };
+
+    apply_map_err: {
+        k: [ApplyMapOrFail(ErrMap(msg)), ..],
+        status: Running(),
+    } => {
+        k: [Fail(msg), ..],
+        status: Running(),
+    };
 
     // -- SetPreimageList --
     set_preimage_err: {
@@ -1357,183 +1766,12 @@ k::rules! {
         status: Running(),
     };
 
+    #[k::rule(owise)]
     check_assert_wrong_type: {
-        k: [CheckAssertStep(OkVal(VBool(_))), ..],
+        k: [CheckAssertStep(OkVal(_)), ..],
         status: Running(),
     } => {
         k: [Fail("expected boolean"), ..],
-        status: Running(),
-    };
-
-    // -- CheckBitsStep --
-    check_bits_err: {
-        k: [CheckBitsStep(ErrVal(msg), _), ..],
-        status: Running(),
-    } => {
-        k: [Fail(msg), ..],
-        status: Running(),
-    };
-
-    #[k::requires(bits >= FR_BITS)]
-    check_bits_excessive: {
-        k: [CheckBitsStep(OkVal(VNative(_)), bits), ..],
-        status: Running(),
-    } => {
-        k: [Fail("excessive bit bound"), ..],
-        status: Running(),
-    };
-
-    #[k::requires(bits < FR_BITS && v < Pow2(bits))]
-    check_bits_ok: {
-        k: [CheckBitsStep(OkVal(VNative(v)), bits), ..],
-        status: Running(),
-    } => {
-        k: [..],
-        status: Running(),
-    };
-
-    #[k::rule(owise)]
-    check_bits_oob: {
-        k: [CheckBitsStep(OkVal(VNative(_)), _), ..],
-        status: Running(),
-    } => {
-        k: [Fail("bit bound failed"), ..],
-        status: Running(),
-    };
-
-    check_bits_wrong_type: {
-        k: [CheckBitsStep(OkVal(VBool(_)), _), ..],
-        status: Running(),
-    } => {
-        k: [Fail("constrain_bits expects Native operand"), ..],
-        status: Running(),
-    };
-
-    // -- ExecEncodeStep (M1.1: Native and Bool encode to 1 Fr) --
-    encode_step_err: {
-        k: [ExecEncodeStep(ErrVal(msg), _), ..],
-        status: Running(),
-    } => {
-        k: [Fail(msg), ..],
-        status: Running(),
-    };
-
-    encode_step_ok: {
-        k: [ExecEncodeStep(OkVal(val), StrListCtor::Cons(out, StrListCtor::Nil())), ..],
-        mem: m,
-        status: Running(),
-    } => {
-        k: [..],
-        mem: map::update(m, out, val),
-        status: Running(),
-    };
-
-    encode_step_bad_arity_0: {
-        k: [ExecEncodeStep(OkVal(_), StrListCtor::Nil()), ..],
-        status: Running(),
-    } => {
-        k: [Fail("unexpected output length of encode instruction"), ..],
-        status: Running(),
-    };
-
-    encode_step_bad_arity_many: {
-        k: [ExecEncodeStep(OkVal(_), StrListCtor::Cons(_, StrListCtor::Cons(_, _))), ..],
-        status: Running(),
-    } => {
-        k: [Fail("unexpected output length of encode instruction"), ..],
-        status: Running(),
-    };
-
-    // -- ExecDivModStep --
-    divmod_err: {
-        k: [ExecDivModStep(ErrVal(msg), _, _), ..],
-        status: Running(),
-    } => {
-        k: [Fail(msg), ..],
-        status: Running(),
-    };
-
-    #[k::requires(bits <= FR_STORED_BITS)]
-    divmod_ok: {
-        k: [
-            ExecDivModStep(
-                OkVal(VNative(v)),
-                bits,
-                StrListCtor::Cons(q_name, StrListCtor::Cons(r_name, StrListCtor::Nil())),
-            ),
-            ..
-        ],
-        mem: m,
-        status: Running(),
-    } => {
-        k: [..],
-        mem: map::update(
-            map::update(m, q_name, VNative(int::div_euclid(v, Pow2(bits)))),
-            r_name,
-            VNative(int::rem_euclid(v, Pow2(bits))),
-        ),
-        status: Running(),
-    };
-
-    #[k::requires(bits > FR_STORED_BITS)]
-    divmod_excessive_bits: {
-        k: [
-            ExecDivModStep(
-                OkVal(VNative(_)),
-                bits,
-                StrListCtor::Cons(_, StrListCtor::Cons(_, StrListCtor::Nil())),
-            ),
-            ..
-        ],
-        status: Running(),
-    } => {
-        k: [Fail("excessive bit count"), ..],
-        status: Running(),
-    };
-
-    divmod_wrong_type: {
-        k: [
-            ExecDivModStep(
-                OkVal(VBool(_)),
-                _,
-                StrListCtor::Cons(_, StrListCtor::Cons(_, StrListCtor::Nil())),
-            ),
-            ..
-        ],
-        status: Running(),
-    } => {
-        k: [Fail("div_mod_power_of_two expects Native operand"), ..],
-        status: Running(),
-    };
-
-    divmod_bad_arity_0: {
-        k: [ExecDivModStep(OkVal(_), _, StrListCtor::Nil()), ..],
-        status: Running(),
-    } => {
-        k: [Fail("div_mod_power_of_two requires exactly 2 outputs"), ..],
-        status: Running(),
-    };
-
-    divmod_bad_arity_1: {
-        k: [ExecDivModStep(OkVal(_), _, StrListCtor::Cons(_, StrListCtor::Nil())), ..],
-        status: Running(),
-    } => {
-        k: [Fail("div_mod_power_of_two requires exactly 2 outputs"), ..],
-        status: Running(),
-    };
-
-    divmod_bad_arity_many: {
-        k: [
-            ExecDivModStep(
-                OkVal(_),
-                _,
-                StrListCtor::Cons(_, StrListCtor::Cons(_, StrListCtor::Cons(_, _))),
-            ),
-            ..,
-        ],
-        status: Running(),
-    } => {
-        k: [Fail("div_mod_power_of_two requires exactly 2 outputs"), ..],
         status: Running(),
     };
 
@@ -1548,6 +1786,14 @@ k::rules! {
 
     tx_read_guarded_off: {
         k: [ExecTranscriptRead(_, OkVal(VNative(0)), ty, out), ..],
+        status: Running(),
+    } => {
+        k: [ApplyTxDefault(IsTypeValid(ty), ty, out), ..],
+        status: Running(),
+    };
+
+    tx_read_default_ok: {
+        k: [ApplyTxDefault(true, ty, out), ..],
         mem: m,
         status: Running(),
     } => {
@@ -1556,43 +1802,63 @@ k::rules! {
         status: Running(),
     };
 
-    tx_read_pub_ok: {
+    tx_read_default_bad: {
+        k: [ApplyTxDefault(false, _, _), ..],
+        status: Running(),
+    } => {
+        k: [Fail("invalid type"), ..],
+        status: Running(),
+    };
+
+    tx_read_pub_dispatch: {
         k: [ExecTranscriptRead(true, OkVal(VNative(1)), ty, out), ..],
-        pubtxout: IntListCtor::Cons(raw, rest),
+        pubtxout: q,
         status: Running(),
     } => {
-        k: [StoreOrFail(out, DecodeTypedFr(ty, raw)), ..],
-        pubtxout: rest,
+        k: [ApplyTxTake(true, out, TakeAndDecode(ty, q)), ..],
+        pubtxout: q,
         status: Running(),
     };
 
-    tx_read_pub_empty: {
-        k: [ExecTranscriptRead(true, OkVal(VNative(1)), _, _), ..],
-        pubtxout: IntListCtor::Nil(),
-        status: Running(),
-    } => {
-        k: [Fail("public transcript output underflow"), ..],
-        pubtxout: IntListCtor::Nil(),
-        status: Running(),
-    };
-
-    tx_read_priv_ok: {
+    tx_read_priv_dispatch: {
         k: [ExecTranscriptRead(false, OkVal(VNative(1)), ty, out), ..],
-        privtx: IntListCtor::Cons(raw, rest),
+        privtx: q,
         status: Running(),
     } => {
-        k: [StoreOrFail(out, DecodeTypedFr(ty, raw)), ..],
-        privtx: rest,
+        k: [ApplyTxTake(false, out, TakeAndDecode(ty, q)), ..],
+        privtx: q,
         status: Running(),
     };
 
-    tx_read_priv_empty: {
-        k: [ExecTranscriptRead(false, OkVal(VNative(1)), _, _), ..],
-        privtx: IntListCtor::Nil(),
+    tx_take_pub_ok: {
+        k: [ApplyTxTake(true, out, TakeOk(val, rest)), ..],
+        pubtxout: _,
+        mem: m,
         status: Running(),
     } => {
-        k: [Fail("private transcript underflow"), ..],
-        privtx: IntListCtor::Nil(),
+        k: [..],
+        pubtxout: rest,
+        mem: map::update(m, out, val),
+        status: Running(),
+    };
+
+    tx_take_priv_ok: {
+        k: [ApplyTxTake(false, out, TakeOk(val, rest)), ..],
+        privtx: _,
+        mem: m,
+        status: Running(),
+    } => {
+        k: [..],
+        privtx: rest,
+        mem: map::update(m, out, val),
+        status: Running(),
+    };
+
+    tx_take_err: {
+        k: [ApplyTxTake(_, _, TakeErr(msg)), ..],
+        status: Running(),
+    } => {
+        k: [Fail(msg), ..],
         status: Running(),
     };
 
@@ -1635,8 +1901,9 @@ k::rules! {
         status: Running(),
     };
 
+    #[k::rule(owise)]
     impact_emit_wrong_type: {
-        k: [ExecImpactEmit(OkVal(VBool(_))), ..],
+        k: [ExecImpactEmit(OkVal(_)), ..],
         status: Running(),
     } => {
         k: [Fail("impact expects Native inputs"), ..],

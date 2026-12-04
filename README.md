@@ -52,7 +52,7 @@ kink-flow run      zkir-krs/kink/FLOW.toml zkir-krs/kink/SEMANTIC_MUTATIONS.toml
 ## Milestones
 
 - [x] **M1.1 (`zkir-krs` core slice)**: ZKIR v3.0–3.2 JSON syntax, BLS12-381 `Fr` & `Bool` operational semantics (24 instructions), dual `midnight-zkir` off-circuit + in-circuit `MockProver` oracle, 3-way KINK comparison, `PATTERNS.toml`, grammar & semantic mutation suites, `kink.lock`.
-- [ ] **M1.2**: `Byte` / `Bytes<n>` & encoding instructions (`to_bytes`, `from_bytes`, `reverse`, `slice`, `nth`, `concat`, `bytes_into_natives`, `bytes_from_natives`, deprecated `Bytes32` bridges).
+- [x] **M1.2 (`Byte` & `Bytes<n>`)**: `Byte` & `Bytes<n>` types (`1 <= n <= 2^24`), multi-limb `Fr` encoding/decoding, and all 13 byte instructions (`to_bytes`, `from_bytes` with modular reduction, `reverse`, `slice`, `nth`, `concat`, `bytes_into_natives`, `bytes_from_natives`, plus deprecated ZKIR 3.0 `Bytes32` bridges).
 - [ ] **M1.3**: Elliptic curves (`Jubjub`, `Secp256k1`, `Secp256r1`, `Curve25519`).
 - [ ] **M1.4**: Hash functions (`persistent_hash`, `sha512`, `keccak256`, `transient_hash`, `hash_to_curve`), `communications_commitment`, and real-world `.zkir` corpus.
 - [ ] **Phase 2 (`compact-krs`)**: Compact syntax → typecheck / Witness Protection Pass → operational semantics → ZKIR lowering, differentially tested against `../compact`, `../compact/compact-scheme`, and `zkir-krs`.

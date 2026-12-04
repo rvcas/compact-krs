@@ -4,6 +4,7 @@
 //! - [`eval`]: elaboration of `ZkirCircuit` / `ZkirTest`, execution of all M1.1 ZKIR
 //!   instructions, transcript validation, and `#[k::end]` completion/refusal.
 
+pub mod bytes;
 pub mod eval;
 pub mod field;
 
@@ -11,7 +12,7 @@ use k::Term;
 use k::builtin::{Bool, Int, KSequence, Map, int, map, string};
 
 use crate::ZkirDocument;
-use crate::lexical::{TyBool, TyNative};
+use crate::lexical::{TyBool, TyByte, TyBytes, TyNative};
 use crate::syntax::{
     HexImmElems, HexImmElemsSeq, HexImmList, HexImmListSyntax, Operand, OperandElems,
     OperandElemsSeq, OperandList, OperandListSyntax, TypedInputElems, TypedInputElemsSeq,
@@ -20,7 +21,8 @@ use crate::syntax::{
     ZkirInstrListSyntax, ZkirType, ZkirTypeElems, ZkirTypeElemsSeq, ZkirTypeList,
     ZkirTypeListSyntax,
 };
-use crate::semantics::field::{DecodeHexImm, DecodeVar};
+use crate::semantics::bytes::IntListLen;
+use crate::semantics::field::{DecodeBytesTypeLen, DecodeHexImm, DecodeVar, MAX_BYTES_LEN};
 
 // ---------------------------------------------------------------------------
 // Internal runtime sorts
@@ -70,6 +72,8 @@ k::sorts! {
 pub enum ZkirValCtor {
     #[k::syntax("#vNative({v})")] VNative { v: Int },
     #[k::syntax("#vBool({v})")] VBool { v: Bool },
+    #[k::syntax("#vByte({v})")] VByte { v: Int },
+    #[k::syntax("#vBytes({bs})")] VBytes { bs: IntList },
 }
 
 #[k::constructors(sort = RtType, result = k::KResult, internal)]
@@ -77,6 +81,8 @@ pub enum ZkirValCtor {
 pub enum RtTypeCtor {
     #[k::syntax("#tNative")] TNative(),
     #[k::syntax("#tBool")] TBool(),
+    #[k::syntax("#tByte")] TByte(),
+    #[k::syntax("#tBytes({len})")] TBytes { len: Int },
 }
 
 #[k::constructors(sort = ValList, result = k::KResult, internal)]
@@ -392,6 +398,8 @@ k::equations! {
 
     rtty_native: VNative(_) => TNative();
     rtty_bool:   VBool(_) => TBool();
+    rtty_byte:   VByte(_) => TByte();
+    rtty_bytes:  VBytes(bs) => TBytes(IntListLen(bs));
 }
 
 #[k::function(total, internal)]
@@ -404,9 +412,47 @@ k::equations! {
 
     default_native: TNative() => VNative(0);
     default_bool:   TBool() => VBool(false);
+    default_byte:   TByte() => VByte(0);
+    default_bytes:  TBytes(n) => VBytes(RepeatZeros(n));
 }
 
 #[k::function(total, internal)]
+pub fn IsTypeValid(t: Term<RtType>) -> Term<Bool>;
+
+k::equations! {
+    for IsTypeValid;
+    use RtTypeCtor::*;
+
+    valid_ty_native: TNative() => true;
+    valid_ty_bool:   TBool() => true;
+    valid_ty_byte:   TByte() => true;
+    valid_ty_bytes:  TBytes(n) => n >= 1 && n <= MAX_BYTES_LEN;
+}
+
+#[k::function(total, internal)]
+pub fn AllInputTypesValid(ds: Term<InputDeclList>) -> Term<Bool>;
+
+k::equations! {
+    for AllInputTypesValid;
+    use InputDeclListCtor::*;
+    use InputDeclCtor::*;
+
+    valid_ins_nil:  Nil() => true;
+    valid_ins_cons: Cons(Decl(_, ty), rest) => IsTypeValid(ty) && AllInputTypesValid(rest);
+}
+
+#[k::function(total, internal)]
+pub fn AllOutputTypesValid(ts: Term<RtTypeList>) -> Term<Bool>;
+
+k::equations! {
+    for AllOutputTypesValid;
+    use RtTypeListCtor::*;
+
+    valid_outs_nil:  Nil() => true;
+    valid_outs_cons: Cons(ty, rest) => IsTypeValid(ty) && AllOutputTypesValid(rest);
+}
+
+#[k::function(total, assumed = "ZkirType is TyNative, TyBool, TyByte, or TyBytes", internal)]
 pub fn LowerType(t: Term<ZkirType>) -> Term<RtType>;
 
 k::equations! {
@@ -418,6 +464,12 @@ k::equations! {
 
     #[k::requires(k::is!(TyBool, t))]
     lower_ty_bool: t => TBool();
+
+    #[k::requires(k::is!(TyByte, t))]
+    lower_ty_byte: t => TByte();
+
+    #[k::requires(k::is!(TyBytes, t))]
+    lower_ty_bytes: t => TBytes(DecodeBytesTypeLen(t));
 }
 
 #[k::function(total, internal)]

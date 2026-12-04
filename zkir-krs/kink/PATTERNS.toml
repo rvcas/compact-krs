@@ -1,4 +1,4 @@
-# Independent semantic expectations for zkir-krs M1.1 (verified via `kink-flow query`).
+# Independent semantic expectations for zkir-krs M1.1–M1.2 (verified via `kink-flow query`).
 
 [[pattern]]
 id = "empty-preimage-default-binding"
@@ -55,4 +55,40 @@ pattern = '''
 <status> # done </status>
 <pis> # icons ( 7 , # icons ( 40 , . IntList ) ) </pis>
 <outputs> # vcons ( # vNative ( 40 ) , # vcons ( # vBool ( true ) , # vcons ( # vBool ( false ) , . ValList ) ) ) </outputs>
+'''
+
+[[pattern]]
+id = "byte-and-bytes-io-and-encode"
+programs = ["exec/07_byte_and_bytes_io.zkir-test"]
+pattern = '''
+<status> # done </status>
+<pis> # icons ( 5 , # icons ( 1 , # icons ( 0 , # icons ( 1 , # icons ( 0 , # icons ( 127 , # icons ( 0 , # icons ( 8208 , # icons ( 171 , # icons ( 0 , . IntList ) ) ) ) ) ) ) ) ) ) </pis>
+<outputs> # vcons ( # vByte ( 7 ) , # vcons ( # vBytes ( # icons ( 1 , # icons ( 2 , # icons ( 3 , # icons ( 4 , . IntList ) ) ) ) ) , . ValList ) ) </outputs>
+'''
+
+[[pattern]]
+id = "to-from-bytes-and-33byte-reduction"
+programs = ["exec/08_to_from_bytes_and_reduction.zkir-test"]
+pattern = '''
+<status> # done </status>
+<pis> # icons ( 8 , # icons ( 1 , # icons ( 10920338887063814464675503992315976177888879664585288394250266608035967270911 , # icons ( 1 , # icons ( 256 , # icons ( 4660 , . IntList ) ) ) ) ) ) </pis>
+<outputs> # vcons ( # vNative ( 10920338887063814464675503992315976177888879664585288394250266608035967270911 ) , # vcons ( # vBytes ( _:IntList ) , . ValList ) ) </outputs>
+'''
+
+[[pattern]]
+id = "slice-nth-concat-reverse"
+programs = ["exec/09_slice_nth_concat_reverse.zkir-test"]
+pattern = '''
+<status> # done </status>
+<pis> # icons ( 9 , # icons ( 857879330 , # icons ( 51 , . IntList ) ) ) </pis>
+<outputs> # vcons ( # vBytes ( # icons ( 34 , # icons ( 51 , # icons ( 34 , # icons ( 51 , . IntList ) ) ) ) ) , # vcons ( # vByte ( 34 ) , . ValList ) ) </outputs>
+'''
+
+[[pattern]]
+id = "deprecated-bytes32-bridges"
+programs = ["exec/10_deprecated_bytes32_bridges.zkir-test"]
+pattern = '''
+<status> # done </status>
+<pis> # icons ( 10 , # icons ( 1 , # icons ( 2 , # icons ( 904625697166532776746648320380374280103671755200316906558262375061821325313 , . IntList ) ) ) ) </pis>
+<outputs> # vcons ( # vNative ( 904625697166532776746648320380374280103671755200316906558262375061821325313 ) , . ValList ) </outputs>
 '''
