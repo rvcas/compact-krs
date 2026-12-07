@@ -1,0 +1,11 @@
+@run bad_enum(5) @contract
+pragma language_version >= 0.16;
+
+export enum Color {
+  Red,
+  Green,
+}
+
+export pure circuit bad_enum(x: Uint<8>): Color {
+  return x as Color;
+}

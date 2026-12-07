@@ -1,0 +1,48 @@
+pragma language_version >= 0.16;
+
+import CompactStandardLibrary;
+
+module Math {
+  export struct Pair {
+    lo: Field;
+    hi: Field;
+  }
+
+  circuit internal_add(a: Field, b: Field): Field {
+    return a + b;
+  }
+
+  export pure circuit sum_pair(p: Pair): Field {
+    return internal_add(p.lo, p.hi);
+  }
+}
+
+module FixedBuf<#N, T> {
+  export struct Buf {
+    items: Vector<N, T>;
+  }
+
+  export pure circuit head_item(b: Buf): T {
+    return b.items[0];
+  }
+}
+
+import Math prefix m_;
+import { Buf as FieldBuf2, head_item as buf_head } from FixedBuf<2, Field>;
+
+pure circuit exposed_helper(x: Field): Field {
+  const p = m_Pair { lo: x, hi: 2 };
+  const b = FieldBuf2 { items: [x, 9 as Field] };
+  return m_sum_pair(p) + buf_head(b);
+}
+
+export { exposed_helper };
+
+export pure circuit stdlib_types(x: Field): [Maybe<Field>, Either<Field, Boolean>] {
+  const m1: Maybe<Field> = some<Field>(x);
+  const m2: Maybe<Field> = none<Field>();
+  const e1: Either<Field, Boolean> = left<Field, Boolean>(x);
+  const e2: Either<Field, Boolean> = right<Field, Boolean>(true);
+  assert(m1.is_some && !m2.is_some && e1.is_left && !e2.is_left, "stdlib");
+  return [m1, e1];
+}

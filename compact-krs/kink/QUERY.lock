@@ -102,3 +102,43 @@ witness = "exec/13_bytes_explicit_and_zero.compact-test"
 id = "exec-14-untaken-branch-witness"
 status = "hit"
 witness = "exec/14_untaken_branch_witness.compact-test"
+
+[[query.pattern]]
+id = "exec-15-structs-and-spread"
+status = "hit"
+witness = "exec/15_structs_and_spread.compact-test"
+
+[[query.pattern]]
+id = "exec-16-enums-and-casts"
+status = "hit"
+witness = "exec/16_enums_and_casts.compact-test"
+
+[[query.pattern]]
+id = "exec-17-for-loops"
+status = "hit"
+witness = "exec/17_for_loops.compact-test"
+
+[[query.pattern]]
+id = "exec-18-map-and-fold"
+status = "hit"
+witness = "exec/18_map_and_fold.compact-test"
+
+[[query.pattern]]
+id = "exec-19-slice-pad-bytes-spread"
+status = "hit"
+witness = "exec/19_slice_pad_bytes_spread.compact-test"
+
+[[query.pattern]]
+id = "exec-20-generics-and-modules"
+status = "hit"
+witness = "exec/20_generics_and_modules.compact-test"
+
+[[query.pattern]]
+id = "exec-21-stdlib-maybe-either"
+status = "hit"
+witness = "exec/21_stdlib_maybe_either.compact-test"
+
+[[query.pattern]]
+id = "exec-22-ledger-adts-writes"
+status = "hit"
+witness = "exec/22_ledger_adts_writes.compact-test"

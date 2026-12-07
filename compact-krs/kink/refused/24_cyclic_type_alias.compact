@@ -1,0 +1,8 @@
+pragma language_version >= 0.16;
+
+type A = B;
+type B = A;
+
+export pure circuit f(x: A): Field {
+  return 0;
+}

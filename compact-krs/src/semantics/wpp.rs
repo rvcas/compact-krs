@@ -1,24 +1,32 @@
-//! Witness Protection Pass (WPP) for Midnight Compact (M2.1).
+//! Witness Protection Pass (WPP) for Midnight Compact (M2.2).
 //!
 //! Tracks private data taint across a 3-level lattice (`#tClean` < `#tParam` < `#tWitness`):
-//! - Exported circuit parameters enter with `#tParam`.
+//! - Constructor & exported circuit parameters enter with `#tParam`.
 //! - `witness` function calls return `#tWitness`.
 //! - `disclose(e)` checks `e` for nested leaks and returns `#tClean`.
-//! - Ledger operations reject any tainted argument (`!= #tClean`) OR tainted control guard (`!= #tClean`).
-//! - Exported circuit return values reject `#tWitness` (while allowing `#tParam`, matching upstream Compact).
+//! - Ledger operations (including chained `Map.lookup` keys) reject any tainted argument
+//!   OR tainted control guard, except `kernel.claimContractCall`'s 3rd `comm` argument
+//!   which declares `(discloses nothing)`.
+//! - Exported circuit return values reject `#tWitness` (while allowing `#tParam`).
 
 use k::builtin::string::String;
-use k::builtin::Bool;
+use k::builtin::{Bool, Int};
 use k::{KResult, Term};
 
-use crate::semantics::check::{
-    CircuitEnv, CircuitEnvCtor, DeclTable, DeclTableCtor, LookupCircuit, LookupWitness,
-    OptCircuit, OptCircuitCtor, OptWitness, OptWitnessCtor, ParamSigList, ParamSigListCtor,
-    ThenCheckErr,
+use crate::semantics::check::ThenCheckErr;
+use crate::semantics::decls_env::{
+    CircuitEnv, CircuitEnvCtor, CtorOpt, CtorOptCtor, DeclTable, DeclTableCtor, LookupCircuit,
+    LookupWitness, OptCircuit, OptCircuitCtor, OptWitness, OptWitnessCtor,
 };
 use crate::semantics::values::{ErrOrOk, ErrOrOkCtor, IdToStr};
-use crate::syntax::exprs::{ArgGroup, CompactExpr, ExprElems};
-use crate::syntax::stmts::{CompactBlock, CompactStmt, StmtSeq};
+use crate::syntax::decls::{Param, ParamElems, ParamGroup};
+use crate::syntax::exprs::{
+    ArgGroup, ArrowParam, ArrowParamElems, ArrowParamGroup, CompactExpr, ExprPairList, FunExpr,
+    StructArg, StructArgElems, TupleArg, TupleArgPairList,
+};
+use crate::syntax::stmts::{
+    CompactBlock, CompactPat, CompactStmt, PatElems, StmtSeq, StructPatElems, StructPatField,
+};
 
 k::sorts! {
     TaintLevel: KResult;
@@ -80,7 +88,7 @@ pub enum WppStmtResCtor {
 }
 
 // ============================================================================
-// Taint lattice operations
+// Taint lattice & environment helpers
 // ============================================================================
 
 #[k::function(total, internal)]
@@ -144,28 +152,197 @@ pub fn LookupTaintStep(
 }
 
 #[k::function(total, internal)]
-pub fn BindParamTaints(ps: Term<ParamSigList>, lvl: Term<TaintLevel>) -> Term<TaintEnv>;
+pub fn BindParamGroupTaints(ps: Term<ParamGroup>, lvl: Term<TaintLevel>) -> Term<TaintEnv>;
 
 k::equations! {
-    for BindParamTaints;
-    use ParamSigListCtor::*;
+    for BindParamGroupTaints;
+    use crate::syntax::decls::ParamGroupSyntax::*;
     use TaintEnvCtor::*;
-    bpt_nil: (PsNil(), _) => TnvNil();
-    bpt_cons: (PsCons(n, _, t), lvl) => TnvCons(n, lvl, BindParamTaints(t, lvl));
+    bpgt_empty: (EmptyParams(), _) => TnvNil();
+    bpgt_args: (Params(es), lvl) => BindParamElemsTaints(es, lvl);
 }
 
 #[k::function(total, internal)]
-pub fn ZipParamTaints(ps: Term<ParamSigList>, ts: Term<TaintList>) -> Term<TaintEnv>;
+pub fn BindParamElemsTaints(es: Term<ParamElems>, lvl: Term<TaintLevel>) -> Term<TaintEnv>;
 
 k::equations! {
-    for ZipParamTaints;
-    use ParamSigListCtor::*;
+    for BindParamElemsTaints;
+    use crate::syntax::decls::ParamElemsSyntax::*;
+    use TaintEnvCtor::*;
+    bpet_cons: (Cons(p, t), lvl) => BindOneParamTaint(p, lvl, BindParamElemsTaints(t, lvl));
+    #[k::equation(owise)]
+    bpet_single: (p, lvl) => BindOneParamTaint(p, lvl, TnvNil());
+}
+
+#[k::function(total, internal)]
+pub fn BindOneParamTaint(
+    p: Term<Param>,
+    lvl: Term<TaintLevel>,
+    tail: Term<TaintEnv>,
+) -> Term<TaintEnv>;
+
+k::equations! {
+    for BindOneParamTaint;
+    use crate::syntax::decls::ParamSyntax::*;
+    use TaintEnvCtor::*;
+    bopt_go: (ParamDecl(id, _), lvl, tail) => TnvCons(IdToStr(id), lvl, tail);
+}
+
+#[k::function(total, internal)]
+pub fn ZipParamGroupTaints(ps: Term<ParamGroup>, ts: Term<TaintList>) -> Term<TaintEnv>;
+
+k::equations! {
+    for ZipParamGroupTaints;
+    use crate::syntax::decls::ParamGroupSyntax::*;
+    use TaintEnvCtor::*;
+    zpgt_empty: (EmptyParams(), _) => TnvNil();
+    zpgt_args: (Params(es), ts) => ZipParamElemsTaints(es, ts);
+}
+
+#[k::function(total, internal)]
+pub fn ZipParamElemsTaints(es: Term<ParamElems>, ts: Term<TaintList>) -> Term<TaintEnv>;
+
+k::equations! {
+    for ZipParamElemsTaints;
+    use crate::syntax::decls::ParamElemsSyntax::*;
     use TaintListCtor::*;
     use TaintEnvCtor::*;
-    zpt_nil: (PsNil(), _) => TnvNil();
-    zpt_cons: (PsCons(n, _, pt), TlCons(h, tt)) => TnvCons(n, h, ZipParamTaints(pt, tt));
+    zpet_cc: (Cons(p, pt), TlCons(h, tt)) => BindOneParamTaint(p, h, ZipParamElemsTaints(pt, tt));
+    zpet_cnil: (Cons(_, _), TlNil()) => TnvNil();
     #[k::equation(owise)]
-    zpt_other: (_, _) => TnvNil();
+    zpet_single: (p, ts) => ZipParamLastTaint(p, ts);
+}
+
+#[k::function(total, internal)]
+pub fn ZipParamLastTaint(p: Term<Param>, ts: Term<TaintList>) -> Term<TaintEnv>;
+
+k::equations! {
+    for ZipParamLastTaint;
+    use TaintListCtor::*;
+    use TaintEnvCtor::*;
+    zplt_ok: (p, TlCons(h, _)) => BindOneParamTaint(p, h, TnvNil());
+    #[k::equation(owise)]
+    zplt_nil: (_, _) => TnvNil();
+}
+
+#[k::function(total, internal)]
+pub fn BindPatTaint(pat: Term<CompactPat>, lvl: Term<TaintLevel>, env: Term<TaintEnv>) -> Term<TaintEnv>;
+
+k::equations! {
+    for BindPatTaint;
+    use crate::syntax::stmts::CompactPatSyntax::*;
+    use TaintEnvCtor::*;
+    bpt_id: (PatId(id), lvl, env) => TnvCons(IdToStr(id), lvl, env);
+    bpt_tup: (PatTuple(es), lvl, env) => BindPatElemsTaint(es, lvl, env);
+    bpt_st: (PatStruct(fs), lvl, env) => BindStructPatTaint(fs, lvl, env);
+}
+
+#[k::function(total, internal)]
+pub fn BindPatElemsTaint(
+    es: Term<PatElems>,
+    lvl: Term<TaintLevel>,
+    env: Term<TaintEnv>,
+) -> Term<TaintEnv>;
+
+k::equations! {
+    for BindPatElemsTaint;
+    use crate::syntax::stmts::PatElemsSyntax::*;
+    bpet2_cons: (Cons(h, t), lvl, env) => BindPatElemsTaint(t, lvl, BindPatTaint(h, lvl, env));
+    #[k::equation(owise)]
+    bpet2_single: (p, lvl, env) => BindPatTaint(p, lvl, env);
+}
+
+#[k::function(total, internal)]
+pub fn BindStructPatTaint(
+    fs: Term<StructPatElems>,
+    lvl: Term<TaintLevel>,
+    env: Term<TaintEnv>,
+) -> Term<TaintEnv>;
+
+k::equations! {
+    for BindStructPatTaint;
+    use crate::syntax::stmts::StructPatElemsSyntax::*;
+    bspt_cons: (Cons(h, t), lvl, env) =>
+        BindStructPatTaint(t, lvl, BindOneStructPatTaint(h, lvl, env));
+    #[k::equation(owise)]
+    bspt_single: (f, lvl, env) => BindOneStructPatTaint(f, lvl, env);
+}
+
+#[k::function(total, internal)]
+pub fn BindOneStructPatTaint(
+    f: Term<StructPatField>,
+    lvl: Term<TaintLevel>,
+    env: Term<TaintEnv>,
+) -> Term<TaintEnv>;
+
+k::equations! {
+    for BindOneStructPatTaint;
+    use crate::syntax::stmts::StructPatFieldSyntax::*;
+    use TaintEnvCtor::*;
+    bospt_short: (SpShort(id), lvl, env) => TnvCons(IdToStr(id), lvl, env);
+    bospt_bind: (SpBind(_, pat), lvl, env) => BindPatTaint(pat, lvl, env);
+}
+
+#[k::function(total, internal)]
+pub fn ZipArrowParamsTaints(
+    ps: Term<ArrowParamGroup>,
+    ts: Term<TaintList>,
+    outer: Term<TaintEnv>,
+) -> Term<TaintEnv>;
+
+k::equations! {
+    for ZipArrowParamsTaints;
+    use crate::syntax::exprs::ArrowParamGroupSyntax::*;
+    zapt_empty: (EmptyArrowParams(), _, outer) => outer;
+    zapt_args: (ArrowParams(es), ts, outer) => ZipArrowParamElemsTaints(es, ts, outer);
+}
+
+#[k::function(total, internal)]
+pub fn ZipArrowParamElemsTaints(
+    es: Term<ArrowParamElems>,
+    ts: Term<TaintList>,
+    outer: Term<TaintEnv>,
+) -> Term<TaintEnv>;
+
+k::equations! {
+    for ZipArrowParamElemsTaints;
+    use crate::syntax::exprs::ArrowParamElemsSyntax::*;
+    use TaintListCtor::*;
+    zapet_cc: (Cons(p, pt), TlCons(h, tt), outer) =>
+        BindOneArrowParamTaint(p, h, ZipArrowParamElemsTaints(pt, tt, outer));
+    zapet_cnil: (Cons(_, _), TlNil(), outer) => outer;
+    #[k::equation(owise)]
+    zapet_single: (p, ts, outer) => ZipArrowParamLastTaint(p, ts, outer);
+}
+
+#[k::function(total, internal)]
+pub fn ZipArrowParamLastTaint(
+    p: Term<ArrowParam>,
+    ts: Term<TaintList>,
+    outer: Term<TaintEnv>,
+) -> Term<TaintEnv>;
+
+k::equations! {
+    for ZipArrowParamLastTaint;
+    use TaintListCtor::*;
+    zaplt_ok: (p, TlCons(h, _), outer) => BindOneArrowParamTaint(p, h, outer);
+    #[k::equation(owise)]
+    zaplt_nil: (_, _, outer) => outer;
+}
+
+#[k::function(total, internal)]
+pub fn BindOneArrowParamTaint(
+    p: Term<ArrowParam>,
+    lvl: Term<TaintLevel>,
+    tail: Term<TaintEnv>,
+) -> Term<TaintEnv>;
+
+k::equations! {
+    for BindOneArrowParamTaint;
+    use crate::syntax::exprs::ArrowParamSyntax::*;
+    use TaintEnvCtor::*;
+    boapt_u: (ApUntyped(id), lvl, tail) => TnvCons(IdToStr(id), lvl, tail);
+    boapt_t: (ApTyped(id, _), lvl, tail) => TnvCons(IdToStr(id), lvl, tail);
 }
 
 #[k::function(total, internal)]
@@ -176,6 +353,17 @@ k::equations! {
     use TaintListCtor::*;
     atil_nil: TlNil() => false;
     atil_cons: TlCons(h, t) => IsTainted(h) || AnyTaintedInList(t);
+}
+
+#[k::function(total, internal)]
+pub fn AnyTaintedSkipIdx(ts: Term<TaintList>, idx: Term<Int>, skip: Term<Int>) -> Term<Bool>;
+
+k::equations! {
+    for AnyTaintedSkipIdx;
+    use TaintListCtor::*;
+    atsi_nil: (TlNil(), _, _) => false;
+    atsi_cons: (TlCons(h, t), i, skip) =>
+        ((i != skip) && IsTainted(h)) || AnyTaintedSkipIdx(t, i + 1, skip);
 }
 
 #[k::function(total, internal)]
@@ -199,7 +387,35 @@ pub fn CheckWppAll(tbl: Term<DeclTable>) -> Term<ErrOrOk>;
 k::equations! {
     for CheckWppAll;
     use DeclTableCtor::*;
-    cwa_go: Decls(l, w, c) => CheckWppCircuits(c, Decls(l, w, c));
+    cwa_go: Decls(td, m, l, ctor, w, c, std) =>
+        ThenCheckErr(
+            CheckWppCtor(ctor, Decls(td, m, l, ctor, w, c, std)),
+            CheckWppCircuits(c, Decls(td, m, l, ctor, w, c, std)),
+        );
+}
+
+#[k::function(total, internal)]
+pub fn CheckWppCtor(ctor: Term<CtorOpt>, tbl: Term<DeclTable>) -> Term<ErrOrOk>;
+
+k::equations! {
+    for CheckWppCtor;
+    use CtorOptCtor::*;
+    use ErrOrOkCtor::*;
+    use TaintLevelCtor::*;
+    cwct_none: (NoCtor(), _) => OkUnit();
+    cwct_some: (SomeCtor(ps, body), tbl) =>
+        FinishCtorWpp(WppBlock(body, BindParamGroupTaints(ps, TParam()), TClean(), tbl));
+}
+
+#[k::function(total, internal)]
+pub fn FinishCtorWpp(res: Term<WppStmtRes>) -> Term<ErrOrOk>;
+
+k::equations! {
+    for FinishCtorWpp;
+    use WppStmtResCtor::*;
+    use ErrOrOkCtor::*;
+    fcw_err: WsErr(msg) => ErrMsg(msg);
+    fcw_ok: WsOk(_, _) => OkUnit();
 }
 
 #[k::function(total, internal)]
@@ -211,12 +427,12 @@ k::equations! {
     use ErrOrOkCtor::*;
     use TaintLevelCtor::*;
     cwc_nil: (CirNil(), _) => OkUnit();
-    cwc_exp: (CirCons(_, true, _, params, _, body, rest), tbl) =>
+    cwc_exp: (CirCons(_, true, _, _, ps, _, body, _, rest), tbl) =>
         ThenCheckErr(
-            FinishExportedWpp(WppBlock(body, BindParamTaints(params, TParam()), TClean(), tbl)),
+            FinishExportedWpp(WppBlock(body, BindParamGroupTaints(ps, TParam()), TClean(), tbl)),
             CheckWppCircuits(rest, tbl),
         );
-    cwc_priv: (CirCons(_, false, _, _, _, _, rest), tbl) => CheckWppCircuits(rest, tbl);
+    cwc_priv: (CirCons(_, false, _, _, _, _, _, _, rest), tbl) => CheckWppCircuits(rest, tbl);
 }
 
 #[k::function(total, internal)]
@@ -318,19 +534,41 @@ k::equations! {
     use WppStmtResCtor::*;
     use TaintLevelCtor::*;
 
-    ws_ci: (ConstInfer(name, init), env, guard, tbl) =>
-        WppConst(IdToStr(name), WppExpr(init, env, guard, tbl), env);
-    ws_ct: (ConstTyped(name, _, init), env, guard, tbl) =>
-        WppConst(IdToStr(name), WppExpr(init, env, guard, tbl), env);
+    ws_ci: (ConstInfer(pat, init), env, guard, tbl) =>
+        WppConst(pat, WppExpr(init, env, guard, tbl), env);
+    ws_ct: (ConstTyped(pat, _, init), env, guard, tbl) =>
+        WppConst(pat, WppExpr(init, env, guard, tbl), env);
     ws_ru: (ReturnUnit(), env, _, _) => WsOk(env, TClean());
     ws_rv: (ReturnVal(e), env, guard, tbl) =>
         WppReturn(WppExpr(e, env, guard, tbl), env, guard);
-    ws_as: (AssignStmt(_, rhs), env, guard, tbl) =>
-        WppLedgerWrite(WppExpr(rhs, env, guard, tbl), env, guard);
-    ws_aa: (AddAssignStmt(_, rhs), env, guard, tbl) =>
-        WppLedgerWrite(WppExpr(rhs, env, guard, tbl), env, guard);
-    ws_sa: (SubAssignStmt(_, rhs), env, guard, tbl) =>
-        WppLedgerWrite(WppExpr(rhs, env, guard, tbl), env, guard);
+    ws_as: (AssignStmt(target, rhs), env, guard, tbl) =>
+        WppLedgerWriteWithTarget(
+            WppLedgerChainBase(target, env, guard, tbl),
+            WppExpr(rhs, env, guard, tbl),
+            env,
+            guard,
+        );
+    ws_aa: (AddAssignStmt(target, rhs), env, guard, tbl) =>
+        WppLedgerWriteWithTarget(
+            WppLedgerChainBase(target, env, guard, tbl),
+            WppExpr(rhs, env, guard, tbl),
+            env,
+            guard,
+        );
+    ws_sa: (SubAssignStmt(target, rhs), env, guard, tbl) =>
+        WppLedgerWriteWithTarget(
+            WppLedgerChainBase(target, env, guard, tbl),
+            WppExpr(rhs, env, guard, tbl),
+            env,
+            guard,
+        );
+    ws_fr: (ForRangeStmt(id, _, _, body), env, guard, tbl) =>
+        WppRestoreScope(
+            WppStmt(body, TaintEnvCtor::TnvCons(IdToStr(id), TClean(), env), guard, tbl),
+            env,
+        );
+    ws_fe: (ForEachStmt(id, iter, body), env, guard, tbl) =>
+        WppForEach(IdToStr(id), WppExpr(iter, env, guard, tbl), body, env, guard, tbl);
     ws_ex: (ExprStmt(e), env, guard, tbl) => WppExprStmt(WppExpr(e, env, guard, tbl), env);
     ws_bk: (BlockStmt(b), env, guard, tbl) =>
         WppRestoreScope(WppBlock(b, env, guard, tbl), env);
@@ -342,7 +580,7 @@ k::equations! {
 
 #[k::function(total, internal)]
 pub fn WppConst(
-    name: Term<String>,
+    pat: Term<CompactPat>,
     init: Term<WppExprRes>,
     env: Term<TaintEnv>,
 ) -> Term<WppStmtRes>;
@@ -351,10 +589,9 @@ k::equations! {
     for WppConst;
     use WppExprResCtor::*;
     use WppStmtResCtor::*;
-    use TaintEnvCtor::*;
     use TaintLevelCtor::*;
     wc_err: (_, WeErr(msg), _) => WsErr(msg);
-    wc_ok: (name, WeOk(t), env) => WsOk(TnvCons(name, t, env), TClean());
+    wc_ok: (pat, WeOk(t), env) => WsOk(BindPatTaint(pat, t, env), TClean());
 }
 
 #[k::function(total, internal)]
@@ -373,18 +610,20 @@ k::equations! {
 }
 
 #[k::function(total, internal)]
-pub fn WppLedgerWrite(
+pub fn WppLedgerWriteWithTarget(
+    base_res: Term<WppExprRes>,
     rhs: Term<WppExprRes>,
     env: Term<TaintEnv>,
     guard: Term<TaintLevel>,
 ) -> Term<WppStmtRes>;
 
 k::equations! {
-    for WppLedgerWrite;
+    for WppLedgerWriteWithTarget;
     use WppExprResCtor::*;
     use WppStmtResCtor::*;
-    wlw_err: (WeErr(msg), _, _) => WsErr(msg);
-    wlw_ok: (WeOk(t), env, guard) => CheckLedgerLeak(t, guard, env);
+    wlwwt_eb: (WeErr(msg), _, _, _) => WsErr(msg);
+    wlwwt_er: (WeOk(_), WeErr(msg), _, _) => WsErr(msg);
+    wlwwt_ok: (WeOk(_), WeOk(t), env, guard) => CheckLedgerLeak(t, guard, env);
 }
 
 #[k::function(total, internal)]
@@ -400,6 +639,28 @@ pub fn CheckLedgerLeak(
     } else {
         WppStmtResCtor::WsOk(env, TaintLevelCtor::TClean())
     }
+}
+
+#[k::function(total, internal)]
+pub fn WppForEach(
+    name: Term<String>,
+    iter: Term<WppExprRes>,
+    body: Term<CompactStmt>,
+    env: Term<TaintEnv>,
+    guard: Term<TaintLevel>,
+    tbl: Term<DeclTable>,
+) -> Term<WppStmtRes>;
+
+k::equations! {
+    for WppForEach;
+    use WppExprResCtor::*;
+    use WppStmtResCtor::*;
+    wfe_err: (_, WeErr(msg), _, _, _, _) => WsErr(msg);
+    wfe_ok: (name, WeOk(it), body, env, guard, tbl) =>
+        WppRestoreScope(
+            WppStmt(body, TaintEnvCtor::TnvCons(name, it, env), guard, tbl),
+            env,
+        );
 }
 
 #[k::function(total, internal)]
@@ -485,6 +746,31 @@ k::equations! {
 // ============================================================================
 
 #[k::function(total, internal)]
+pub fn WppLedgerChainBase(
+    base: Term<CompactExpr>,
+    env: Term<TaintEnv>,
+    guard: Term<TaintLevel>,
+    tbl: Term<DeclTable>,
+) -> Term<WppExprRes>;
+
+k::equations! {
+    for WppLedgerChainBase;
+    use crate::syntax::exprs::CompactExprSyntax::*;
+    use WppExprResCtor::*;
+    use TaintLevelCtor::*;
+    wlcb_var: (VarRef(_), _, _, _) => WeOk(TClean());
+    wlcb_meth: (MethodCall(inner, m, args), env, guard, tbl) =>
+        WppLedgerMethodCall(
+            WppLedgerChainBase(inner, env, guard, tbl),
+            IdToStr(m),
+            WppExprList(args, env, guard, tbl),
+            guard,
+        );
+    #[k::equation(owise)]
+    wlcb_other: (e, env, guard, tbl) => WppExpr(e, env, guard, tbl);
+}
+
+#[k::function(total, internal)]
 pub fn WppExpr(
     e: Term<CompactExpr>,
     env: Term<TaintEnv>,
@@ -502,6 +788,7 @@ k::equations! {
     we_true: (true, _, _, _) => WeOk(TClean());
     we_false: (false, _, _, _) => WeOk(TClean());
     we_str: (StrLit(_), _, _, _) => WeOk(TClean());
+    we_pad: (PadExpr(_, _), _, _, _) => WeOk(TClean());
     we_def: (DefaultExpr(_), _, _, _) => WeOk(TClean());
     we_var: (VarRef(id), env, _, _) => WeOk(LookupTaint(IdToStr(id), env));
     we_disclose: (DiscloseExpr(x), env, guard, tbl) =>
@@ -511,6 +798,9 @@ k::equations! {
     we_not: (Not(x), env, guard, tbl) => WppExpr(x, env, guard, tbl);
     we_neg: (Neg(x), env, guard, tbl) => WppExpr(x, env, guard, tbl);
     we_cast: (Cast(x, _), env, guard, tbl) => WppExpr(x, env, guard, tbl);
+    we_field: (FieldAccess(b, _), env, guard, tbl) => WppExpr(b, env, guard, tbl);
+    we_slice: (SliceExpr(_, b, s), env, guard, tbl) =>
+        WppBin(WppExpr(b, env, guard, tbl), WppExpr(s, env, guard, tbl));
     we_add: (Add(a, b), env, guard, tbl) =>
         WppBin(WppExpr(a, env, guard, tbl), WppExpr(b, env, guard, tbl));
     we_sub: (Sub(a, b), env, guard, tbl) =>
@@ -538,12 +828,58 @@ k::equations! {
     we_idx: (Index(a, b), env, guard, tbl) =>
         WppBin(WppExpr(a, env, guard, tbl), WppExpr(b, env, guard, tbl));
     we_tup_empty: (TupleEmpty(), _, _, _) => WeOk(TClean());
-    we_tup: (TupleLit(es), env, guard, tbl) =>
-        WppFoldList(WppExprElems(es, env, guard, tbl));
+    we_tup_one: (TupleOne(a), env, guard, tbl) => WppOneTupleArg(a, env, guard, tbl);
+    we_tup_many: (TupleMany(es), env, guard, tbl) =>
+        WppFoldList(WppTupleArgPairList(es, env, guard, tbl));
+    we_bytes_empty: (BytesEmpty(), _, _, _) => WeOk(TClean());
+    we_bytes_one: (BytesOne(a), env, guard, tbl) => WppOneTupleArg(a, env, guard, tbl);
+    we_bytes_many: (BytesMany(es), env, guard, tbl) =>
+        WppFoldList(WppTupleArgPairList(es, env, guard, tbl));
+    we_slit_empty: (StructLitEmpty(_), _, _, _) => WeOk(TClean());
+    we_slit: (StructLit(_, fs), env, guard, tbl) =>
+        WppFoldList(WppStructArgElems(fs, env, guard, tbl));
+    we_gslit_empty: (GenericStructLitEmpty(_, _), _, _, _) => WeOk(TClean());
+    we_gslit: (GenericStructLit(_, _, fs), env, guard, tbl) =>
+        WppFoldList(WppStructArgElems(fs, env, guard, tbl));
+    we_map_one: (MapOne(fun, vec), env, guard, tbl) =>
+        WppMapExpr(
+            fun,
+            ConsWppTaint(WppExpr(vec, env, guard, tbl), WppListResCtor::WlOk(TaintListCtor::TlNil())),
+            env,
+            guard,
+            tbl,
+        );
+    we_map_many: (MapMany(fun, vecs), env, guard, tbl) =>
+        WppMapExpr(fun, WppExprPairList(vecs, env, guard, tbl), env, guard, tbl);
+    we_fold_one: (FoldOne(fun, init, vec), env, guard, tbl) =>
+        WppFoldExpr(
+            fun,
+            WppExpr(init, env, guard, tbl),
+            ConsWppTaint(WppExpr(vec, env, guard, tbl), WppListResCtor::WlOk(TaintListCtor::TlNil())),
+            env,
+            guard,
+            tbl,
+        );
+    we_fold_many: (FoldMany(fun, init, vecs), env, guard, tbl) =>
+        WppFoldExpr(
+            fun,
+            WppExpr(init, env, guard, tbl),
+            WppExprPairList(vecs, env, guard, tbl),
+            env,
+            guard,
+            tbl,
+        );
     we_call: (Call(id, args), env, guard, tbl) =>
         WppCall(IdToStr(id), WppExprList(args, env, guard, tbl), guard, tbl);
-    we_meth: (MethodCall(_, _, args), env, guard, tbl) =>
-        WppLedgerMethod(WppExprList(args, env, guard, tbl), guard);
+    we_gcall: (GenericCall(id, _, args), env, guard, tbl) =>
+        WppCall(IdToStr(id), WppExprList(args, env, guard, tbl), guard, tbl);
+    we_meth: (MethodCall(base, m, args), env, guard, tbl) =>
+        WppLedgerMethodCall(
+            WppLedgerChainBase(base, env, guard, tbl),
+            IdToStr(m),
+            WppExprList(args, env, guard, tbl),
+            guard,
+        );
 }
 
 #[k::function(total, internal)]
@@ -623,26 +959,107 @@ k::equations! {
     use WppListResCtor::*;
     use TaintListCtor::*;
     wel_empty: (EmptyArgs(), _, _, _) => WlOk(TlNil());
-    wel_nonempty: (Args(xs), env, guard, tbl) => WppExprElems(xs, env, guard, tbl);
+    wel_one: (OneArg(x), env, guard, tbl) =>
+        ConsWppTaint(WppExpr(x, env, guard, tbl), WlOk(TlNil()));
+    wel_many: (ManyArgs(xs), env, guard, tbl) => WppExprPairList(xs, env, guard, tbl);
 }
 
 #[k::function(total, internal)]
-pub fn WppExprElems(
-    es: Term<ExprElems>,
+pub fn WppExprPairList(
+    es: Term<ExprPairList>,
     env: Term<TaintEnv>,
     guard: Term<TaintLevel>,
     tbl: Term<DeclTable>,
 ) -> Term<WppListRes>;
 
 k::equations! {
-    for WppExprElems;
-    use crate::syntax::exprs::ExprElemsSyntax::*;
+    for WppExprPairList;
+    use crate::syntax::exprs::ExprPairListSyntax::*;
     use WppListResCtor::*;
     use TaintListCtor::*;
-    wee_cons: (Cons(h, t), env, guard, tbl) =>
-        ConsWppTaint(WppExpr(h, env, guard, tbl), WppExprElems(t, env, guard, tbl));
+    wee_cons: (EpCons(h, t), env, guard, tbl) =>
+        ConsWppTaint(WppExpr(h, env, guard, tbl), WppExprPairList(t, env, guard, tbl));
+    wee_pair: (EpPair(h, last), env, guard, tbl) =>
+        ConsWppTaint(
+            WppExpr(h, env, guard, tbl),
+            ConsWppTaint(WppExpr(last, env, guard, tbl), WlOk(TlNil())),
+        );
+}
+
+#[k::function(total, internal)]
+pub fn WppTupleArgPairList(
+    es: Term<TupleArgPairList>,
+    env: Term<TaintEnv>,
+    guard: Term<TaintLevel>,
+    tbl: Term<DeclTable>,
+) -> Term<WppListRes>;
+
+k::equations! {
+    for WppTupleArgPairList;
+    use crate::syntax::exprs::TupleArgPairListSyntax::*;
+    use WppListResCtor::*;
+    use TaintListCtor::*;
+    wtae_cons: (TapCons(h, t), env, guard, tbl) =>
+        ConsWppTaint(WppOneTupleArg(h, env, guard, tbl), WppTupleArgPairList(t, env, guard, tbl));
+    wtae_pair: (TapPair(h, last), env, guard, tbl) =>
+        ConsWppTaint(
+            WppOneTupleArg(h, env, guard, tbl),
+            ConsWppTaint(WppOneTupleArg(last, env, guard, tbl), WlOk(TlNil())),
+        );
+}
+
+#[k::function(total, internal)]
+pub fn WppOneTupleArg(
+    a: Term<TupleArg>,
+    env: Term<TaintEnv>,
+    guard: Term<TaintLevel>,
+    tbl: Term<DeclTable>,
+) -> Term<WppExprRes>;
+
+k::equations! {
+    for WppOneTupleArg;
+    use crate::syntax::exprs::TupleArgSyntax::*;
+    wota_sp: (SpreadArg(e), env, guard, tbl) => WppExpr(e, env, guard, tbl);
     #[k::equation(owise)]
-    wee_single: (e, env, guard, tbl) => ConsWppTaint(WppExpr(e, env, guard, tbl), WlOk(TlNil()));
+    wota_ex: (e, env, guard, tbl) => WppExpr(e, env, guard, tbl);
+}
+
+#[k::function(total, internal)]
+pub fn WppStructArgElems(
+    es: Term<StructArgElems>,
+    env: Term<TaintEnv>,
+    guard: Term<TaintLevel>,
+    tbl: Term<DeclTable>,
+) -> Term<WppListRes>;
+
+k::equations! {
+    for WppStructArgElems;
+    use crate::syntax::exprs::StructArgElemsSyntax::*;
+    use WppListResCtor::*;
+    use TaintListCtor::*;
+    wsae_cons: (Cons(h, t), env, guard, tbl) =>
+        ConsWppTaint(WppOneStructArg(h, env, guard, tbl), WppStructArgElems(t, env, guard, tbl));
+    #[k::equation(owise)]
+    wsae_single: (a, env, guard, tbl) =>
+        ConsWppTaint(WppOneStructArg(a, env, guard, tbl), WlOk(TlNil()));
+}
+
+#[k::function(total, internal)]
+pub fn WppOneStructArg(
+    a: Term<StructArg>,
+    env: Term<TaintEnv>,
+    guard: Term<TaintLevel>,
+    tbl: Term<DeclTable>,
+) -> Term<WppExprRes>;
+
+k::equations! {
+    for WppOneStructArg;
+    use crate::syntax::exprs::StructArgSyntax::*;
+    use crate::syntax::exprs::TupleArgSyntax::*;
+    wosa_sp: (SpreadArg(e), env, guard, tbl) => WppExpr(e, env, guard, tbl);
+    wosa_nm: (SaNamed(_, e), env, guard, tbl) => WppExpr(e, env, guard, tbl);
+    #[k::equation(owise)]
+    wosa_pos: (e, env, guard, tbl) => WppExpr(e, env, guard, tbl);
 }
 
 #[k::function(total, internal)]
@@ -670,20 +1087,131 @@ k::equations! {
 }
 
 #[k::function(total, internal)]
-pub fn WppLedgerMethod(args: Term<WppListRes>, guard: Term<TaintLevel>) -> Term<WppExprRes>;
+pub fn WppMapExpr(
+    fun: Term<FunExpr>,
+    vecs: Term<WppListRes>,
+    env: Term<TaintEnv>,
+    guard: Term<TaintLevel>,
+    tbl: Term<DeclTable>,
+) -> Term<WppExprRes>;
 
 k::equations! {
-    for WppLedgerMethod;
+    for WppMapExpr;
     use WppListResCtor::*;
     use WppExprResCtor::*;
-    wlm_err: (WlErr(msg), _) => WeErr(msg);
-    wlm_ok: (WlOk(ts), guard) => WppLedgerMethodCheck(ts, guard);
+    wme_err: (_, WlErr(msg), _, _, _) => WeErr(msg);
+    wme_ok: (fun, WlOk(ts), env, guard, tbl) => WppFunCall(fun, ts, env, guard, tbl);
 }
 
 #[k::function(total, internal)]
-pub fn WppLedgerMethodCheck(ts: Term<TaintList>, guard: Term<TaintLevel>) -> Term<WppExprRes> {
+pub fn WppFoldExpr(
+    fun: Term<FunExpr>,
+    init: Term<WppExprRes>,
+    vecs: Term<WppListRes>,
+    env: Term<TaintEnv>,
+    guard: Term<TaintLevel>,
+    tbl: Term<DeclTable>,
+) -> Term<WppExprRes>;
+
+k::equations! {
+    for WppFoldExpr;
+    use WppExprResCtor::*;
+    use WppListResCtor::*;
+    use TaintListCtor::*;
+    wfold_ei: (_, WeErr(msg), _, _, _, _) => WeErr(msg);
+    wfold_ev: (_, WeOk(_), WlErr(msg), _, _, _) => WeErr(msg);
+    wfold_ok: (fun, WeOk(it), WlOk(ts), env, guard, tbl) =>
+        WppFoldFixpoint(
+            fun,
+            it,
+            WppFunCall(fun, TlCons(it, ts), env, guard, tbl),
+            ts,
+            env,
+            guard,
+            tbl,
+        );
+}
+
+#[k::function(total, internal)]
+pub fn WppFoldFixpoint(
+    fun: Term<FunExpr>,
+    it: Term<TaintLevel>,
+    step1: Term<WppExprRes>,
+    ts: Term<TaintList>,
+    env: Term<TaintEnv>,
+    guard: Term<TaintLevel>,
+    tbl: Term<DeclTable>,
+) -> Term<WppExprRes>;
+
+k::equations! {
+    for WppFoldFixpoint;
+    use WppExprResCtor::*;
+    use TaintListCtor::*;
+    wff_err: (_, _, WeErr(msg), _, _, _, _) => WeErr(msg);
+    wff_ok: (fun, it, WeOk(r1), ts, env, guard, tbl) =>
+        WppBin(
+            WeOk(MergeTaint(it, r1)),
+            WppFunCall(fun, TlCons(MergeTaint(it, r1), ts), env, guard, tbl),
+        );
+}
+
+#[k::function(total, internal)]
+pub fn WppFunCall(
+    fun: Term<FunExpr>,
+    ts: Term<TaintList>,
+    env: Term<TaintEnv>,
+    guard: Term<TaintLevel>,
+    tbl: Term<DeclTable>,
+) -> Term<WppExprRes>;
+
+k::equations! {
+    for WppFunCall;
+    use crate::syntax::exprs::FunExprSyntax::*;
+    use WppListResCtor::*;
+    wfc_ref: (FnRef(id), ts, _, guard, tbl) => WppCall(IdToStr(id), WlOk(ts), guard, tbl);
+    wfc_gref: (FnGenericRef(id, _), ts, _, guard, tbl) => WppCall(IdToStr(id), WlOk(ts), guard, tbl);
+    wfc_ae: (FnArrowExpr(ps, body), ts, env, guard, tbl) =>
+        WppExpr(body, ZipArrowParamsTaints(ps, ts, env), guard, tbl);
+    wfc_ate: (FnArrowTypedExpr(ps, _, body), ts, env, guard, tbl) =>
+        WppExpr(body, ZipArrowParamsTaints(ps, ts, env), guard, tbl);
+    wfc_ab: (FnArrowBlock(ps, body), ts, env, guard, tbl) =>
+        WppStmtToExpr(WppBlock(body, ZipArrowParamsTaints(ps, ts, env), guard, tbl));
+    wfc_atb: (FnArrowTypedBlock(ps, _, body), ts, env, guard, tbl) =>
+        WppStmtToExpr(WppBlock(body, ZipArrowParamsTaints(ps, ts, env), guard, tbl));
+}
+
+#[k::function(total, internal)]
+pub fn WppLedgerMethodCall(
+    base: Term<WppExprRes>,
+    method: Term<String>,
+    args: Term<WppListRes>,
+    guard: Term<TaintLevel>,
+) -> Term<WppExprRes>;
+
+k::equations! {
+    for WppLedgerMethodCall;
+    use WppExprResCtor::*;
+    use WppListResCtor::*;
+    wlmc_eb: (WeErr(msg), _, _, _) => WeErr(msg);
+    wlmc_ea: (WeOk(_), _, WlErr(msg), _) => WeErr(msg);
+    wlmc_ok: (WeOk(_), m, WlOk(ts), guard) => WppLedgerMethodCheck(m, ts, guard);
+}
+
+#[k::function(total, internal)]
+pub fn WppLedgerMethodCheck(
+    m: Term<String>,
+    ts: Term<TaintList>,
+    guard: Term<TaintLevel>,
+) -> Term<WppExprRes> {
     if IsTainted(guard) {
         WppExprResCtor::WeErr("ledger operation guarded by undisclosed condition")
+    } else if m.eq::<String>("claimContractCall") {
+        // 3rd argument (`comm`, index 2) has `(discloses nothing)`.
+        if AnyTaintedSkipIdx(ts, 0, 2) {
+            WppExprResCtor::WeErr("undisclosed data flowing into ledger operation")
+        } else {
+            WppExprResCtor::WeOk(TaintLevelCtor::TClean())
+        }
     } else if AnyTaintedInList(ts) {
         WppExprResCtor::WeErr("undisclosed data flowing into ledger operation")
     } else {
@@ -706,8 +1234,14 @@ k::equations! {
     use DeclTableCtor::*;
 
     wcall_err: (_, WlErr(msg), _, _) => WeErr(msg);
-    wcall_ok: (name, WlOk(ts), guard, Decls(l, w, c)) =>
-        WppCallFound(LookupCircuit(name, c), LookupWitness(name, w), ts, guard, Decls(l, w, c));
+    wcall_ok: (name, WlOk(ts), guard, Decls(td, m, l, c, w, cirs, std)) =>
+        WppCallFound(
+            LookupCircuit(name, cirs),
+            LookupWitness(name, w),
+            ts,
+            guard,
+            Decls(td, m, l, c, w, cirs, std),
+        );
 }
 
 #[k::function(total, internal)]
@@ -726,11 +1260,11 @@ k::equations! {
     use WppExprResCtor::*;
     use TaintLevelCtor::*;
 
-    wcf_wit: (NoCir(), SomeWit(_, _), _, _, _) => WeOk(TWitness());
-    wcf_cir: (SomeCir(_, _, params, _, body), _, ts, guard, tbl) =>
-        WppStmtToExpr(WppBlock(body, ZipParamTaints(params, ts), guard, tbl));
+    wcf_wit: (NoCir(), SomeWit(_, _, _, _), _, _, _) => WeOk(TWitness());
+    wcf_cir: (SomeCir(_, _, _, ps, _, body, _), _, ts, guard, tbl) =>
+        WppStmtToExpr(WppBlock(body, ZipParamGroupTaints(ps, ts), guard, tbl));
     #[k::equation(owise)]
-    wcf_none: (_, _, _, _, _) => WeOk(TClean());
+    wcf_std: (_, _, ts, _, _) => WeOk(FoldTaintList(ts));
 }
 
 #[k::function(total, internal)]

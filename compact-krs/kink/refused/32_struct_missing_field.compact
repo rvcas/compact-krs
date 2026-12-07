@@ -1,0 +1,10 @@
+pragma language_version >= 0.16;
+
+struct Point {
+  x: Field;
+  y: Field;
+}
+
+export pure circuit f(): Point {
+  return Point { x: 1 };
+}

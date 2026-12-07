@@ -1,13 +1,17 @@
-//! `CompactMachine` configuration and top-level rewrite pipeline:
+//! `CompactMachine` configuration and top-level rewrite pipeline (M2.2):
 //! 1. Load `.compact` (`#checkOnly`) or `.compact-test` (`#runExec`).
-//! 2. Collect declarations & validate `pragma` / `import` (`CollectProgram`).
-//! 3. Typecheck all circuits (`TypeCheckAll`).
-//! 4. Reject recursive circuits & enforce `pure` (`CheckRecursionAndPurity`).
-//! 5. Enforce Witness Protection Pass (`CheckWppAll`).
-//! 6. If `.compact-test`, execute entry circuit (`ExecEntry`) and record `<result>`.
+//! 2. Collect declarations, expand modules/imports, validate `pragma` (`CollectProgram`).
+//! 3. Typecheck constructor and all circuits (`TypeCheckAll`).
+//! 4. Reject recursive circuits (`CheckNoRecursion`).
+//! 5. Enforce `pure` (`CheckPurityAll`).
+//! 6. Enforce Witness Protection Pass (`CheckWppAll`).
+//! 7. If `.compact-test`, execute entry circuit (`ExecEntry`) and record `<result>`.
 
 pub mod check;
+pub mod decls_env;
 pub mod exec;
+pub mod ledger_ops;
+pub mod type_res;
 pub mod values;
 pub mod wpp;
 
@@ -16,17 +20,17 @@ use k::builtin::KSequence;
 use k::builtin::string::String;
 
 use crate::CompactDocument;
-use crate::semantics::check::{
-    CheckNoRecursion, CheckPurityAll, CircuitEnvCtor, CollectProgram, DeclTable, DeclTableCtor,
-    DeclTableOrErr, DeclTableOrErrCtor, LedgerEnvCtor, TypeCheckAll, WitnessEnvCtor,
+use crate::semantics::check::{CheckNoRecursion, CheckPurityAll, TypeCheckAll};
+use crate::semantics::decls_env::{
+    CollectProgram, DeclTable, DeclTableOrErr, DeclTableOrErrCtor, EmptyDeclTable,
 };
-use crate::semantics::exec::ExecEntry;
+use crate::semantics::exec::{ExecEntry, ExecEntryNoWits};
 use crate::semantics::values::{
     CVal, CValCtor, ErrOrOk, ErrOrOkCtor, IdToStr, ValOrErr, ValOrErrCtor,
 };
 use crate::semantics::wpp::CheckWppAll;
-use crate::syntax::decls::{CompactDeclSyntax, CompactProgram, DeclSeqSyntax};
-use crate::syntax::envelope::{CompactTestSyntax, TestArgGroup, WitnessGroup, WitnessGroupSyntax};
+use crate::syntax::decls::{CompactProgram, CompactProgramSyntax};
+use crate::syntax::envelope::{CompactTestSyntax, TestArgGroup, WitnessGroup};
 
 k::sorts! {
     Status: k::KResult;
@@ -49,6 +53,8 @@ pub enum StatusCtor {
 pub enum RunModeCtor {
     #[k::syntax("#checkOnly")]
     CheckOnly(),
+    #[k::syntax("#runExecNoWits({entry}, {args})")]
+    RunExecNoWits { entry: String, args: TestArgGroup },
     #[k::syntax("#runExec({entry}, {args}, {wits})")]
     RunExec { entry: String, args: TestArgGroup, wits: WitnessGroup },
 }
@@ -95,27 +101,15 @@ pub fn LoadDocument(doc: Term<CompactDocument>) -> Term<LoadedDoc>;
 k::equations! {
     for LoadDocument;
     use CompactTestSyntax::*;
-    use DeclSeqSyntax::*;
-    use CompactDeclSyntax::*;
+    use CompactProgramSyntax::*;
     use LoadedDocCtor::*;
     use RunModeCtor::*;
-    use WitnessGroupSyntax::*;
 
-    ld_test_nw: RunNoWitness(entry, args, contract) =>
-        Loaded(RunExec(IdToStr(entry), args, EmptyWits()), contract);
-    ld_test_w: RunWithWitness(entry, args, witnesses, contract) =>
+    ld_test_nw: RunNoWitness(_, entry, args, _, contract) =>
+        Loaded(RunExecNoWits(IdToStr(entry), args), contract);
+    ld_test_w: RunWithWitness(_, entry, args, witnesses, _, contract) =>
         Loaded(RunExec(IdToStr(entry), args, witnesses), contract);
-    ld_prog_cons: Cons(h, t) => Loaded(CheckOnly(), Cons(h, t));
-    ld_prog_pragma: PragmaDecl(n, v) => Loaded(CheckOnly(), PragmaDecl(n, v));
-    ld_prog_import: ImportDecl(n) => Loaded(CheckOnly(), ImportDecl(n));
-    ld_prog_led: LedgerDecl(n, ty) => Loaded(CheckOnly(), LedgerDecl(n, ty));
-    ld_prog_eled: ExportLedgerDecl(n, ty) => Loaded(CheckOnly(), ExportLedgerDecl(n, ty));
-    ld_prog_wit: WitnessDecl(n, ps, r) => Loaded(CheckOnly(), WitnessDecl(n, ps, r));
-    ld_prog_ewit: ExportWitnessDecl(n, ps, r) => Loaded(CheckOnly(), ExportWitnessDecl(n, ps, r));
-    ld_prog_cir: CircuitDecl(n, ps, r, b) => Loaded(CheckOnly(), CircuitDecl(n, ps, r, b));
-    ld_prog_pcir: PureCircuitDecl(n, ps, r, b) => Loaded(CheckOnly(), PureCircuitDecl(n, ps, r, b));
-    ld_prog_ecir: ExportCircuitDecl(n, ps, r, b) => Loaded(CheckOnly(), ExportCircuitDecl(n, ps, r, b));
-    ld_prog_epcir: ExportPureCircuitDecl(n, ps, r, b) => Loaded(CheckOnly(), ExportPureCircuitDecl(n, ps, r, b));
+    ld_prog: Program(ds) => Loaded(CheckOnly(), Program(ds));
 }
 
 #[k::configuration]
@@ -138,11 +132,7 @@ impl CompactMachine {
         Self {
             k: k::k![PhaseStepCtor::StepLoad(LoadDocument(pgm))],
             mode: RunModeCtor::CheckOnly(),
-            decls: DeclTableCtor::Decls(
-                LedgerEnvCtor::LedNil(),
-                WitnessEnvCtor::WitNil(),
-                CircuitEnvCtor::CirNil(),
-            ),
+            decls: EmptyDeclTable(),
             result: CValCtor::VNone(),
             status: StatusCtor::Running(),
         }
@@ -327,6 +317,18 @@ k::rules! {
         k: [..],
         mode: CheckOnly(),
         status: Done(),
+    };
+
+    step_exec_run_nw: {
+        k: [StepExec(), ..],
+        mode: RunExecNoWits(entry, args),
+        decls: tbl,
+        status: Running(),
+    } => {
+        k: [StepExecRes(ExecEntryNoWits(entry, args, tbl)), ..],
+        mode: RunExecNoWits(entry, args),
+        decls: tbl,
+        status: Running(),
     };
 
     step_exec_run: {

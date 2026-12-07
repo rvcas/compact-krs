@@ -1,4 +1,4 @@
-//! Parser for `.compact` (syntax/check-only) and `.compact-test` (execution envelope).
+//! Parser for `.compact` (syntax/check-only) and `.compact-test` (execution envelope, M2.2).
 //!
 //! Envelope grammar:
 //! ```text
@@ -13,10 +13,20 @@ pub enum RawVal {
     Nat(String),
     /// Negated integer literal `-<nat>` (decimal string of magnitude).
     NegNat(String),
-    /// Explicit byte sequence `bytes [ b0, b1, ... ]` or string literal.
+    /// Explicit byte sequence `@bytes [ b0, b1, ... ]` or string literal.
     Bytes(Vec<u8>),
     /// Tuple or vector literal `[ v0, v1, ... ]`.
     Tuple(Vec<RawVal>),
+    /// Enum variant literal `EnumName.Variant`.
+    Enum {
+        enum_name: String,
+        variant: String,
+    },
+    /// Struct literal `StructName { field: val, ... }`.
+    Struct {
+        name: String,
+        fields: Vec<(String, RawVal)>,
+    },
 }
 
 #[derive(Debug, Clone)]
@@ -124,6 +134,13 @@ impl<'a> Parser<'a> {
 
     fn peek_char(&self, c: char) -> bool {
         self.rest().starts_with(c)
+    }
+
+    fn peek_ident_start(&self) -> bool {
+        match self.src.as_bytes().get(self.pos) {
+            Some(&b) => b.is_ascii_alphabetic() || b == b'_' || b == b'$',
+            None => false,
+        }
     }
 
     fn advance(&mut self, n: usize) {
@@ -242,7 +259,7 @@ impl<'a> Parser<'a> {
                             .map_err(|_| format!("byte literal out of range: {s}"))?;
                         bs.push(b);
                     }
-                    _ => return Err("expected byte integer inside `bytes[...]`".to_owned()),
+                    _ => return Err("expected byte integer inside `@bytes[...]`".to_owned()),
                 }
             }
             return Ok(RawVal::Bytes(bs));
@@ -261,6 +278,48 @@ impl<'a> Parser<'a> {
             self.skip_ws_and_comments()?;
             let nat = self.parse_nat_decimal()?;
             return Ok(RawVal::NegNat(nat));
+        }
+        if self.peek_ident_start() {
+            let name = self.parse_ident()?;
+            self.skip_ws_and_comments()?;
+            if self.peek_char('.') {
+                self.advance(1);
+                self.skip_ws_and_comments()?;
+                let variant = self.parse_ident()?;
+                return Ok(RawVal::Enum {
+                    enum_name: name,
+                    variant,
+                });
+            }
+            if self.peek_char('{') {
+                self.advance(1);
+                let mut fields = Vec::new();
+                self.skip_ws_and_comments()?;
+                if !self.peek_char('}') {
+                    loop {
+                        self.skip_ws_and_comments()?;
+                        let fname = self.parse_ident()?;
+                        self.skip_ws_and_comments()?;
+                        self.expect_char(':')?;
+                        self.skip_ws_and_comments()?;
+                        let fval = self.parse_val()?;
+                        fields.push((fname, fval));
+                        self.skip_ws_and_comments()?;
+                        if self.peek_char(',') {
+                            self.advance(1);
+                            self.skip_ws_and_comments()?;
+                            if self.peek_char('}') {
+                                break;
+                            }
+                        } else {
+                            break;
+                        }
+                    }
+                }
+                self.expect_char('}')?;
+                return Ok(RawVal::Struct { name, fields });
+            }
+            return Err(format!("unexpected bare identifier `{name}` in test value"));
         }
         let nat = self.parse_nat_decimal()?;
         Ok(RawVal::Nat(nat))

@@ -1,0 +1,10 @@
+pragma language_version >= 0.16;
+
+enum Color {
+  Red,
+  Green,
+}
+
+export pure circuit f(): Color {
+  return Color.Purple;
+}

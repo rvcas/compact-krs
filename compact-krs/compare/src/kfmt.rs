@@ -1,4 +1,4 @@
-//! Canonical K-term formatters for `compact-krs` `<result>` cells.
+//! Canonical K-term formatters for `compact-krs` `<result>` cells (M2.2).
 
 use midnight_transient_crypto::curve::Fr;
 
@@ -45,12 +45,16 @@ pub fn format_val_list(vals: &[CVal]) -> String {
     out
 }
 
-/// Format a `CVal` matching KRS `CVal`:
-/// - `# vField ( Int )`
-/// - `# vUint ( Int )`
-/// - `# vBool ( Bool )`
-/// - `# vBytes ( CIntList )`
-/// - `# vTuple ( CValList )`
+/// Format a `CFieldValList` matching KRS `CFieldValList` (`# fvNil` / `# fvCons ( "name" , v , tail )`).
+pub fn format_field_val_list(fields: &[(String, CVal)]) -> String {
+    let mut out = "# fvNil".to_owned();
+    for (name, v) in fields.iter().rev() {
+        out = format!("# fvCons ( \"{name}\" , {} , {out} )", format_cval(v));
+    }
+    out
+}
+
+/// Format a `CVal` matching KRS `CVal`.
 pub fn format_cval(val: &CVal) -> String {
     match val {
         CVal::Field(f) => format!("# vField ( {} )", fr_to_decimal(*f)),
@@ -58,5 +62,7 @@ pub fn format_cval(val: &CVal) -> String {
         CVal::Bool(b) => format!("# vBool ( {b} )"),
         CVal::Bytes(bs) => format!("# vBytes ( {} )", format_int_list(bs)),
         CVal::Tuple(elems) => format!("# vTuple ( {} )", format_val_list(elems)),
+        CVal::Enum(idx) => format!("# vEnum ( {idx} )"),
+        CVal::Struct(fields) => format!("# vStruct ( {} )", format_field_val_list(fields)),
     }
 }

@@ -1,0 +1,54 @@
+pragma language_version >= 0.16;
+
+struct Empty {}
+
+struct Single {
+  only: Field
+}
+
+struct PointSemi {
+  x: Field;
+  y: Uint<16>;
+}
+
+struct PointComma {
+  a: Field,
+  b: Boolean,
+}
+
+export enum Color {
+  Red,
+  Green,
+  Blue,
+}
+
+type FieldAlias = Field;
+new type UserId = Field;
+
+witness secret_tag(): Opaque<"string">;
+
+export pure circuit use_structs(p: PointSemi): FieldAlias {
+  const e = Empty {};
+  const s = Single { only: 5 };
+  const p2 = PointSemi { ...p, x: 10 };
+  const pc = PointComma { 1, true };
+  const { x, y: z } = p2;
+  const uid: UserId = (x as UserId);
+  const raw: Field = (uid as Field);
+  assert(pc.b && e == Empty {}, "ok");
+  return raw + (z as Field) + s.only;
+}
+
+export pure circuit use_enums(c: Color): Uint<8> {
+  const is_red = c == Color.Red;
+  const is_not_blue = c != Color.Blue;
+  const code: Uint<8> = c as Uint<8>;
+  const back: Color = code as Color;
+  assert(is_red || is_not_blue || back == Color.Blue, "enum ok");
+  return code;
+}
+
+export circuit use_opaque(): Opaque<"string"> {
+  const tag: Opaque<"string"> = secret_tag();
+  return disclose(tag);
+}

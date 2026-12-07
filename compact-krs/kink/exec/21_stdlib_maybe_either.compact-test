@@ -1,0 +1,12 @@
+@run wrap_stdlib(42) @contract
+pragma language_version >= 0.16;
+
+import CompactStandardLibrary;
+
+export pure circuit wrap_stdlib(x: Field): [Maybe<Field>, Maybe<Field>, Either<Field, Boolean>, Either<Field, Boolean>] {
+  const m1 = some<Field>(x);
+  const m2 = none<Field>();
+  const e1 = left<Field, Boolean>(x + 1);
+  const e2 = right<Field, Boolean>(true);
+  return [m1, m2, e1, e2];
+}

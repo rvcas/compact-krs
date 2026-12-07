@@ -1,0 +1,7 @@
+pragma language_version >= 0.16;
+
+new type UserId = Field;
+
+export pure circuit f(id: UserId): Field {
+  return id;
+}

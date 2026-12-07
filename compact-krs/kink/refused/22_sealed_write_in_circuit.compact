@@ -1,0 +1,11 @@
+pragma language_version >= 0.16;
+
+sealed ledger owner: Field;
+
+constructor(x: Field) {
+  owner = disclose(x);
+}
+
+export circuit mutate(y: Field): [] {
+  owner = disclose(y);
+}

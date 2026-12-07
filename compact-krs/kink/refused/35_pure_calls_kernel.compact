@@ -1,0 +1,7 @@
+pragma language_version >= 0.16;
+
+import CompactStandardLibrary;
+
+export pure circuit f(): Bytes<32> {
+  return kernel.self().bytes;
+}

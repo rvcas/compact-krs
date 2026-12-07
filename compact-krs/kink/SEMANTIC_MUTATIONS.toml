@@ -1,7 +1,10 @@
-# Semantic mutation suite for compact-krs (M2.1: pragma, types, purity, recursion, WPP, execution).
+# Semantic mutation suite for compact-krs (M2.1 + M2.2: pragma, types, generics, modules,
+# structs/enums/newtypes, loops/map/fold/slice/pad, ledger ADTs, purity, recursion, WPP, execution).
 #
 # Each mutation encodes a realistic misunderstanding of Compact's static or dynamic semantics.
-# A kill proves the M2.1 corpus distinguishes the true Compact semantics from the bug.
+# A kill proves the corpus distinguishes the true Compact semantics from the bug.
+
+# --- M2.1 Core Arithmetic, Types, Purity, Recursion, WPP, Execution ---
 
 [[mutation]]
 id = "fr-add-as-sub"
@@ -39,11 +42,11 @@ misunderstanding = "Field unary negation returns its operand unchanged"
 id = "uint-max-width-256"
 misunderstanding = "Uint<N> allows bit widths up to 256 instead of enforcing 248"
   [[mutation.edit]]
-  rule = "compact--semantics--values--resolve_uint_bits_1"
+  rule = "compact--semantics--type_res--resolve_uint_bits_1"
   find = "Bits:Int >Int 248"
   replace = "Bits:Int >Int 256"
   [[mutation.edit]]
-  rule = "compact--semantics--values--resolve_uint_bits_2"
+  rule = "compact--semantics--type_res--resolve_uint_bits_2"
   find = "Bits:Int >Int 248"
   replace = "Bits:Int >Int 256"
 
@@ -87,15 +90,15 @@ misunderstanding = "Unrecognized pragma setting is silently accepted"
 id = "unary-neg-allows-uint"
 misunderstanding = "Unary minus accepts Uint operands instead of requiring Field"
   [[mutation.edit]]
-  rule = "compact--semantics--check--cnge_bad"
-  find = "# ecErr ( #token(\"\\\"unary `-` expects Field\\\"\",\"String\")::String )"
+  rule = "compact--semantics--check--cneg_bad"
+  find = "# ecErr ( #token(\"\\\"unary - requires Field operand\\\"\",\"String\")::String )"
   replace = "# ecOk ( # tUint ( 255 ) , false , 0 )"
 
 [[mutation]]
 id = "rel-allows-field"
 misunderstanding = "Relational comparison `<` accepts Field operands instead of requiring Uint"
   [[mutation.edit]]
-  rule = "compact--semantics--check--cre_bad"
+  rule = "compact--semantics--check--crt_err"
   find = "# ecErr ( #token(\"\\\"relational comparison requires Uint operands\\\"\",\"String\")::String )"
   replace = "# ecOk ( # tBool , false , 0 )"
 
@@ -111,12 +114,12 @@ misunderstanding = "Non-unit circuit missing a return statement is accepted"
 id = "duplicate-const-allowed"
 misunderstanding = "Duplicate const declarations in the same block are allowed"
   [[mutation.edit]]
-  rule = "compact--semantics--check--bind_local_checked_1"
-  find = "nameInList ( Name:String , Locals:NameList )"
+  rule = "compact--semantics--check--bind_id_local_1"
+  find = "nameInList ( Name:String , Locals:CNameList )"
   replace = "false"
   [[mutation.edit]]
-  rule = "compact--semantics--check--bind_local_checked_2"
-  find = "notBool nameInList ( Name:String , Locals:NameList )"
+  rule = "compact--semantics--check--bind_id_local_2"
+  find = "notBool nameInList ( Name:String , Locals:CNameList )"
   replace = "true"
 
 [[mutation]]
@@ -128,11 +131,19 @@ misunderstanding = "Recursive circuit calls are accepted as done instead of refu
   replace = "# running => # done"
 
 [[mutation]]
-id = "pure-allows-effects"
-misunderstanding = "Circuits declared `pure` may call witnesses or touch ledger state"
+id = "pure-allows-ledger"
+misunderstanding = "Circuits declared `pure` may touch ledger state"
   [[mutation.edit]]
-  rule = "compact--semantics--check--vpe_err"
-  find = "# err ( #token(\"\\\"circuit declared pure accesses ledger or witness state\\\"\",\"String\")::String )"
+  rule = "compact--semantics--check--cpure_led"
+  find = "# err ( #token(\"\\\"pure circuit cannot access ledger state\\\"\",\"String\")::String )"
+  replace = "# ok"
+
+[[mutation]]
+id = "pure-allows-witness"
+misunderstanding = "Circuits declared `pure` may call witnesses"
+  [[mutation.edit]]
+  rule = "compact--semantics--check--cpure_wit"
+  find = "# err ( #token(\"\\\"pure circuit cannot call witness\\\"\",\"String\")::String )"
   replace = "# ok"
 
 [[mutation]]
@@ -195,7 +206,7 @@ misunderstanding = "`disclose(e)` fails to clear witness taint"
 id = "exec-assert-false-succeeds"
 misunderstanding = "`assert(false, ...)` succeeds instead of refusing execution"
   [[mutation.edit]]
-  rule = "compact--semantics--exec--ea_false"
+  rule = "compact--semantics--exec--ea_f"
   find = "execAssert ( # exOk ( # vBool ( false ) , _:LedgerState , _:WitnessQueue ) ) => # exErr ( #token(\"\\\"assertion failed\\\"\",\"String\")::String )"
   replace = "execAssert ( # exOk ( # vBool ( false ) , Lst:LedgerState , Wq:WitnessQueue ) ) => # exOk ( # vTuple ( # valNil ) , Lst:LedgerState , Wq:WitnessQueue )"
 
@@ -235,6 +246,196 @@ misunderstanding = "Unconsumed witness events in @witnesses are silently ignored
 id = "exec-witness-empty-returns-zero"
 misunderstanding = "Exhausted witness queue synthesizes 0 instead of refusing"
   [[mutation.edit]]
-  rule = "compact--semantics--exec--pwq_empty"
-  find = "popWitnessQueue ( _:String , # wqNil , _:LedgerState ) => # exErr ( #token(\"\\\"witness queue exhausted\\\"\",\"String\")::String )"
-  replace = "popWitnessQueue ( _:String , # wqNil , Lst:LedgerState ) => # exOk ( # vUint ( 0 ) , Lst:LedgerState , # wqNil )"
+  rule = "compact--semantics--exec--pw_empty"
+  find = "popWitness ( _:String , # wqNil , _:LedgerState ) => # exErr ( #token(\"\\\"missing witness value in @witnesses\\\"\",\"String\")::String )"
+  replace = "popWitness ( _:String , # wqNil , Lst:LedgerState ) => # exOk ( # vUint ( 0 ) , Lst:LedgerState , # wqNil )"
+
+# --- M2.2 Algebraic Types, Loops/HOF, Generics, Modules, Ledger ADTs ---
+
+[[mutation]]
+id = "m22-sealed-write-allowed"
+misunderstanding = "Mutating a `sealed ledger` outside `constructor` is permitted"
+  [[mutation.edit]]
+  rule = "compact--semantics--check--check_assign_stmt_valid_1"
+  find = "Sealed:Bool andThenBool (notBool InCtor:Bool)"
+  replace = "false"
+  [[mutation.edit]]
+  rule = "compact--semantics--check--check_assign_stmt_valid_2"
+  find = "Sealed:Bool andThenBool (notBool InCtor:Bool)"
+  replace = "false"
+  [[mutation.edit]]
+  rule = "compact--semantics--check--check_assign_stmt_valid_3"
+  find = "Sealed:Bool andThenBool (notBool InCtor:Bool)"
+  replace = "false"
+  [[mutation.edit]]
+  rule = "compact--semantics--check--check_assign_stmt_valid_4"
+  find = "Sealed:Bool andThenBool (notBool InCtor:Bool)"
+  replace = "false"
+
+[[mutation]]
+id = "m22-newtype-transparent"
+misunderstanding = "Nominal `new type` is treated as transparent subtype of its underlying type"
+  [[mutation.edit]]
+  rule = "compact--semantics--check--expr_fits_type_1"
+  find = "isSubType ( Ty:CType , Dst:CType )"
+  replace = "isSubType ( peelNewType ( Ty:CType ) , peelNewType ( Dst:CType ) )"
+  [[mutation.edit]]
+  rule = "compact--semantics--check--expr_fits_type_2"
+  find = "isSubType ( Ty:CType , Dst:CType )"
+  replace = "isSubType ( peelNewType ( Ty:CType ) , peelNewType ( Dst:CType ) )"
+  [[mutation.edit]]
+  rule = "compact--semantics--check--expr_fits_type_3"
+  find = "isSubType ( Ty:CType , Dst:CType )"
+  replace = "isSubType ( peelNewType ( Ty:CType ) , peelNewType ( Dst:CType ) )"
+
+[[mutation]]
+id = "m22-pad-overflow-allowed"
+misunderstanding = "`pad(n, str)` allows string longer than target byte length `n`"
+  [[mutation.edit]]
+  rule = "compact--semantics--check--check_pad_bounds_1"
+  find = "Slen:Int >Int N:Int"
+  replace = "false"
+  [[mutation.edit]]
+  rule = "compact--semantics--check--check_pad_bounds_2"
+  find = "Slen:Int >Int N:Int"
+  replace = "false"
+
+[[mutation]]
+id = "m22-slice-vec-oob-allowed"
+misunderstanding = "`slice<k>(v, start)` allows `start + k > len(v)`"
+  [[mutation.edit]]
+  rule = "compact--semantics--check--check_slice_vec_1"
+  find = "(S:Int +Int K:Int) >Int N:Int"
+  replace = "false"
+  [[mutation.edit]]
+  rule = "compact--semantics--check--check_slice_vec_2"
+  find = "(S:Int +Int K:Int) >Int N:Int"
+  replace = "false"
+
+[[mutation]]
+id = "m22-enum-cast-oob-allowed"
+misunderstanding = "Runtime integer-to-enum cast skips variant count upper-bound check"
+  [[mutation.edit]]
+  rule = "compact--semantics--values--cast_int_to_enum_1"
+  find = "(X:Int >=Int 0) andThenBool (X:Int <Int NumVariants:Int)"
+  replace = "X:Int >=Int 0"
+  [[mutation.edit]]
+  rule = "compact--semantics--values--cast_int_to_enum_2"
+  find = "(X:Int >=Int 0) andThenBool (X:Int <Int NumVariants:Int)"
+  replace = "X:Int >=Int 0"
+
+[[mutation]]
+id = "m22-ctor-param-wpp-clean"
+misunderstanding = "Constructor parameters are treated as clean instead of param-tainted"
+  [[mutation.edit]]
+  rule = "compact--semantics--wpp--cwct_some"
+  find = "bindParamGroupTaints ( Ps:ParamGroup , # tParam )"
+  replace = "bindParamGroupTaints ( Ps:ParamGroup , # tClean )"
+
+[[mutation]]
+id = "m22-wpp-ledger-method-ignores-args"
+misunderstanding = "Ledger ADT method calls (e.g. `Map.lookup`) ignore undisclosed arguments"
+  [[mutation.edit]]
+  rule = "compact--semantics--wpp--wpp_ledger_method_check_3"
+  find = "anyTaintedInList ( Ts:TaintList )"
+  replace = "false"
+  [[mutation.edit]]
+  rule = "compact--semantics--wpp--wpp_ledger_method_check_4"
+  find = "anyTaintedInList ( Ts:TaintList )"
+  replace = "false"
+
+[[mutation]]
+id = "m22-wpp-claim-contract-call-taints-comm"
+misunderstanding = "`kernel.claimContractCall` requires disclosing its 3rd `comm` argument instead of `discloses nothing`"
+  [[mutation.edit]]
+  rule = "compact--semantics--wpp--wpp_ledger_method_check_2_1"
+  find = "anyTaintedSkipIdx ( Ts:TaintList , 0 , 2 )"
+  replace = "anyTaintedInList ( Ts:TaintList )"
+  [[mutation.edit]]
+  rule = "compact--semantics--wpp--wpp_ledger_method_check_2_2"
+  find = "anyTaintedSkipIdx ( Ts:TaintList , 0 , 2 )"
+  replace = "anyTaintedInList ( Ts:TaintList )"
+
+[[mutation]]
+id = "m22-wpp-for-each-clears-taint"
+misunderstanding = "`for (const x of vec)` drops taint from the iterable onto the loop variable"
+  [[mutation.edit]]
+  rule = "compact--semantics--wpp--wfe_ok"
+  find = "# tnvCons ( Name:String , It:TaintLevel , Env:TaintEnv )"
+  replace = "# tnvCons ( Name:String , # tClean , Env:TaintEnv )"
+
+[[mutation]]
+id = "m22-struct-missing-field-allowed"
+misunderstanding = "Struct literal permits omitting required struct fields"
+  [[mutation.edit]]
+  rule = "compact--semantics--check--finish_struct_lit_all_present_1"
+  find = "allFieldsInList ( Fts:CFieldTyList , Seen:CNameList )"
+  replace = "true"
+  [[mutation.edit]]
+  rule = "compact--semantics--check--finish_struct_lit_all_present_2"
+  find = "allFieldsInList ( Fts:CFieldTyList , Seen:CNameList )"
+  replace = "true"
+
+[[mutation]]
+id = "m22-enum-unknown-variant-allowed"
+misunderstanding = "Accessing an unknown enum variant succeeds instead of failing typecheck"
+  [[mutation.edit]]
+  rule = "compact--semantics--check--check_enum_variant_1"
+  find = "nameInList ( Variant:String , Vs:CNameList )"
+  replace = "true"
+  [[mutation.edit]]
+  rule = "compact--semantics--check--check_enum_variant_2"
+  find = "nameInList ( Variant:String , Vs:CNameList )"
+  replace = "true"
+
+[[mutation]]
+id = "m22-import-private-symbol-allowed"
+misunderstanding = "Selective module import permits importing non-exported module symbols"
+  [[mutation.edit]]
+  rule = "compact--semantics--decls_env--check_one_rename_exists_1"
+  find = "isExportedInModule ( Orig:String , ModTbl:DeclTable )"
+  replace = "true"
+  [[mutation.edit]]
+  rule = "compact--semantics--decls_env--check_one_rename_exists_2"
+  find = "isExportedInModule ( Orig:String , ModTbl:DeclTable )"
+  replace = "true"
+
+[[mutation]]
+id = "m22-pure-allows-kernel"
+misunderstanding = "Pure circuits are permitted to invoke ledger/kernel methods"
+  [[mutation.edit]]
+  rule = "compact--semantics--check--ee_meth"
+  find = "# eff ( true , false )"
+  replace = "# eff ( false , false )"
+  [[mutation.edit]]
+  rule = "compact--semantics--check--var_effects_1"
+  find = "isOptLedSome ( lookupLedgerOrKernel ( Name:String , Tbl:DeclTable ) )"
+  replace = "false"
+  [[mutation.edit]]
+  rule = "compact--semantics--check--var_effects_2"
+  find = "isOptLedSome ( lookupLedgerOrKernel ( Name:String , Tbl:DeclTable ) )"
+  replace = "false"
+
+[[mutation]]
+id = "m22-generic-arity-too-many-allowed"
+misunderstanding = "Passing extra generic arguments to a generic circuit is silently accepted"
+  [[mutation.edit]]
+  rule = "compact--semantics--type_res--bgal_err"
+  find = "bindGenericArgLast ( _:GParamList , _:GenericArg , _:GenericEnv , _:GenericEnv , _:TypeDeclEnv , _:Bool , _:Int ) => # errGEnv ( #token(\"\\\"generic argument count mismatch\\\"\",\"String\")::String )"
+  replace = "bindGenericArgLast ( _:GParamList , _:GenericArg , _:GenericEnv , Bg:GenericEnv , _:TypeDeclEnv , _:Bool , _:Int ) => # okGEnv ( Bg:GenericEnv )"
+
+[[mutation]]
+id = "m22-merkle-checkroot-wrong-arg"
+misunderstanding = "`MerkleTree.checkRoot` accepts any argument type instead of `MerkleTreeDigest`"
+  [[mutation.edit]]
+  rule = "compact--semantics--ledger_ops--check_merkle_op_2_3"
+  find = "# lopErr ( #token(\"\\\"MerkleTree.checkRoot expects MerkleTreeDigest\\\"\",\"String\")::String )"
+  replace = "# lopOk ( # tBool , false , false )"
+
+[[mutation]]
+id = "m22-exec-fold-skips-loop"
+misunderstanding = "`fold` immediately returns `init` without iterating over vector elements"
+  [[mutation.edit]]
+  rule = "compact--semantics--exec--exec_fold_loop_2"
+  find = "execFoldStep ( execFunCall ( Fun:FunExpr , # valCons ( Acc:CVal , vecColsHeads ( Cols:VecColList ) ) , Env:ValEnv , Genv:GenericEnv , Lst:LedgerState , Wq:WitnessQueue , Tbl:DeclTable ) , Fun:FunExpr , vecColsTails ( Cols:VecColList ) , Env:ValEnv , Genv:GenericEnv , Tbl:DeclTable )"
+  replace = "# exOk ( Acc:CVal , Lst:LedgerState , Wq:WitnessQueue )"

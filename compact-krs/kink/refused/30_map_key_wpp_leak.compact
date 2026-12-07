@@ -1,0 +1,9 @@
+pragma language_version >= 0.16;
+
+ledger m: Map<Field, Field>;
+witness secret_key(): Field;
+
+export circuit bad_lookup(): Field {
+  const k = secret_key();
+  return m.lookup(k);
+}

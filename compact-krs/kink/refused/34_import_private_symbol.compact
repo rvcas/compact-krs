@@ -1,0 +1,16 @@
+pragma language_version >= 0.16;
+
+module M {
+  pure circuit secret_fn(): Field {
+    return 1;
+  }
+  export pure circuit pub_fn(): Field {
+    return 2;
+  }
+}
+
+import { secret_fn } from M;
+
+export pure circuit f(): Field {
+  return secret_fn();
+}

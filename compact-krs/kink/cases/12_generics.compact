@@ -1,0 +1,36 @@
+pragma language_version >= 0.16;
+
+struct Box<T> {
+  val: T;
+}
+
+type VecPair<#N, T> = [Vector<N, T>, Vector<N, T>];
+
+new type Tagged<T> = Box<T>;
+
+module WitMod<T> {
+  export witness fetch_val(): T;
+}
+
+import WitMod<Uint<16>>;
+
+pure circuit id<T>(x: T): T {
+  return x;
+}
+
+pure circuit sum_vec<#N>(v: Vector<N, Field>): Field {
+  return fold((acc: Field, x: Field) => acc + x, 0 as Field, v);
+}
+
+export pure circuit test_generics(x: Field, a: Vector<2, Field>, b: Vector<2, Field>): Field {
+  const bx: Box<Field> = Box<Field> { val: id<Field>(x) };
+  const tg: Tagged<Field> = bx as Tagged<Field>;
+  const un: Box<Field> = tg as Box<Field>;
+  const pair: VecPair<2, Field> = [a, b];
+  return un.val + sum_vec<2>(pair[0]) + sum_vec<2>(pair[1]);
+}
+
+export circuit test_generic_mod_witness(): Uint<16> {
+  const w: Uint<16> = fetch_val();
+  return disclose(w);
+}

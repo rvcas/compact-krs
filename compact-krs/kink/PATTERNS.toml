@@ -1,4 +1,4 @@
-# Independent semantic expectations for compact-krs M2.1 (verified via `kink-flow query`).
+# Independent semantic expectations for compact-krs M2.1 + M2.2 (verified via `kink-flow query`).
 
 [[pattern]]
 id = "cases-all-done"
@@ -12,6 +12,11 @@ programs = [
   "cases/07_precedence_and_ternary.compact",
   "cases/08_param_return_no_disclose.compact",
   "cases/09_lexical_coverage.compact",
+  "cases/10_structs_enums_newtype.compact",
+  "cases/11_loops_map_fold_slice_pad.compact",
+  "cases/12_generics.compact",
+  "cases/13_modules_and_exports.compact",
+  "cases/14_ledger_adts_and_constructor.compact",
 ]
 pattern = '''
 <status> # done </status>
@@ -41,6 +46,20 @@ programs = [
   "refused/19_wpp_helper_leak.compact",
   "refused/20_bad_cast.compact",
   "refused/21_wpp_guarded_assign.compact",
+  "refused/22_sealed_write_in_circuit.compact",
+  "refused/23_newtype_mismatch.compact",
+  "refused/24_cyclic_type_alias.compact",
+  "refused/25_merkle_bad_root_arg.compact",
+  "refused/26_generic_arity_mismatch.compact",
+  "refused/27_pad_too_short.compact",
+  "refused/28_slice_oob.compact",
+  "refused/29_ctor_param_wpp_leak.compact",
+  "refused/30_map_key_wpp_leak.compact",
+  "refused/31_for_of_wpp_leak.compact",
+  "refused/32_struct_missing_field.compact",
+  "refused/33_unknown_enum_variant.compact",
+  "refused/34_import_private_symbol.compact",
+  "refused/35_pure_calls_kernel.compact",
 ]
 pattern = '''
 <status> # refused ( _:String ) </status>
@@ -55,6 +74,7 @@ programs = [
   "refused/04_input_uint_oob.compact-test",
   "refused/05_witness_missing.compact-test",
   "refused/06_witness_extra.compact-test",
+  "refused/07_enum_cast_oob.compact-test",
 ]
 pattern = '''
 <status> # refused ( _:String ) </status>
@@ -170,4 +190,68 @@ programs = ["exec/14_untaken_branch_witness.compact-test"]
 pattern = '''
 <status> # done </status>
 <result> # vUint ( 9 ) </result>
+'''
+
+[[pattern]]
+id = "exec-15-structs-and-spread"
+programs = ["exec/15_structs_and_spread.compact-test"]
+pattern = '''
+<status> # done </status>
+<result> # vStruct ( # fvCons ( "x" , # vField ( 13 ) , # fvCons ( "y" , # vField ( 5 ) , # fvNil ) ) ) </result>
+'''
+
+[[pattern]]
+id = "exec-16-enums-and-casts"
+programs = ["exec/16_enums_and_casts.compact-test"]
+pattern = '''
+<status> # done </status>
+<result> # vTuple ( # valCons ( # vEnum ( 2 ) , # valCons ( # vUint ( 1 ) , # valCons ( # vBool ( true ) , # valNil ) ) ) ) </result>
+'''
+
+[[pattern]]
+id = "exec-17-for-loops"
+programs = ["exec/17_for_loops.compact-test"]
+pattern = '''
+<status> # done </status>
+<result> # vField ( 12 ) </result>
+'''
+
+[[pattern]]
+id = "exec-18-map-and-fold"
+programs = ["exec/18_map_and_fold.compact-test"]
+pattern = '''
+<status> # done </status>
+<result> # vTuple ( # valCons ( # vTuple ( # valCons ( # vField ( 14 ) , # valCons ( # vField ( 26 ) , # valCons ( # vField ( 38 ) , # valNil ) ) ) ) , # valCons ( # vField ( 89 ) , # valNil ) ) ) </result>
+'''
+
+[[pattern]]
+id = "exec-19-slice-pad-bytes-spread"
+programs = ["exec/19_slice_pad_bytes_spread.compact-test"]
+pattern = '''
+<status> # done </status>
+<result> # vTuple ( # valCons ( # vField ( 149 ) , # valCons ( # vBytes ( # intCons ( 104 , # intCons ( 105 , # intCons ( 0 , # intCons ( 0 , # intNil ) ) ) ) ) , # valCons ( # vBytes ( # intCons ( 1 , # intCons ( 2 , # intCons ( 3 , # intCons ( 4 , # intNil ) ) ) ) ) , # valNil ) ) ) ) </result>
+'''
+
+[[pattern]]
+id = "exec-20-generics-and-modules"
+programs = ["exec/20_generics_and_modules.compact-test"]
+pattern = '''
+<status> # done </status>
+<result> # vField ( 17 ) </result>
+'''
+
+[[pattern]]
+id = "exec-21-stdlib-maybe-either"
+programs = ["exec/21_stdlib_maybe_either.compact-test"]
+pattern = '''
+<status> # done </status>
+<result> # vTuple ( # valCons ( # vStruct ( # fvCons ( "is_some" , # vBool ( true ) , # fvCons ( "value" , # vField ( 42 ) , # fvNil ) ) ) , # valCons ( # vStruct ( # fvCons ( "is_some" , # vBool ( false ) , # fvCons ( "value" , # vField ( 0 ) , # fvNil ) ) ) , # valCons ( # vStruct ( # fvCons ( "is_left" , # vBool ( true ) , # fvCons ( "left" , # vField ( 43 ) , # fvCons ( "right" , # vBool ( false ) , # fvNil ) ) ) ) , # valCons ( # vStruct ( # fvCons ( "is_left" , # vBool ( false ) , # fvCons ( "left" , # vField ( 0 ) , # fvCons ( "right" , # vBool ( true ) , # fvNil ) ) ) ) , # valNil ) ) ) ) ) </result>
+'''
+
+[[pattern]]
+id = "exec-22-ledger-adts-writes"
+programs = ["exec/22_ledger_adts_writes.compact-test"]
+pattern = '''
+<status> # done </status>
+<result> # vField ( 6 ) </result>
 '''

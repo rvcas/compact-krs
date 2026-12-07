@@ -1,0 +1,39 @@
+pragma language_version >= 0.16;
+
+import CompactStandardLibrary;
+
+sealed ledger owner: Bytes<32>;
+export ledger count: Counter;
+ledger seen: Set<Field>;
+ledger log: List<Field>;
+ledger balances: Map<Field, Counter>;
+ledger nested: Map<Field, Map<Field, Uint<8>>>;
+ledger tree: MerkleTree<8, Field>;
+ledger hist: HistoricMerkleTree<4, Field>;
+
+witness secret_comm(): Field;
+
+constructor(initial_owner: Bytes<32>) {
+  owner = disclose(initial_owner);
+}
+
+export circuit exercise_adts(k: Field, k2: Field, addr: Bytes<32>, ep: Bytes<32>): Field {
+  count.increment(1);
+  seen.insert(disclose(k));
+  const has_k = seen.member(disclose(k));
+  log.pushFront(disclose(k));
+  const hd: Maybe<Field> = log.head();
+  balances.insertDefault(disclose(k));
+  balances.lookup(disclose(k)).increment(2);
+  balances.lookup(disclose(k)) += 1;
+  nested.insertDefault(disclose(k));
+  nested.lookup(disclose(k)).insert(disclose(k2), 7 as Uint<8>);
+  tree.insert(disclose(k));
+  const root_ok = hist.checkRoot(default<MerkleTreeDigest>);
+  const me: ContractAddress = kernel.self();
+  kernel.checkpoint();
+  const comm = secret_comm();
+  kernel.claimContractCall(disclose(addr), disclose(ep), comm);
+  assert(has_k || root_ok || hd.is_some || me.bytes == owner, "adt ok");
+  return k;
+}

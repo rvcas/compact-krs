@@ -1,0 +1,5 @@
+pragma language_version >= 0.16;
+
+export pure circuit f(v: Vector<3, Field>): Vector<3, Field> {
+  return slice<3>(v, 1);
+}

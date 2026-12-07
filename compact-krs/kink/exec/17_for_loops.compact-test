@@ -1,0 +1,12 @@
+@run verify_loop([2, 4, 6]) @contract
+pragma language_version >= 0.16;
+
+export pure circuit verify_loop(v: Vector<3, Field>): Field {
+  for (const i of 0..3) {
+    assert(v[i] == ((i as Field) + 1) * 2, "range check");
+  }
+  for (const x of v) {
+    assert(x != 0, "nonzero");
+  }
+  return v[0] + v[1] + v[2];
+}

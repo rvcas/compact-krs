@@ -1,0 +1,38 @@
+pragma language_version >= 0.16;
+
+pure circuit add_one(x: Field): Field {
+  return x + 1;
+}
+
+pure circuit add_pair(a: Field, b: Field): Field {
+  return a + b;
+}
+
+export pure circuit loops_and_hof(v: Vector<3, Field>, w: Vector<3, Field>): [Vector<3, Field>, Field] {
+  for (const i of 0..3) {
+    assert(v[i] == v[i], "range loop");
+  }
+  for (const elem of v) {
+    assert(elem == elem, "foreach loop");
+  }
+  const inc = map(add_one, v);
+  const sums = map((a: Field, b: Field): Field => {
+    return a + b;
+  }, inc, w);
+  const total = fold(add_pair, 0 as Field, sums);
+  const doubled = fold((acc, x) => acc + x + x, 0 as Field, v);
+  assert(doubled == doubled, "fold arrow");
+  return [sums, total];
+}
+
+export pure circuit slice_pad_bytes(v: Vector<4, Field>, b: Bytes<2>): [Vector<2, Field>, Bytes<4>, Bytes<4>] {
+  const sub_v = slice<2>(v, 1);
+  const p = pad(4, "hi");
+  const bs = Bytes[1, ...b, 2];
+  const ext = [...sub_v, 9 as Field];
+  const [first, second, third] = ext;
+  assert(first + second + third == first + second + third, "spread destruct");
+  const sub_b = slice<2>(bs, 1);
+  assert(sub_b == b, "bytes slice");
+  return [sub_v, p, bs];
+}

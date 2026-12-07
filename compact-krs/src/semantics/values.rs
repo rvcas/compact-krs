@@ -1,5 +1,5 @@
 //! Runtime values, semantic types, BLS12-381 `Fr` arithmetic, literal parsing,
-//! subtyping, cast validation/evaluation, and pragma version checking for `compact-krs`.
+//! list/map/set helpers, subtyping, cast validation/evaluation, and pragma checking (M2.2).
 
 use k::builtin::string::String;
 use k::builtin::{Bool, Int, int, string};
@@ -7,25 +7,34 @@ use k::{KResult, Term};
 
 use crate::lexical::{CompactId, CompactNat, CompactStr};
 use crate::syntax::decls::{VerAtom, VerExpr};
-use crate::syntax::types::{CompactType, CompactTypeElems};
 
 k::sorts! {
-    // Byte / integer list (used for `Bytes<n>` values and helpers).
+    // Primitive lists.
     CIntList: KResult;
+    CNameList: KResult;
+
     // Runtime Compact values (also stored in `<result>`).
     CVal: KResult;
     CValList: KResult;
+    CFieldValList: KResult;
+    CMapEntryList: KResult;
+
     // Semantic Compact types (`Uint` stores exact inclusive `max_val` in `0 .. 2^248 - 1`).
     CType: KResult;
     CTypeList: KResult;
+    CFieldTyList: KResult;
+
     // Result wrappers.
+    IntOrErr: KResult;
     TypeOrErr: KResult;
     TypeListOrErr: KResult;
+    FieldTyListOrErr: KResult;
     ValOrErr: KResult;
     ValListOrErr: KResult;
+    FieldValListOrErr: KResult;
     ErrOrOk: KResult;
-    // Internal `(Int, Int)` pair for version bounds / helpers.
-    IntPair: KResult;
+    OptType: KResult;
+    OptVal: KResult;
 }
 
 #[k::constructors(sort = CIntList, result = k::KResult, internal)]
@@ -34,6 +43,14 @@ pub enum CIntListCtor {
     IntNil(),
     #[k::syntax("#intCons ( {head} , {tail} )")]
     IntCons { head: Int, tail: CIntList },
+}
+
+#[k::constructors(sort = CNameList, result = k::KResult, internal)]
+pub enum CNameListCtor {
+    #[k::syntax("#nmNil")]
+    NmNil(),
+    #[k::syntax("#nmCons ( {head} , {tail} )")]
+    NmCons { head: String, tail: CNameList },
 }
 
 #[k::constructors(sort = CVal, result = k::KResult, internal)]
@@ -48,6 +65,23 @@ pub enum CValCtor {
     VBytes { bs: CIntList },
     #[k::syntax("#vTuple ( {elems} )")]
     VTuple { elems: CValList },
+    #[k::syntax("#vEnum ( {idx} )")]
+    VEnum { idx: Int },
+    #[k::syntax("#vStruct ( {fields} )")]
+    VStruct { fields: CFieldValList },
+    #[k::syntax("#vOpaque ( {tag} )")]
+    VOpaque { tag: String },
+    // Runtime ledger ADT values.
+    #[k::syntax("#vSet ( {elems} )")]
+    VSet { elems: CValList },
+    #[k::syntax("#vList ( {elems} )")]
+    VList { elems: CValList },
+    #[k::syntax("#vMap ( {entries} )")]
+    VMap { entries: CMapEntryList },
+    #[k::syntax("#vMerkle ( {depth} , {next_idx} , {leaves} , {hist} )")]
+    VMerkle { depth: Int, next_idx: Int, leaves: CMapEntryList, hist: CIntList },
+    #[k::syntax("#vKernel")]
+    VKernel(),
     #[k::syntax("#vNone")]
     VNone(),
 }
@@ -58,6 +92,22 @@ pub enum CValListCtor {
     ValNil(),
     #[k::syntax("#valCons ( {head} , {tail} )")]
     ValCons { head: CVal, tail: CValList },
+}
+
+#[k::constructors(sort = CFieldValList, result = k::KResult, internal)]
+pub enum CFieldValListCtor {
+    #[k::syntax("#fvNil")]
+    FvNil(),
+    #[k::syntax("#fvCons ( {name} , {val} , {tail} )")]
+    FvCons { name: String, val: CVal, tail: CFieldValList },
+}
+
+#[k::constructors(sort = CMapEntryList, result = k::KResult, internal)]
+pub enum CMapEntryListCtor {
+    #[k::syntax("#meNil")]
+    MeNil(),
+    #[k::syntax("#meCons ( {key} , {val} , {tail} )")]
+    MeCons { key: CVal, val: CVal, tail: CMapEntryList },
 }
 
 #[k::constructors(sort = CType, result = k::KResult, internal)]
@@ -75,8 +125,29 @@ pub enum CTypeCtor {
     TVector { len: Int, elem: CType },
     #[k::syntax("#tTuple ( {elems} )")]
     TTuple { elems: CTypeList },
+    #[k::syntax("#tStruct ( {name} , {fields} )")]
+    TStruct { name: String, fields: CFieldTyList },
+    #[k::syntax("#tEnum ( {name} , {variants} )")]
+    TEnum { name: String, variants: CNameList },
+    #[k::syntax("#tNewType ( {name} , {inner} )")]
+    TNewType { name: String, inner: CType },
+    #[k::syntax("#tOpaque ( {ts_type} )")]
+    TOpaque { ts_type: String },
+    // Ledger ADT types.
     #[k::syntax("#tCounter")]
     TCounter(),
+    #[k::syntax("#tSet ( {elem} )")]
+    TSet { elem: CType },
+    #[k::syntax("#tList ( {elem} )")]
+    TList { elem: CType },
+    #[k::syntax("#tMap ( {key} , {val} )")]
+    TMap { key: CType, val: CType },
+    #[k::syntax("#tMerkle ( {depth} , {elem} )")]
+    TMerkleTree { depth: Int, elem: CType },
+    #[k::syntax("#tHMerkle ( {depth} , {elem} )")]
+    THistoricMerkleTree { depth: Int, elem: CType },
+    #[k::syntax("#tKernel")]
+    TKernel(),
 }
 
 #[k::constructors(sort = CTypeList, result = k::KResult, internal)]
@@ -85,6 +156,22 @@ pub enum CTypeListCtor {
     TyNil(),
     #[k::syntax("#tyCons ( {head} , {tail} )")]
     TyCons { head: CType, tail: CTypeList },
+}
+
+#[k::constructors(sort = CFieldTyList, result = k::KResult, internal)]
+pub enum CFieldTyListCtor {
+    #[k::syntax("#ftNil")]
+    FtNil(),
+    #[k::syntax("#ftCons ( {name} , {ty} , {tail} )")]
+    FtCons { name: String, ty: CType, tail: CFieldTyList },
+}
+
+#[k::constructors(sort = IntOrErr, result = k::KResult, internal)]
+pub enum IntOrErrCtor {
+    #[k::syntax("#okInt ( {n} )")]
+    OkInt { n: Int },
+    #[k::syntax("#errInt ( {msg} )")]
+    ErrInt { msg: String },
 }
 
 #[k::constructors(sort = TypeOrErr, result = k::KResult, internal)]
@@ -103,6 +190,14 @@ pub enum TypeListOrErrCtor {
     ErrTyList { msg: String },
 }
 
+#[k::constructors(sort = FieldTyListOrErr, result = k::KResult, internal)]
+pub enum FieldTyListOrErrCtor {
+    #[k::syntax("#okFtList ( {fields} )")]
+    OkFtList { fields: CFieldTyList },
+    #[k::syntax("#errFtList ( {msg} )")]
+    ErrFtList { msg: String },
+}
+
 #[k::constructors(sort = ValOrErr, result = k::KResult, internal)]
 pub enum ValOrErrCtor {
     #[k::syntax("#okVal ( {val} )")]
@@ -119,12 +214,36 @@ pub enum ValListOrErrCtor {
     ErrValList { msg: String },
 }
 
+#[k::constructors(sort = FieldValListOrErr, result = k::KResult, internal)]
+pub enum FieldValListOrErrCtor {
+    #[k::syntax("#okFvList ( {fields} )")]
+    OkFvList { fields: CFieldValList },
+    #[k::syntax("#errFvList ( {msg} )")]
+    ErrFvList { msg: String },
+}
+
 #[k::constructors(sort = ErrOrOk, result = k::KResult, internal)]
 pub enum ErrOrOkCtor {
     #[k::syntax("#ok")]
     OkUnit(),
     #[k::syntax("#err ( {msg} )")]
     ErrMsg { msg: String },
+}
+
+#[k::constructors(sort = OptType, result = k::KResult, internal)]
+pub enum OptTypeCtor {
+    #[k::syntax("#noTy")]
+    NoTy(),
+    #[k::syntax("#someTy ( {ty} )")]
+    SomeTy { ty: CType },
+}
+
+#[k::constructors(sort = OptVal, result = k::KResult, internal)]
+pub enum OptValCtor {
+    #[k::syntax("#noVal")]
+    NoVal(),
+    #[k::syntax("#someVal ( {val} )")]
+    SomeVal { val: CVal },
 }
 
 // ============================================================================
@@ -143,7 +262,6 @@ pub fn StrLitToRaw(tok: Term<CompactStr>) -> Term<String>;
 #[k::function(total, internal, hook = "STRING.string2base")]
 pub fn StrToBase(text: Term<String>, base: Term<Int>) -> Term<Int>;
 
-/// BLS12-381 scalar field prime `p`.
 #[k::function(total, internal)]
 pub fn FrPrime() -> Term<Int> {
     StrToBase(
@@ -152,7 +270,6 @@ pub fn FrPrime() -> Term<Int> {
     )
 }
 
-/// Largest representable `Uint` value (`2^248 - 1`).
 #[k::function(total, internal)]
 pub fn MaxUintVal() -> Term<Int> {
     StrToBase(
@@ -197,13 +314,17 @@ pub fn FrNeg(a: Term<Int>) -> Term<Int> {
 }
 
 // ============================================================================
-// Token conversion helpers (`CompactId`, `CompactNat`, `CompactStr`)
+// Token conversion helpers (`CompactNat`, `CompactStr`)
 // ============================================================================
 
 #[k::function(total, assumed = "substr bounds guarded by length >= 2", internal)]
 pub fn ParseNatStr(s: Term<String>) -> Term<Int> {
     if string::length(s) >= 2 {
-        ParseNatPrefixed(string::substr(s, 0, 2), string::substr(s, 2, string::length(s)), s)
+        ParseNatPrefixed(
+            string::substr(s, 0, 2),
+            string::substr(s, 2, string::length(s)),
+            s,
+        )
     } else {
         StrToBase(s, 10)
     }
@@ -242,11 +363,15 @@ pub fn ParseNat(n: Term<CompactNat>) -> Term<Int> {
     ParseNatStr(NatToStr(n))
 }
 
-/// Unescape a quoted `CompactStr` into a list of byte values (`0..255`).
 #[k::function(total, assumed = "CompactStr token has surrounding quotes so length >= 2", internal)]
-pub fn ParseStrBytes(s: Term<CompactStr>) -> Term<CIntList> {
+pub fn ParseStrUnquoted(s: Term<CompactStr>) -> Term<String> {
     let raw = StrLitToRaw(s);
-    let inner = string::substr(raw, 1, string::length(raw) - 1);
+    string::substr(raw, 1, string::length(raw) - 1)
+}
+
+#[k::function(total, internal)]
+pub fn ParseStrBytes(s: Term<CompactStr>) -> Term<CIntList> {
+    let inner = ParseStrUnquoted(s);
     UnescapeBytes(inner, 0, string::length(inner))
 }
 
@@ -259,7 +384,12 @@ pub fn UnescapeBytes(s: Term<String>, i: Term<Int>, len: Term<Int>) -> Term<CInt
     }
 }
 
-#[k::function(total, assumed = "0 <= i < len == length(s) and ch is single char", internal)]
+#[k::function(
+    total,
+    assumed = "0 <= i < len == length(s) and ch is single char",
+    underspecified = "requires checks string::ord(ch) where ch is a single-character string",
+    internal
+)]
 pub fn UnescapeStep(
     s: Term<String>,
     i: Term<Int>,
@@ -292,7 +422,74 @@ pub fn UnescapeChar(ch: Term<String>) -> Term<Int> {
 }
 
 // ============================================================================
-// List helpers (`CIntList`, `CValList`, `CTypeList`)
+// Name list helpers (`CNameList`)
+// ============================================================================
+
+#[k::function(total, internal)]
+pub fn NameInList(name: Term<String>, xs: Term<CNameList>) -> Term<Bool>;
+
+k::equations! {
+    for NameInList;
+    use CNameListCtor::*;
+    nil_empty: (_, NmNil()) => false;
+    nil_cons: (n, NmCons(h, t)) => NameInListStep(n, h, t);
+}
+
+#[k::function(total, internal)]
+pub fn NameInListStep(n: Term<String>, h: Term<String>, t: Term<CNameList>) -> Term<Bool> {
+    if n.eq::<String>(h) {
+        true
+    } else {
+        NameInList(n, t)
+    }
+}
+
+#[k::function(total, internal)]
+pub fn NameListLen(xs: Term<CNameList>) -> Term<Int>;
+
+k::equations! {
+    for NameListLen;
+    use CNameListCtor::*;
+    nll_nil: NmNil() => 0;
+    nll_cons: NmCons(_, t) => 1 + NameListLen(t);
+}
+
+#[k::function(total, internal)]
+pub fn NameListIndexOf(name: Term<String>, xs: Term<CNameList>, idx: Term<Int>) -> Term<Int>;
+
+k::equations! {
+    for NameListIndexOf;
+    use CNameListCtor::*;
+    nlio_nil: (_, NmNil(), _) => -1;
+    nlio_cons: (n, NmCons(h, t), i) => NameListIndexOfStep(n, h, t, i);
+}
+
+#[k::function(total, internal)]
+pub fn NameListIndexOfStep(
+    n: Term<String>,
+    h: Term<String>,
+    t: Term<CNameList>,
+    i: Term<Int>,
+) -> Term<Int> {
+    if n.eq::<String>(h) {
+        i
+    } else {
+        NameListIndexOf(n, t, i + 1)
+    }
+}
+
+#[k::function(total, internal)]
+pub fn NameListHasDup(xs: Term<CNameList>) -> Term<Bool>;
+
+k::equations! {
+    for NameListHasDup;
+    use CNameListCtor::*;
+    nlhd_nil: NmNil() => false;
+    nlhd_cons: NmCons(h, t) => NameInList(h, t) || NameListHasDup(t);
+}
+
+// ============================================================================
+// Byte / value / type / field list helpers
 // ============================================================================
 
 #[k::function(total, internal)]
@@ -319,6 +516,47 @@ k::equations! {
 }
 
 #[k::function(total, internal)]
+pub fn IntListAppend(a: Term<CIntList>, b: Term<CIntList>) -> Term<CIntList>;
+
+k::equations! {
+    for IntListAppend;
+    use CIntListCtor::*;
+    ila_nil: (IntNil(), b) => b;
+    ila_cons: (IntCons(h, t), b) => IntCons(h, IntListAppend(t, b));
+}
+
+#[k::function(total, internal)]
+pub fn IntListDrop(xs: Term<CIntList>, n: Term<Int>) -> Term<CIntList>;
+
+k::equations! {
+    for IntListDrop;
+    use CIntListCtor::*;
+    #[k::requires(n <= 0)]
+    ild_zero: (xs, n) => xs;
+    ild_nil: (IntNil(), _) => IntNil();
+    #[k::requires(n > 0)]
+    ild_cons: (IntCons(_, t), n) => IntListDrop(t, n - 1);
+}
+
+#[k::function(total, internal)]
+pub fn IntListTake(xs: Term<CIntList>, n: Term<Int>) -> Term<CIntList>;
+
+k::equations! {
+    for IntListTake;
+    use CIntListCtor::*;
+    #[k::requires(n <= 0)]
+    ilt_zero: (_, n) => IntNil();
+    ilt_nil: (IntNil(), _) => IntNil();
+    #[k::requires(n > 0)]
+    ilt_cons: (IntCons(h, t), n) => IntCons(h, IntListTake(t, n - 1));
+}
+
+#[k::function(total, internal)]
+pub fn IntListSlice(xs: Term<CIntList>, start: Term<Int>, len: Term<Int>) -> Term<CIntList> {
+    IntListTake(IntListDrop(xs, start), len)
+}
+
+#[k::function(total, internal)]
 pub fn ZeroBytes(n: Term<Int>) -> Term<CIntList> {
     if n <= 0 {
         CIntListCtor::IntNil()
@@ -332,7 +570,10 @@ pub fn UnpackBytesLE(x: Term<Int>, n: Term<Int>) -> Term<CIntList> {
     if n <= 0 {
         CIntListCtor::IntNil()
     } else {
-        CIntListCtor::IntCons(int::rem_euclid(x, 256), UnpackBytesLE(int::div_euclid(x, 256), n - 1))
+        CIntListCtor::IntCons(
+            int::rem_euclid(x, 256),
+            UnpackBytesLE(int::div_euclid(x, 256), n - 1),
+        )
     }
 }
 
@@ -371,6 +612,47 @@ k::equations! {
 }
 
 #[k::function(total, internal)]
+pub fn ValListAppend(a: Term<CValList>, b: Term<CValList>) -> Term<CValList>;
+
+k::equations! {
+    for ValListAppend;
+    use CValListCtor::*;
+    vla_nil: (ValNil(), b) => b;
+    vla_cons: (ValCons(h, t), b) => ValCons(h, ValListAppend(t, b));
+}
+
+#[k::function(total, internal)]
+pub fn ValListDrop(xs: Term<CValList>, n: Term<Int>) -> Term<CValList>;
+
+k::equations! {
+    for ValListDrop;
+    use CValListCtor::*;
+    #[k::requires(n <= 0)]
+    vld_zero: (xs, n) => xs;
+    vld_nil: (ValNil(), _) => ValNil();
+    #[k::requires(n > 0)]
+    vld_cons: (ValCons(_, t), n) => ValListDrop(t, n - 1);
+}
+
+#[k::function(total, internal)]
+pub fn ValListTake(xs: Term<CValList>, n: Term<Int>) -> Term<CValList>;
+
+k::equations! {
+    for ValListTake;
+    use CValListCtor::*;
+    #[k::requires(n <= 0)]
+    vlt_zero: (_, n) => ValNil();
+    vlt_nil: (ValNil(), _) => ValNil();
+    #[k::requires(n > 0)]
+    vlt_cons: (ValCons(h, t), n) => ValCons(h, ValListTake(t, n - 1));
+}
+
+#[k::function(total, internal)]
+pub fn ValListSlice(xs: Term<CValList>, start: Term<Int>, len: Term<Int>) -> Term<CValList> {
+    ValListTake(ValListDrop(xs, start), len)
+}
+
+#[k::function(total, internal)]
 pub fn RepeatVal(n: Term<Int>, v: Term<CVal>) -> Term<CValList> {
     if n <= 0 {
         CValListCtor::ValNil()
@@ -403,129 +685,307 @@ k::equations! {
     ty_get_oob: (_, _) => ErrTy("tuple index out of bounds");
 }
 
-// ============================================================================
-// Type resolution (`CompactType` -> `TypeOrErr`)
-// ============================================================================
-
 #[k::function(total, internal)]
-pub fn ResolveType(ty: Term<CompactType>) -> Term<TypeOrErr>;
+pub fn TypeListAppend(a: Term<CTypeList>, b: Term<CTypeList>) -> Term<CTypeList>;
 
 k::equations! {
-    for ResolveType;
-    use crate::syntax::types::CompactTypeSyntax::*;
-    use CTypeCtor::*;
-    use TypeOrErrCtor::*;
-
-    rt_field: TyField() => OkTy(TField());
-    rt_bool: TyBool() => OkTy(TBool());
-    rt_uint_bits: TyUintBits(b) => ResolveUintBits(ParseNat(b));
-    rt_uint_range: TyUintRange(lo, hi) => ResolveUintRange(ParseNat(lo), ParseNat(hi));
-    rt_bytes: TyBytes(len) => ResolveBytesLen(ParseNat(len));
-    rt_vec: TyVector(len, elem) => ResolveVectorType(ParseNat(len), ResolveType(elem));
-    rt_unit: TyUnit() => OkTy(TTuple(CTypeListCtor::TyNil()));
-    rt_tuple: TyTuple(elems) => WrapTupleType(ResolveTypeElems(elems));
-    rt_counter: TyCounter() => OkTy(TCounter());
-}
-
-#[k::function(total, internal)]
-pub fn ResolveUintBits(bits: Term<Int>) -> Term<TypeOrErr> {
-    if bits < 0 || bits > 248 {
-        TypeOrErrCtor::ErrTy("Uint bit width exceeds maximum 248")
-    } else {
-        TypeOrErrCtor::OkTy(CTypeCtor::TUint(Pow2(bits) - 1))
-    }
-}
-
-#[k::function(total, internal)]
-pub fn ResolveUintRange(lo: Term<Int>, hi: Term<Int>) -> Term<TypeOrErr> {
-    if lo != 0 {
-        TypeOrErrCtor::ErrTy("Uint range lower bound must be 0")
-    } else if hi <= 0 {
-        TypeOrErrCtor::ErrTy("Uint range upper bound must be at least 1")
-    } else if (hi - 1) > MaxUintVal() {
-        TypeOrErrCtor::ErrTy("Uint range exceeds maximum 248-bit width")
-    } else {
-        TypeOrErrCtor::OkTy(CTypeCtor::TUint(hi - 1))
-    }
-}
-
-#[k::function(total, internal)]
-pub fn ResolveBytesLen(len: Term<Int>) -> Term<TypeOrErr> {
-    if len < 0 || len > 16777216 {
-        TypeOrErrCtor::ErrTy("Bytes length out of range")
-    } else {
-        TypeOrErrCtor::OkTy(CTypeCtor::TBytes(len))
-    }
-}
-
-#[k::function(total, internal)]
-pub fn ResolveVectorType(len: Term<Int>, elem: Term<TypeOrErr>) -> Term<TypeOrErr>;
-
-k::equations! {
-    for ResolveVectorType;
-    use TypeOrErrCtor::*;
-    rvt_err: (_, ErrTy(msg)) => ErrTy(msg);
-    rvt_ok: (len, OkTy(et)) => ResolveVectorTypeOk(len, et);
-}
-
-#[k::function(total, internal)]
-pub fn ResolveVectorTypeOk(len: Term<Int>, et: Term<CType>) -> Term<TypeOrErr> {
-    if len < 0 || len > 16777216 {
-        TypeOrErrCtor::ErrTy("Vector length out of range")
-    } else if !IsValueType(et) {
-        TypeOrErrCtor::ErrTy("Vector element must be a value type")
-    } else {
-        TypeOrErrCtor::OkTy(CTypeCtor::TVector(len, et))
-    }
-}
-
-#[k::function(total, internal)]
-pub fn ResolveTypeElems(es: Term<CompactTypeElems>) -> Term<TypeListOrErr>;
-
-k::equations! {
-    for ResolveTypeElems;
-    use crate::syntax::types::CompactTypeElemsSyntax::*;
+    for TypeListAppend;
     use CTypeListCtor::*;
-    use TypeListOrErrCtor::*;
-
-    rte_cons: Cons(h, t) => ConsTypeOrErr(ResolveType(h), ResolveTypeElems(t));
-    #[k::equation(owise)]
-    rte_single: ty => ConsTypeOrErr(ResolveType(ty), OkTyList(TyNil()));
+    tla_nil: (TyNil(), b) => b;
+    tla_cons: (TyCons(h, t), b) => TyCons(h, TypeListAppend(t, b));
 }
 
 #[k::function(total, internal)]
-pub fn ConsTypeOrErr(h: Term<TypeOrErr>, t: Term<TypeListOrErr>) -> Term<TypeListOrErr>;
+pub fn TypeListDrop(xs: Term<CTypeList>, n: Term<Int>) -> Term<CTypeList>;
 
 k::equations! {
-    for ConsTypeOrErr;
-    use TypeOrErrCtor::*;
-    use TypeListOrErrCtor::*;
+    for TypeListDrop;
     use CTypeListCtor::*;
-
-    ctoe_err_h: (ErrTy(msg), _) => ErrTyList(msg);
-    ctoe_err_t: (OkTy(_), ErrTyList(msg)) => ErrTyList(msg);
-    ctoe_ok: (OkTy(ht), OkTyList(tt)) => OkTyList(TyCons(ht, tt));
+    #[k::requires(n <= 0)]
+    tld_zero: (xs, n) => xs;
+    tld_nil: (TyNil(), _) => TyNil();
+    #[k::requires(n > 0)]
+    tld_cons: (TyCons(_, t), n) => TypeListDrop(t, n - 1);
 }
 
 #[k::function(total, internal)]
-pub fn WrapTupleType(res: Term<TypeListOrErr>) -> Term<TypeOrErr>;
+pub fn TypeListTake(xs: Term<CTypeList>, n: Term<Int>) -> Term<CTypeList>;
 
 k::equations! {
-    for WrapTupleType;
-    use TypeListOrErrCtor::*;
-    use TypeOrErrCtor::*;
-    wtt_err: ErrTyList(msg) => ErrTy(msg);
-    wtt_ok: OkTyList(ts) => WrapTupleTypeOk(ts);
+    for TypeListTake;
+    use CTypeListCtor::*;
+    #[k::requires(n <= 0)]
+    tlt_zero: (_, n) => TyNil();
+    tlt_nil: (TyNil(), _) => TyNil();
+    #[k::requires(n > 0)]
+    tlt_cons: (TyCons(h, t), n) => TyCons(h, TypeListTake(t, n - 1));
 }
 
 #[k::function(total, internal)]
-pub fn WrapTupleTypeOk(ts: Term<CTypeList>) -> Term<TypeOrErr> {
-    if AllValueTypes(ts) {
-        TypeOrErrCtor::OkTy(CTypeCtor::TTuple(ts))
+pub fn TypeListSlice(xs: Term<CTypeList>, start: Term<Int>, len: Term<Int>) -> Term<CTypeList> {
+    TypeListTake(TypeListDrop(xs, start), len)
+}
+
+#[k::function(total, internal)]
+pub fn RepeatType(n: Term<Int>, t: Term<CType>) -> Term<CTypeList> {
+    if n <= 0 {
+        CTypeListCtor::TyNil()
     } else {
-        TypeOrErrCtor::ErrTy("Tuple element must be a value type")
+        CTypeListCtor::TyCons(t, RepeatType(n - 1, t))
     }
 }
+
+#[k::function(total, internal)]
+pub fn FieldTyLookup(name: Term<String>, fs: Term<CFieldTyList>) -> Term<OptType>;
+
+k::equations! {
+    for FieldTyLookup;
+    use CFieldTyListCtor::*;
+    use OptTypeCtor::*;
+    ftl_nil: (_, FtNil()) => NoTy();
+    ftl_cons: (n, FtCons(k, ty, t)) => FieldTyLookupStep(n, k, ty, t);
+}
+
+#[k::function(total, internal)]
+pub fn FieldTyLookupStep(
+    n: Term<String>,
+    k: Term<String>,
+    ty: Term<CType>,
+    t: Term<CFieldTyList>,
+) -> Term<OptType> {
+    if n.eq::<String>(k) {
+        OptTypeCtor::SomeTy(ty)
+    } else {
+        FieldTyLookup(n, t)
+    }
+}
+
+#[k::function(total, internal)]
+pub fn FieldTyLen(fs: Term<CFieldTyList>) -> Term<Int>;
+
+k::equations! {
+    for FieldTyLen;
+    use CFieldTyListCtor::*;
+    ftlen_nil: FtNil() => 0;
+    ftlen_cons: FtCons(_, _, t) => 1 + FieldTyLen(t);
+}
+
+#[k::function(total, internal)]
+pub fn FieldTyHasName(name: Term<String>, fs: Term<CFieldTyList>) -> Term<Bool>;
+
+k::equations! {
+    for FieldTyHasName;
+    use CFieldTyListCtor::*;
+    fthn_nil: (_, FtNil()) => false;
+    fthn_cons: (n, FtCons(k, _, t)) => FieldTyHasNameStep(n, k, t);
+}
+
+#[k::function(total, internal)]
+pub fn FieldTyHasNameStep(
+    n: Term<String>,
+    k: Term<String>,
+    t: Term<CFieldTyList>,
+) -> Term<Bool> {
+    if n.eq::<String>(k) {
+        true
+    } else {
+        FieldTyHasName(n, t)
+    }
+}
+
+#[k::function(total, internal)]
+pub fn FieldValLookup(name: Term<String>, fs: Term<CFieldValList>) -> Term<OptVal>;
+
+k::equations! {
+    for FieldValLookup;
+    use CFieldValListCtor::*;
+    use OptValCtor::*;
+    fvl_nil: (_, FvNil()) => NoVal();
+    fvl_cons: (n, FvCons(k, v, t)) => FieldValLookupStep(n, k, v, t);
+}
+
+#[k::function(total, internal)]
+pub fn FieldValLookupStep(
+    n: Term<String>,
+    k: Term<String>,
+    v: Term<CVal>,
+    t: Term<CFieldValList>,
+) -> Term<OptVal> {
+    if n.eq::<String>(k) {
+        OptValCtor::SomeVal(v)
+    } else {
+        FieldValLookup(n, t)
+    }
+}
+
+#[k::function(total, internal)]
+pub fn FieldValSet(
+    name: Term<String>,
+    val: Term<CVal>,
+    fs: Term<CFieldValList>,
+) -> Term<CFieldValList>;
+
+k::equations! {
+    for FieldValSet;
+    use CFieldValListCtor::*;
+    fvs_nil: (n, v, FvNil()) => FvCons(n, v, FvNil());
+    fvs_cons: (n, v, FvCons(k, old, t)) => FieldValSetStep(n, v, k, old, t);
+}
+
+#[k::function(total, internal)]
+pub fn FieldValSetStep(
+    n: Term<String>,
+    v: Term<CVal>,
+    k: Term<String>,
+    old: Term<CVal>,
+    t: Term<CFieldValList>,
+) -> Term<CFieldValList> {
+    if n.eq::<String>(k) {
+        CFieldValListCtor::FvCons(k, v, t)
+    } else {
+        CFieldValListCtor::FvCons(k, old, FieldValSet(n, v, t))
+    }
+}
+
+// ============================================================================
+// Set & Map runtime helpers
+// ============================================================================
+
+#[k::function(total, internal)]
+pub fn SetHas(x: Term<CVal>, xs: Term<CValList>) -> Term<Bool>;
+
+k::equations! {
+    for SetHas;
+    use CValListCtor::*;
+    sh_nil: (_, ValNil()) => false;
+    sh_cons: (x, ValCons(h, t)) => ValEq(x, h) || SetHas(x, t);
+}
+
+#[k::function(total, internal)]
+pub fn SetInsertVal(x: Term<CVal>, xs: Term<CValList>) -> Term<CValList> {
+    if SetHas(x, xs) {
+        xs
+    } else {
+        CValListCtor::ValCons(x, xs)
+    }
+}
+
+#[k::function(total, internal)]
+pub fn SetRemoveVal(x: Term<CVal>, xs: Term<CValList>) -> Term<CValList>;
+
+k::equations! {
+    for SetRemoveVal;
+    use CValListCtor::*;
+    srv_nil: (_, ValNil()) => ValNil();
+    srv_cons: (x, ValCons(h, t)) => SetRemoveStep(x, h, t);
+}
+
+#[k::function(total, internal)]
+pub fn SetRemoveStep(x: Term<CVal>, h: Term<CVal>, t: Term<CValList>) -> Term<CValList> {
+    if ValEq(x, h) {
+        t
+    } else {
+        CValListCtor::ValCons(h, SetRemoveVal(x, t))
+    }
+}
+
+#[k::function(total, internal)]
+pub fn MapLen(es: Term<CMapEntryList>) -> Term<Int>;
+
+k::equations! {
+    for MapLen;
+    use CMapEntryListCtor::*;
+    ml_nil: MeNil() => 0;
+    ml_cons: MeCons(_, _, t) => 1 + MapLen(t);
+}
+
+#[k::function(total, internal)]
+pub fn MapGet(k: Term<CVal>, es: Term<CMapEntryList>) -> Term<OptVal>;
+
+k::equations! {
+    for MapGet;
+    use CMapEntryListCtor::*;
+    use OptValCtor::*;
+    mg_nil: (_, MeNil()) => NoVal();
+    mg_cons: (k, MeCons(ek, ev, t)) => MapGetStep(k, ek, ev, t);
+}
+
+#[k::function(total, internal)]
+pub fn MapGetStep(
+    k: Term<CVal>,
+    ek: Term<CVal>,
+    ev: Term<CVal>,
+    t: Term<CMapEntryList>,
+) -> Term<OptVal> {
+    if ValEq(k, ek) {
+        OptValCtor::SomeVal(ev)
+    } else {
+        MapGet(k, t)
+    }
+}
+
+#[k::function(total, internal)]
+pub fn MapPut(k: Term<CVal>, v: Term<CVal>, es: Term<CMapEntryList>) -> Term<CMapEntryList>;
+
+k::equations! {
+    for MapPut;
+    use CMapEntryListCtor::*;
+    mp_nil: (k, v, MeNil()) => MeCons(k, v, MeNil());
+    mp_cons: (k, v, MeCons(ek, ev, t)) => MapPutStep(k, v, ek, ev, t);
+}
+
+#[k::function(total, internal)]
+pub fn MapPutStep(
+    k: Term<CVal>,
+    v: Term<CVal>,
+    ek: Term<CVal>,
+    ev: Term<CVal>,
+    t: Term<CMapEntryList>,
+) -> Term<CMapEntryList> {
+    if ValEq(k, ek) {
+        CMapEntryListCtor::MeCons(k, v, t)
+    } else {
+        CMapEntryListCtor::MeCons(ek, ev, MapPut(k, v, t))
+    }
+}
+
+#[k::function(total, internal)]
+pub fn MapDel(k: Term<CVal>, es: Term<CMapEntryList>) -> Term<CMapEntryList>;
+
+k::equations! {
+    for MapDel;
+    use CMapEntryListCtor::*;
+    md_nil: (_, MeNil()) => MeNil();
+    md_cons: (k, MeCons(ek, ev, t)) => MapDelStep(k, ek, ev, t);
+}
+
+#[k::function(total, internal)]
+pub fn MapDelStep(
+    k: Term<CVal>,
+    ek: Term<CVal>,
+    ev: Term<CVal>,
+    t: Term<CMapEntryList>,
+) -> Term<CMapEntryList> {
+    if ValEq(k, ek) {
+        t
+    } else {
+        CMapEntryListCtor::MeCons(ek, ev, MapDel(k, t))
+    }
+}
+
+#[k::function(total, internal)]
+pub fn IntInList(x: Term<Int>, xs: Term<CIntList>) -> Term<Bool>;
+
+k::equations! {
+    for IntInList;
+    use CIntListCtor::*;
+    iil_nil: (_, IntNil()) => false;
+    iil_cons: (x, IntCons(h, t)) => (x == h) || IntInList(x, t);
+}
+
+// ============================================================================
+// Type predicates, NewType peeling, subtyping, casting, defaults, equality
+// ============================================================================
 
 #[k::function(total, internal)]
 pub fn IsValueType(ty: Term<CType>) -> Term<Bool>;
@@ -534,8 +994,16 @@ k::equations! {
     for IsValueType;
     use CTypeCtor::*;
     ivt_counter: TCounter() => false;
+    ivt_set: TSet(_) => false;
+    ivt_list: TList(_) => false;
+    ivt_map: TMap(_, _) => false;
+    ivt_mt: TMerkleTree(_, _) => false;
+    ivt_hmt: THistoricMerkleTree(_, _) => false;
+    ivt_kernel: TKernel() => false;
     ivt_vec: TVector(_, e) => IsValueType(e);
     ivt_tuple: TTuple(ts) => AllValueTypes(ts);
+    ivt_struct: TStruct(_, fs) => AllFieldValueTypes(fs);
+    ivt_newtype: TNewType(_, inner) => IsValueType(inner);
     #[k::equation(owise)]
     ivt_other: _ => true;
 }
@@ -551,32 +1019,26 @@ k::equations! {
 }
 
 #[k::function(total, internal)]
-pub fn ResolveValueType(ty: Term<CompactType>) -> Term<TypeOrErr> {
-    CheckValueType(ResolveType(ty))
-}
-
-#[k::function(total, internal)]
-pub fn CheckValueType(res: Term<TypeOrErr>) -> Term<TypeOrErr>;
+pub fn AllFieldValueTypes(fs: Term<CFieldTyList>) -> Term<Bool>;
 
 k::equations! {
-    for CheckValueType;
-    use TypeOrErrCtor::*;
-    cvt_err: ErrTy(msg) => ErrTy(msg);
-    cvt_ok: OkTy(t) => CheckValueTypeOk(t);
+    for AllFieldValueTypes;
+    use CFieldTyListCtor::*;
+    afvt_nil: FtNil() => true;
+    afvt_cons: FtCons(_, ty, t) => IsValueType(ty) && AllFieldValueTypes(t);
 }
 
+/// Peel nominal `new type` wrappers to obtain the underlying representation type.
 #[k::function(total, internal)]
-pub fn CheckValueTypeOk(t: Term<CType>) -> Term<TypeOrErr> {
-    if IsValueType(t) {
-        TypeOrErrCtor::OkTy(t)
-    } else {
-        TypeOrErrCtor::ErrTy("ledger ADT type is not allowed in value position")
-    }
-}
+pub fn PeelNewType(ty: Term<CType>) -> Term<CType>;
 
-// ============================================================================
-// Subtyping, casting, default values, and value equality
-// ============================================================================
+k::equations! {
+    for PeelNewType;
+    use CTypeCtor::*;
+    pnt_nt: TNewType(_, inner) => PeelNewType(inner);
+    #[k::equation(owise)]
+    pnt_other: t => t;
+}
 
 #[k::function(total, internal)]
 pub fn IsSubType(src: Term<CType>, dst: Term<CType>) -> Term<Bool>;
@@ -589,12 +1051,31 @@ k::equations! {
     sub_bool: (TBool(), TBool()) => true;
     sub_uint: (TUint(a), TUint(b)) => a <= b;
     sub_bytes: (TBytes(a), TBytes(b)) => a == b;
+    sub_opaque: (TOpaque(a), TOpaque(b)) => a.eq::<String>(b);
+    sub_enum: (TEnum(n1, _), TEnum(n2, _)) => n1.eq::<String>(n2);
+    sub_struct: (TStruct(n1, f1), TStruct(n2, f2)) =>
+        n1.eq::<String>(n2) && FieldTyListSubType(f1, f2);
+    sub_newtype: (TNewType(n1, i1), TNewType(n2, i2)) =>
+        n1.eq::<String>(n2) && IsSubType(i1, i2);
     sub_vec_vec: (TVector(n1, e1), TVector(n2, e2)) => (n1 == n2) && IsSubType(e1, e2);
     sub_vec_tup: (TVector(n, e), TTuple(ts)) => (n == TypeListLen(ts)) && AllSubTypeFrom(e, ts);
     sub_tup_vec: (TTuple(ts), TVector(n, e)) => (TypeListLen(ts) == n) && AllSubTypeTo(ts, e);
     sub_tup_tup: (TTuple(t1s), TTuple(t2s)) => TypeListSubType(t1s, t2s);
     #[k::equation(owise)]
     sub_false: (_, _) => false;
+}
+
+#[k::function(total, internal)]
+pub fn FieldTyListSubType(a: Term<CFieldTyList>, b: Term<CFieldTyList>) -> Term<Bool>;
+
+k::equations! {
+    for FieldTyListSubType;
+    use CFieldTyListCtor::*;
+    ftlst_nil: (FtNil(), FtNil()) => true;
+    ftlst_cons: (FtCons(n1, t1, r1), FtCons(n2, t2, r2)) =>
+        n1.eq::<String>(n2) && IsSubType(t1, t2) && FieldTyListSubType(r1, r2);
+    #[k::equation(owise)]
+    ftlst_false: (_, _) => false;
 }
 
 #[k::function(total, internal)]
@@ -629,7 +1110,7 @@ k::equations! {
     tls_false: (_, _) => false;
 }
 
-/// Join two compatible types (e.g. ternary branches or equality operands).
+/// Join two compatible types (e.g. ternary branches, equality operands, tuple-to-vector).
 #[k::function(total, internal)]
 pub fn JoinTypes(a: Term<CType>, b: Term<CType>) -> Term<TypeOrErr>;
 
@@ -655,27 +1136,58 @@ pub fn JoinTypesOther(a: Term<CType>, b: Term<CType>) -> Term<TypeOrErr> {
 }
 
 #[k::function(total, internal)]
+pub fn JoinTypeList(ts: Term<CTypeList>) -> Term<TypeOrErr>;
+
+k::equations! {
+    for JoinTypeList;
+    use CTypeListCtor::*;
+    use TypeOrErrCtor::*;
+    jtl_nil: TyNil() => ErrTy("empty tuple has no uniform element type");
+    jtl_single: TyCons(h, TyNil()) => OkTy(h);
+    jtl_cons: TyCons(h, TyCons(h2, t)) => JoinTypeWithRes(h, JoinTypeList(TyCons(h2, t)));
+}
+
+#[k::function(total, internal)]
+pub fn JoinTypeWithRes(h: Term<CType>, rest: Term<TypeOrErr>) -> Term<TypeOrErr>;
+
+k::equations! {
+    for JoinTypeWithRes;
+    use TypeOrErrCtor::*;
+    jtwr_err: (_, ErrTy(msg)) => ErrTy(msg);
+    jtwr_ok: (h, OkTy(r)) => JoinTypes(h, r);
+}
+
+#[k::function(total, internal)]
 pub fn CMaxInt(a: Term<Int>, b: Term<Int>) -> Term<Int> {
     if a >= b { a } else { b }
 }
 
 /// Static cast legality matching Compact (`compact-sema` + `compact-scheme`).
 #[k::function(total, internal)]
-pub fn CanCast(src: Term<CType>, dst: Term<CType>) -> Term<Bool>;
+pub fn CanCast(src: Term<CType>, dst: Term<CType>) -> Term<Bool> {
+    CanCastUnderlying(PeelNewType(src), PeelNewType(dst))
+}
+
+#[k::function(total, internal)]
+pub fn CanCastUnderlying(src: Term<CType>, dst: Term<CType>) -> Term<Bool>;
 
 k::equations! {
-    for CanCast;
+    for CanCastUnderlying;
     use CTypeCtor::*;
 
     cc_uint_field: (TUint(_), TField()) => true;
     cc_uint_uint: (TUint(_), TUint(_)) => true;
     cc_uint_bool: (TUint(_), TBool()) => true;
+    cc_uint_enum: (TUint(_), TEnum(_, _)) => true;
     cc_uint_bytes: (TUint(_), TBytes(_)) => true;
     cc_field_uint: (TField(), TUint(_)) => true;
     cc_field_bool: (TField(), TBool()) => true;
+    cc_field_enum: (TField(), TEnum(_, _)) => true;
     cc_field_bytes: (TField(), TBytes(n)) => n <= 32;
     cc_bool_field: (TBool(), TField()) => true;
     cc_bool_uint: (TBool(), TUint(_)) => true;
+    cc_enum_field: (TEnum(_, _), TField()) => true;
+    cc_enum_uint: (TEnum(_, _), TUint(_)) => true;
     cc_bytes_field: (TBytes(n), TField()) => n <= 31;
     cc_bytes_uint: (TBytes(n), TUint(_)) => n <= 31;
     cc_bytes_vec: (TBytes(n), TVector(m, TUint(max))) => (n == m) && (max >= 255);
@@ -713,7 +1225,7 @@ k::equations! {
     abps_false: _ => false;
 }
 
-/// Default runtime value for `default<T>` and uninitialized ledger cells.
+/// Default runtime value for `default<T>` and uninitialized ledger ADTs/cells.
 #[k::function(total, internal)]
 pub fn DefaultVal(ty: Term<CType>) -> Term<CVal>;
 
@@ -721,6 +1233,9 @@ k::equations! {
     for DefaultVal;
     use CTypeCtor::*;
     use CValCtor::*;
+    use CValListCtor::*;
+    use CMapEntryListCtor::*;
+    use CIntListCtor::*;
 
     dv_field: TField() => VField(0);
     dv_bool: TBool() => VBool(false);
@@ -728,7 +1243,17 @@ k::equations! {
     dv_bytes: TBytes(n) => VBytes(ZeroBytes(n));
     dv_vec: TVector(n, e) => VTuple(RepeatVal(n, DefaultVal(e)));
     dv_tup: TTuple(ts) => VTuple(DefaultValList(ts));
+    dv_struct: TStruct(_, fs) => VStruct(DefaultFieldValList(fs));
+    dv_enum: TEnum(_, _) => VEnum(0);
+    dv_newtype: TNewType(_, inner) => DefaultVal(inner);
+    dv_opaque: TOpaque(s) => VOpaque(s);
     dv_counter: TCounter() => VUint(0);
+    dv_set: TSet(_) => VSet(ValNil());
+    dv_list: TList(_) => VList(ValNil());
+    dv_map: TMap(_, _) => VMap(MeNil());
+    dv_mt: TMerkleTree(d, _) => VMerkle(d, 0, MeNil(), IntNil());
+    dv_hmt: THistoricMerkleTree(d, _) => VMerkle(d, 0, MeNil(), IntNil());
+    dv_kernel: TKernel() => VKernel();
 }
 
 #[k::function(total, internal)]
@@ -742,12 +1267,28 @@ k::equations! {
     dvl_cons: TyCons(h, t) => ValCons(DefaultVal(h), DefaultValList(t));
 }
 
-/// Runtime cast evaluation (`e as T`) with strict Compact range checks.
 #[k::function(total, internal)]
-pub fn EvalCast(val: Term<CVal>, dst: Term<CType>) -> Term<ValOrErr>;
+pub fn DefaultFieldValList(fs: Term<CFieldTyList>) -> Term<CFieldValList>;
 
 k::equations! {
-    for EvalCast;
+    for DefaultFieldValList;
+    use CFieldTyListCtor::*;
+    use CFieldValListCtor::*;
+    dfvl_nil: FtNil() => FvNil();
+    dfvl_cons: FtCons(n, ty, t) => FvCons(n, DefaultVal(ty), DefaultFieldValList(t));
+}
+
+/// Runtime cast evaluation (`e as T`) with strict Compact range checks.
+#[k::function(total, internal)]
+pub fn EvalCast(val: Term<CVal>, dst: Term<CType>) -> Term<ValOrErr> {
+    EvalCastUnderlying(val, PeelNewType(dst))
+}
+
+#[k::function(total, internal)]
+pub fn EvalCastUnderlying(val: Term<CVal>, dst: Term<CType>) -> Term<ValOrErr>;
+
+k::equations! {
+    for EvalCastUnderlying;
     use CValCtor::*;
     use CTypeCtor::*;
     use ValOrErrCtor::*;
@@ -755,11 +1296,13 @@ k::equations! {
     ec_f_f: (VField(x), TField()) => OkVal(VField(x));
     ec_f_u: (VField(x), TUint(m)) => CastIntToUint(x, m);
     ec_f_b: (VField(x), TBool()) => OkVal(VBool(x != 0));
+    ec_f_e: (VField(x), TEnum(_, vs)) => CastIntToEnum(x, NameListLen(vs));
     ec_f_bytes: (VField(x), TBytes(n)) => CastIntToBytes(x, n);
 
     ec_u_f: (VUint(x), TField()) => OkVal(VField(FrMod(x)));
     ec_u_u: (VUint(x), TUint(m)) => CastIntToUint(x, m);
     ec_u_b: (VUint(x), TBool()) => OkVal(VBool(x != 0));
+    ec_u_e: (VUint(x), TEnum(_, vs)) => CastIntToEnum(x, NameListLen(vs));
     ec_u_bytes: (VUint(x), TBytes(n)) => CastIntToBytes(x, n);
 
     ec_b_f: (VBool(true), TField()) => OkVal(VField(1));
@@ -767,6 +1310,10 @@ k::equations! {
     ec_b_u1: (VBool(true), TUint(m)) => CastIntToUint(1, m);
     ec_b_u0: (VBool(false), TUint(m)) => CastIntToUint(0, m);
     ec_b_b: (VBool(b), TBool()) => OkVal(VBool(b));
+
+    ec_e_f: (VEnum(i), TField()) => OkVal(VField(i));
+    ec_e_u: (VEnum(i), TUint(m)) => CastIntToUint(i, m);
+    ec_e_e: (VEnum(i), TEnum(_, _)) => OkVal(VEnum(i));
 
     ec_bytes_bytes: (VBytes(bs), TBytes(n)) => CheckBytesLen(bs, n);
     ec_bytes_f: (VBytes(bs), TField()) => OkVal(VField(FrMod(PackBytesLE(bs))));
@@ -778,6 +1325,10 @@ k::equations! {
     ec_tup_vec: (VTuple(vs), TVector(_, e)) => WrapValList(CastValListUniform(vs, e));
     ec_tup_tup: (VTuple(vs), TTuple(ts)) => WrapValList(CastValListTuple(vs, ts));
 
+    ec_struct_struct: (VStruct(fs), TStruct(_, fts)) =>
+        WrapFieldValList(CastFieldValList(fs, fts));
+    ec_opaque_opaque: (VOpaque(s), TOpaque(_)) => OkVal(VOpaque(s));
+
     #[k::equation(owise)]
     ec_fail: (_, _) => ErrVal("invalid runtime cast");
 }
@@ -788,6 +1339,15 @@ pub fn CastIntToUint(x: Term<Int>, max_val: Term<Int>) -> Term<ValOrErr> {
         ValOrErrCtor::OkVal(CValCtor::VUint(x))
     } else {
         ValOrErrCtor::ErrVal("value out of Uint range")
+    }
+}
+
+#[k::function(total, internal)]
+pub fn CastIntToEnum(x: Term<Int>, num_variants: Term<Int>) -> Term<ValOrErr> {
+    if x >= 0 && x < num_variants {
+        ValOrErrCtor::OkVal(CValCtor::VEnum(x))
+    } else {
+        ValOrErrCtor::ErrVal("value out of Enum variant range")
     }
 }
 
@@ -833,6 +1393,18 @@ k::equations! {
 }
 
 #[k::function(total, internal)]
+pub fn WrapFieldValList(res: Term<FieldValListOrErr>) -> Term<ValOrErr>;
+
+k::equations! {
+    for WrapFieldValList;
+    use FieldValListOrErrCtor::*;
+    use ValOrErrCtor::*;
+    use CValCtor::*;
+    wfvl_err: ErrFvList(msg) => ErrVal(msg);
+    wfvl_ok: OkFvList(fs) => OkVal(VStruct(fs));
+}
+
+#[k::function(total, internal)]
 pub fn ConsValOrErr(h: Term<ValOrErr>, t: Term<ValListOrErr>) -> Term<ValListOrErr>;
 
 k::equations! {
@@ -843,6 +1415,41 @@ k::equations! {
     cvoe_eh: (ErrVal(msg), _) => ErrValList(msg);
     cvoe_et: (OkVal(_), ErrValList(msg)) => ErrValList(msg);
     cvoe_ok: (OkVal(hv), OkValList(tv)) => OkValList(ValCons(hv, tv));
+}
+
+#[k::function(total, internal)]
+pub fn ConsFieldValOrErr(
+    name: Term<String>,
+    h: Term<ValOrErr>,
+    t: Term<FieldValListOrErr>,
+) -> Term<FieldValListOrErr>;
+
+k::equations! {
+    for ConsFieldValOrErr;
+    use ValOrErrCtor::*;
+    use FieldValListOrErrCtor::*;
+    use CFieldValListCtor::*;
+    cfvoe_eh: (_, ErrVal(msg), _) => ErrFvList(msg);
+    cfvoe_et: (_, OkVal(_), ErrFvList(msg)) => ErrFvList(msg);
+    cfvoe_ok: (n, OkVal(hv), OkFvList(tv)) => OkFvList(FvCons(n, hv, tv));
+}
+
+#[k::function(total, internal)]
+pub fn CastFieldValList(
+    fs: Term<CFieldValList>,
+    fts: Term<CFieldTyList>,
+) -> Term<FieldValListOrErr>;
+
+k::equations! {
+    for CastFieldValList;
+    use CFieldValListCtor::*;
+    use CFieldTyListCtor::*;
+    use FieldValListOrErrCtor::*;
+    cfvl_nil: (FvNil(), FtNil()) => OkFvList(FvNil());
+    cfvl_cons: (FvCons(_, v, vt), FtCons(n, ty, tt)) =>
+        ConsFieldValOrErr(n, EvalCast(v, ty), CastFieldValList(vt, tt));
+    #[k::equation(owise)]
+    cfvl_err: (_, _) => ErrFvList("struct field count mismatch in cast");
 }
 
 #[k::function(total, internal)]
@@ -950,7 +1557,7 @@ pub fn PackByteCheck(b: Term<Int>, bs: Term<CIntList>) -> Term<ValOrErr> {
     }
 }
 
-/// Structural value equality across all M2.1 value types.
+/// Structural value equality across all Compact value types.
 #[k::function(total, internal)]
 pub fn ValEq(a: Term<CVal>, b: Term<CVal>) -> Term<Bool>;
 
@@ -959,9 +1566,14 @@ k::equations! {
     use CValCtor::*;
     veq_f: (VField(x), VField(y)) => x == y;
     veq_u: (VUint(x), VUint(y)) => x == y;
+    veq_fu: (VField(x), VUint(y)) => x == FrMod(y);
+    veq_uf: (VUint(x), VField(y)) => FrMod(x) == y;
     veq_b: (VBool(x), VBool(y)) => x == y;
     veq_bs: (VBytes(x), VBytes(y)) => IntListEq(x, y);
     veq_tup: (VTuple(x), VTuple(y)) => ValListEq(x, y);
+    veq_enum: (VEnum(x), VEnum(y)) => x == y;
+    veq_struct: (VStruct(x), VStruct(y)) => FieldValListEq(x, y);
+    veq_opaque: (VOpaque(x), VOpaque(y)) => x.eq::<String>(y);
     veq_none: (VNone(), VNone()) => true;
     #[k::equation(owise)]
     veq_false: (_, _) => false;
@@ -989,6 +1601,19 @@ k::equations! {
     vleq_cons: (ValCons(h1, t1), ValCons(h2, t2)) => ValEq(h1, h2) && ValListEq(t1, t2);
     #[k::equation(owise)]
     vleq_false: (_, _) => false;
+}
+
+#[k::function(total, internal)]
+pub fn FieldValListEq(a: Term<CFieldValList>, b: Term<CFieldValList>) -> Term<Bool>;
+
+k::equations! {
+    for FieldValListEq;
+    use CFieldValListCtor::*;
+    fvleq_nil: (FvNil(), FvNil()) => true;
+    fvleq_cons: (FvCons(n1, v1, t1), FvCons(n2, v2, t2)) =>
+        n1.eq::<String>(n2) && ValEq(v1, v2) && FieldValListEq(t1, t2);
+    #[k::equation(owise)]
+    fvleq_false: (_, _) => false;
 }
 
 // ============================================================================
@@ -1070,7 +1695,6 @@ pub fn CmpTuple3(
     }
 }
 
-/// Compare `(mj, mn, pt)` against `a.lower_bound()`.
 #[k::function(total, internal)]
 pub fn VerCmpLower(a: Term<VerAtom>, mj: Term<Int>, mn: Term<Int>, pt: Term<Int>) -> Term<Int>;
 
@@ -1083,7 +1707,6 @@ k::equations! {
         CmpTuple3(mj, mn, pt, ParseNat(x), ParseNat(y), ParseNat(z));
 }
 
-/// Compare `(mj, mn, pt)` against `a.upper_bound()` (`999999999` acts as `+inf` for wildcard components).
 #[k::function(total, internal)]
 pub fn VerCmpUpper(a: Term<VerAtom>, mj: Term<Int>, mn: Term<Int>, pt: Term<Int>) -> Term<Int>;
 

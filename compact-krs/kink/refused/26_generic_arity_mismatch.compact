@@ -1,0 +1,9 @@
+pragma language_version >= 0.16;
+
+pure circuit id<T>(x: T): T {
+  return x;
+}
+
+export pure circuit f(x: Field): Field {
+  return id<Field, Boolean>(x);
+}

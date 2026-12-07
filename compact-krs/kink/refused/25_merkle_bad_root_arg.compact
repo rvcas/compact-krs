@@ -1,0 +1,9 @@
+pragma language_version >= 0.16;
+
+import CompactStandardLibrary;
+
+ledger mt: MerkleTree<4, Field>;
+
+export circuit f(): Boolean {
+  return mt.checkRoot(42);
+}

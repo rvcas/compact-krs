@@ -30,6 +30,8 @@ pub enum CVal {
     Bool(bool),
     Bytes(Vec<u8>),
     Tuple(Vec<CVal>),
+    Enum(usize),
+    Struct(Vec<(String, CVal)>),
 }
 
 const FIELD_BYTES: usize = 31;
@@ -272,6 +274,27 @@ fn render_compact_type(ty: &InfoType) -> String {
                 .unwrap_or_else(|| "Field".to_owned());
             format!("Vector<{len}, {inner}>")
         }
+        "Enum" => ty.name.clone().unwrap_or_else(|| "Field".to_owned()),
+        "Struct" => {
+            let name = ty.name.as_deref().unwrap_or("Field");
+            let elems = parse_struct_elements(ty).unwrap_or_default();
+            if name == "Maybe"
+                && let Some((_, val_ty)) = elems.iter().find(|(n, _)| n == "value")
+            {
+                return format!("Maybe<{}>", render_compact_type(val_ty));
+            }
+            if name == "Either"
+                && let Some((_, l_ty)) = elems.iter().find(|(n, _)| n == "left")
+                && let Some((_, r_ty)) = elems.iter().find(|(n, _)| n == "right")
+            {
+                return format!(
+                    "Either<{}, {}>",
+                    render_compact_type(l_ty),
+                    render_compact_type(r_ty)
+                );
+            }
+            name.to_owned()
+        }
         other => other.to_owned(),
     }
 }
@@ -443,11 +466,36 @@ struct ArgInfo {
 struct InfoType {
     #[serde(rename = "type-name")]
     type_name: String,
+    name: Option<String>,
     maxval: Option<String>,
     length: Option<usize>,
     types: Option<Vec<InfoType>>,
     #[serde(rename = "type")]
     elem_type: Option<Box<InfoType>>,
+    elements: Option<serde_json::Value>,
+}
+
+#[derive(Debug, Deserialize)]
+struct StructElemInfo {
+    name: String,
+    #[serde(rename = "type")]
+    ty: InfoType,
+}
+
+fn parse_enum_elements(ty: &InfoType) -> Result<Vec<String>, String> {
+    let Some(val) = &ty.elements else {
+        return Err("missing Enum elements in contract-info.json".to_owned());
+    };
+    serde_json::from_value(val.clone()).map_err(|e| format!("invalid Enum elements: {e}"))
+}
+
+fn parse_struct_elements(ty: &InfoType) -> Result<Vec<(String, InfoType)>, String> {
+    let Some(val) = &ty.elements else {
+        return Err("missing Struct elements in contract-info.json".to_owned());
+    };
+    let elems: Vec<StructElemInfo> =
+        serde_json::from_value(val.clone()).map_err(|e| format!("invalid Struct elements: {e}"))?;
+    Ok(elems.into_iter().map(|e| (e.name, e.ty)).collect())
 }
 
 fn encode_raw_val(val: &RawVal, ty: &InfoType, out: &mut Vec<Fr>) -> Result<(), String> {
@@ -541,7 +589,50 @@ fn encode_raw_val(val: &RawVal, ty: &InfoType, out: &mut Vec<Fr>) -> Result<(), 
             }
             Ok(())
         }
-        other => Err(format!("unsupported type `{other}` in M2.1 oracle")),
+        "Enum" => {
+            let variants = parse_enum_elements(ty)?;
+            let expected_name = ty.name.as_deref().unwrap_or("");
+            let (ename, variant) = match val {
+                RawVal::Enum { enum_name, variant } => (enum_name, variant),
+                _ => return Err(format!("expected Enum `{expected_name}`, got {val:?}")),
+            };
+            if !expected_name.is_empty() && ename != expected_name {
+                return Err(format!("enum type mismatch: expected `{expected_name}`, got `{ename}`"));
+            }
+            let Some(idx) = variants.iter().position(|v| v == variant) else {
+                return Err(format!("unknown variant `{variant}` for enum `{expected_name}`"));
+            };
+            out.push(Fr::from(idx as u64));
+            Ok(())
+        }
+        "Struct" => {
+            let expected_fields = parse_struct_elements(ty)?;
+            let expected_name = ty.name.as_deref().unwrap_or("");
+            let (sname, provided) = match val {
+                RawVal::Struct { name, fields } => (name, fields),
+                _ => return Err(format!("expected Struct `{expected_name}`, got {val:?}")),
+            };
+            if !expected_name.is_empty() && sname != expected_name {
+                return Err(format!(
+                    "struct type mismatch: expected `{expected_name}`, got `{sname}`"
+                ));
+            }
+            if provided.len() != expected_fields.len() {
+                return Err(format!(
+                    "struct `{expected_name}` field count mismatch: expected {}, got {}",
+                    expected_fields.len(),
+                    provided.len()
+                ));
+            }
+            for (fname, fty) in &expected_fields {
+                let Some((_, fval)) = provided.iter().find(|(n, _)| n == fname) else {
+                    return Err(format!("missing field `{fname}` in struct `{expected_name}`"));
+                };
+                encode_raw_val(fval, fty, out)?;
+            }
+            Ok(())
+        }
+        other => Err(format!("unsupported type `{other}` in oracle")),
     }
 }
 
@@ -617,6 +708,29 @@ fn decode_cval(wires: &[Fr], cursor: &mut usize, ty: &InfoType) -> Result<CVal, 
                 elems.push(decode_cval(wires, cursor, elem_ty)?);
             }
             Ok(CVal::Tuple(elems))
+        }
+        "Enum" => {
+            let variants = parse_enum_elements(ty)?;
+            let f = *wires
+                .get(*cursor)
+                .ok_or_else(|| "not enough output wires for Enum".to_owned())?;
+            *cursor += 1;
+            let dec = crate::kfmt::fr_to_decimal(f);
+            let idx: usize = dec
+                .parse()
+                .map_err(|_| format!("invalid enum discriminant `{dec}`"))?;
+            if idx >= variants.len() {
+                return Err(format!("enum discriminant {idx} out of bounds"));
+            }
+            Ok(CVal::Enum(idx))
+        }
+        "Struct" => {
+            let expected_fields = parse_struct_elements(ty)?;
+            let mut fields = Vec::with_capacity(expected_fields.len());
+            for (fname, fty) in expected_fields {
+                fields.push((fname, decode_cval(wires, cursor, &fty)?));
+            }
+            Ok(CVal::Struct(fields))
         }
         other => Err(format!("unsupported return type `{other}`")),
     }

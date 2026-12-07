@@ -1,9 +1,12 @@
-//! Execution test envelope syntax (`.compact-test`).
+//! Execution test envelope syntax (`.compact-test`, M2.2).
+//!
+//! Supports primitive values, `@bytes[...]`, tuples/vectors `[...]`,
+//! enum variants `Enum.Variant`, and struct values `Struct { field: val, ... }`.
 
 use k::KResult;
 use k::builtin::Bool;
 
-use crate::lexical::{CompactId, CompactNat, CompactStr};
+use crate::lexical::{AtBytes, AtContract, AtRun, AtWitnesses, CompactId, CompactNat, CompactStr};
 use crate::syntax::decls::CompactProgram;
 
 k::sorts! {
@@ -13,6 +16,9 @@ k::sorts! {
     TestVal: TestValElems;
     impl TestVal for Bool;
     TestArgGroup: KResult;
+
+    TestFieldElems: KResult;
+    TestField: TestFieldElems;
 
     TestByteElems: KResult;
     impl TestByteElems for CompactNat;
@@ -25,13 +31,21 @@ k::sorts! {
 #[k::constructors(sort = CompactTest, result = k::KResult)]
 #[rustfmt::skip]
 pub enum CompactTestSyntax {
-    #[k::syntax("@run {entry} {args} @contract {contract}")]
-    RunNoWitness { entry: CompactId, args: TestArgGroup, contract: CompactProgram },
-    #[k::syntax("@run {entry} {args} {witnesses} @contract {contract}")]
+    #[k::syntax("{kw_run} {entry} {args} {kw_contract} {contract}")]
+    RunNoWitness {
+        kw_run: AtRun,
+        entry: CompactId,
+        args: TestArgGroup,
+        kw_contract: AtContract,
+        contract: CompactProgram,
+    },
+    #[k::syntax("{kw_run} {entry} {args} {witnesses} {kw_contract} {contract}")]
     RunWithWitness {
+        kw_run: AtRun,
         entry: CompactId,
         args: TestArgGroup,
         witnesses: WitnessGroup,
+        kw_contract: AtContract,
         contract: CompactProgram,
     },
 }
@@ -48,10 +62,25 @@ pub enum TestArgGroupSyntax {
 #[k::constructors(sort = WitnessGroup, result = k::KResult)]
 #[rustfmt::skip]
 pub enum WitnessGroupSyntax {
-    #[k::syntax("@witnesses [ ]")]
-    EmptyWits(),
-    #[k::syntax("@witnesses [ {elems} ]")]
-    Wits { elems: WitnessEventElems },
+    #[k::syntax("{kw} [ ]")]
+    EmptyWits { kw: AtWitnesses },
+    #[k::syntax("{kw} [ {elems} ]")]
+    Wits { kw: AtWitnesses, elems: WitnessEventElems },
+}
+
+#[k::constructors(sort = TestField, result = k::KResult)]
+#[rustfmt::skip]
+pub enum TestFieldSyntax {
+    #[k::syntax("{name} : {val}")]
+    TfBind { name: CompactId, val: TestVal },
+}
+
+#[k::constructors(sort = TestFieldElems, result = k::KResult)]
+#[k::precedence(right (Cons))]
+#[rustfmt::skip]
+pub enum TestFieldElemsSyntax {
+    #[k::syntax("{head} , {tail}")]
+    Cons { head: TestField, tail: TestFieldElems },
 }
 
 #[k::constructors(sort = TestVal, result = k::KResult)]
@@ -61,16 +90,22 @@ pub enum TestValSyntax {
     TvNat { n: CompactNat },
     #[k::syntax("- {n}")]
     TvNegNat { n: CompactNat },
-    #[k::syntax("@bytes [ ]")]
-    TvEmptyBytes(),
-    #[k::syntax("@bytes [ {bytes} ]")]
-    TvBytes { bytes: TestByteElems },
+    #[k::syntax("{kw} [ ]")]
+    TvEmptyBytes { kw: AtBytes },
+    #[k::syntax("{kw} [ {bytes} ]")]
+    TvBytes { kw: AtBytes, bytes: TestByteElems },
     #[k::syntax("{s}")]
     TvStr { s: CompactStr },
     #[k::syntax("[ ]")]
     TvEmptyTuple(),
     #[k::syntax("[ {elems} ]")]
     TvTuple { elems: TestValElems },
+    #[k::syntax("{enum_name} . {variant}")]
+    TvEnum { enum_name: CompactId, variant: CompactId },
+    #[k::syntax("{name} {{ }}")]
+    TvStructEmpty { name: CompactId },
+    #[k::syntax("{name} {{ {fields} }}")]
+    TvStruct { name: CompactId, fields: TestFieldElems },
 }
 
 #[k::constructors(sort = TestValElems, result = k::KResult)]

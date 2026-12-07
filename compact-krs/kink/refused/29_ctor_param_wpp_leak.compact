@@ -1,0 +1,7 @@
+pragma language_version >= 0.16;
+
+sealed ledger secret_slot: Field;
+
+constructor(x: Field) {
+  secret_slot = x;
+}

@@ -210,7 +210,7 @@ status = "killed"
 killer = "cases/02_pragmas_and_imports.compact"
 projections = [
   { name = "accepts", status = "killed", killer = "cases/02_pragmas_and_imports.compact" },
-  { name = "result", status = "survived" },
+  { name = "result", status = "killed", killer = "exec/10_ledger_counter_noop.compact-test" },
 ]
 
 [[run.mutation]]
@@ -255,7 +255,7 @@ status = "killed"
 killer = "cases/02_pragmas_and_imports.compact"
 projections = [
   { name = "accepts", status = "killed", killer = "cases/02_pragmas_and_imports.compact" },
-  { name = "result", status = "survived" },
+  { name = "result", status = "killed", killer = "exec/20_generics_and_modules.compact-test" },
 ]
 
 [[run.mutation]]
@@ -465,8 +465,8 @@ survivors = 0
 
 [[run.projection]]
 name = "result"
-killed = 24
-survivors = 24
+killed = 26
+survivors = 22
 
 # Each [[run.program]] is a program of the corpus that states an expectation (`expect`, its
 # flow's `expect_for`, or that it is rejected before it runs), by its id, sorted, and whether
