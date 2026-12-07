@@ -1,0 +1,6 @@
+pragma language_version >= 0.16;
+export pure circuit f(): Field {
+  const x: Field = 1;
+  const x: Field = 2;
+  return x;
+}

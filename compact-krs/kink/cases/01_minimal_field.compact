@@ -1,0 +1,7 @@
+// Minimal Compact contract with comments
+/* Non-nested block comment */
+pragma language_version >= 0.16;
+
+export pure circuit add_fields(a: Field, b: Field): Field {
+  return a + b;
+}

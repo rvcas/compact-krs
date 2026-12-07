@@ -1,0 +1,21 @@
+[package]
+name = "compact-krs"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish = false
+
+[dependencies]
+k.workspace = true
+
+[package.metadata.krs]
+k-namespace = "COMPACT"
+allow-raw-k = true
+
+[package.metadata.krs.definitions.main]
+
+[package.metadata.krs.definitions.syntax]
+cfg = ["compact_mode=syntax"]
+
+[lints.rust]
+unexpected_cfgs = { level = "warn", check-cfg = ['cfg(compact_mode, values("syntax"))'] }

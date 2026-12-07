@@ -1,0 +1,6 @@
+@run need_wit() @witnesses [] @contract
+pragma language_version >= 0.16;
+witness secret(): Uint<8>;
+export circuit need_wit(): Uint<8> {
+  return disclose(secret());
+}

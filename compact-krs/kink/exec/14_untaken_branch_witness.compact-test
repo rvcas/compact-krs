@@ -1,0 +1,10 @@
+@run cond_wit(false) @witnesses [] @contract
+pragma language_version >= 0.16;
+witness secret(): Uint<8>;
+export circuit cond_wit(flag: Boolean): Uint<8> {
+  if (flag) {
+    return disclose(secret());
+  } else {
+    return 9;
+  }
+}

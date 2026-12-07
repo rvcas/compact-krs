@@ -1,0 +1,11 @@
+# Grammar mutation sets for verifying concrete syntax coverage of compact-krs (M2.1).
+
+[[mutation]]
+id = "productions"
+grammar = { forms = ["delete-production"] }
+note = "Delete a single COMPACT-SYNTAX production to verify positive corpus coverage"
+
+[[mutation]]
+id = "tokens"
+grammar = { forms = ["narrow-regex"] }
+note = "Narrow a single COMPACT-SYNTAX lexical/token regex to verify lexical coverage"

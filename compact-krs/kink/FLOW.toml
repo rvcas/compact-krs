@@ -1,0 +1,101 @@
+# kink-flow test corpus for compact-krs concrete syntax, typechecking, WPP, and operational semantics (M2.1).
+
+[spec]
+entry = "ends.k"
+main_module = "COMPACT-KINK"
+syntax_module = "COMPACT-SYNTAX"
+
+[[end]]
+class = "finished"
+function = "compactFinished"
+
+[[end]]
+class = "refused"
+function = "compactRefused"
+
+[[projection]]
+name = "accepts"
+kind = "accepts"
+
+[[projection]]
+name = "result"
+compare = ["result"]
+domain = { exclude = ["cases/*.compact", "refused/*.compact", "malformed/*.compact"] }
+
+[[implementation]]
+name = "compact-rust-offcircuit"
+command = ["sh", "comparators/offcircuit.sh"]
+given = "inputs"
+memory_mb = 512
+views = [
+  { projection = "accepts" },
+  { projection = "result" },
+]
+
+[[implementation]]
+name = "compact-rust-incircuit"
+command = ["sh", "comparators/incircuit.sh"]
+given = "inputs"
+memory_mb = 2048
+views = [
+  { projection = "accepts" },
+  { projection = "result" },
+]
+
+[[check]]
+name = "accepts-3way"
+projection = "accepts"
+subjects = ["specification", "compact-rust-offcircuit", "compact-rust-incircuit"]
+
+[[check]]
+name = "result-3way"
+projection = "result"
+subjects = ["specification", "compact-rust-offcircuit", "compact-rust-incircuit"]
+
+[[program]]
+files = "cases/*.compact"
+
+[[program]]
+files = "exec/*.compact-test"
+
+[[program]]
+files = "refused/*.compact"
+
+[[program]]
+files = "refused/*.compact-test"
+
+[[program]]
+files = "malformed/*.compact"
+expect = { rejected = "parse" }
+
+# Standalone #[k::end] helpers overridden by `ends.k` (`compactFinished` / `compactRefused`).
+
+[[waiver]]
+check = "obligation"
+item = "rule:compact--semantics--finished"
+cites = "out-of-scope: overridden by ends.k"
+reason = "kink-flow uses compactFinished in ends.k rather than the standalone #[k::end] finished predicate"
+
+[[waiver]]
+check = "obligation"
+item = "rule:compact--semantics--finished_otherwise"
+cites = "out-of-scope: overridden by ends.k"
+reason = "kink-flow uses compactFinished in ends.k rather than the standalone #[k::end] finished predicate"
+
+[[waiver]]
+check = "obligation"
+item = "rule:compact--semantics--refused"
+cites = "out-of-scope: overridden by ends.k"
+reason = "kink-flow uses compactRefused in ends.k rather than the standalone #[k::end] refused predicate"
+
+[[waiver]]
+check = "obligation"
+item = "rule:compact--semantics--refused_otherwise"
+cites = "out-of-scope: overridden by ends.k"
+reason = "kink-flow uses compactRefused in ends.k rather than the standalone #[k::end] refused predicate"
+
+[[waiver]]
+check = "obligation"
+item = "rule:compact--semantics--refused_reason"
+cites = "out-of-scope: overridden by ends.k"
+reason = "kink-flow uses compactRefused in ends.k rather than the standalone #[k::end] refused_reason helper"

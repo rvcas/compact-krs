@@ -1,0 +1,5 @@
+@run id_u8(300) @contract
+pragma language_version >= 0.16;
+export pure circuit id_u8(x: Uint<8>): Uint<8> {
+  return x;
+}

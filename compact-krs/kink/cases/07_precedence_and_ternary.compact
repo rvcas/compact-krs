@@ -1,0 +1,7 @@
+pragma language_version >= 0.16;
+
+export pure circuit prec(a: Uint<8>, b: Uint<8>, c: Uint<8>, flag: Boolean): Uint<16> {
+  const r1: Uint<16> = (a + b * c) as Uint<16>;
+  const cmp: Boolean = a + b as Uint<16> < 300 && c >= 0 || !flag;
+  return cmp ? r1 : 0;
+}

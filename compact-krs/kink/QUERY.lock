@@ -1,0 +1,104 @@
+# kink's verdicts of a corpus, one section per command: [run] (`run` on a mutation list),
+# [coverage] (`coverage`), [compare] (`compare`) and [query] (`query` on a pattern list). As a
+# lock (`--lock FILE`; krs keeps <corpus>/kink.lock), each command reads, checks (--locked) and
+# rewrites only its own section, and keeps the others as they are.
+schema = "kink-flow-verdicts"
+
+[query]
+# The obligations of kink's `query` command (`krs kink query`, `kink-flow query`): the next
+# query tries each pattern's `witness` first, a query of the whole pattern list without
+# --locked rewrites this section, and `query --locked` checks that it is current.
+profile = "z3"
+z3_version = "5.3.3.0 430d19e697e2ec9bad79ff210d41b4a7a5fcfa3e 430d19e"
+
+[query.spec]
+outcome = "admitted"
+
+# Each [[query.pattern]] is a pattern of the list, by its id, and its obligation, that some
+# program's run reaches a state that matches it: hit (`witness` names one such program, kept
+# while it still hits), open (every program's run reaches none: each answered a final no) or
+# undecided (no program hits, and some program's answer is not a final no).
+[[query.pattern]]
+id = "cases-all-done"
+status = "hit"
+witness = "cases/01_minimal_field.compact"
+
+[[query.pattern]]
+id = "refused-static-all-refused"
+status = "hit"
+witness = "refused/01_bad_pragma_version.compact"
+
+[[query.pattern]]
+id = "refused-exec-all-refused"
+status = "hit"
+witness = "refused/01_bad_pragma_version.compact"
+
+[[query.pattern]]
+id = "exec-01-field-arith"
+status = "hit"
+witness = "exec/01_field_arith.compact-test"
+
+[[query.pattern]]
+id = "exec-02-uint-arith-cmp"
+status = "hit"
+witness = "exec/02_uint_arith_and_cmp.compact-test"
+
+[[query.pattern]]
+id = "exec-03-booleans-shortcircuit"
+status = "hit"
+witness = "exec/03_booleans_and_shortcircuit.compact-test"
+
+[[query.pattern]]
+id = "exec-04-witness-disclose"
+status = "hit"
+witness = "exec/04_witness_and_disclose.compact-test"
+
+[[query.pattern]]
+id = "exec-05-multi-witness-branch"
+status = "hit"
+witness = "exec/04_witness_and_disclose.compact-test"
+
+[[query.pattern]]
+id = "exec-06-helper-circuit-chain"
+status = "hit"
+witness = "exec/06_helper_circuit_chain.compact-test"
+
+[[query.pattern]]
+id = "exec-07-tuples-vectors-indexing"
+status = "hit"
+witness = "exec/07_tuples_vectors_indexing.compact-test"
+
+[[query.pattern]]
+id = "exec-08-casts-and-bytes"
+status = "hit"
+witness = "exec/08_casts_and_bytes.compact-test"
+
+[[query.pattern]]
+id = "exec-09-unit-return"
+status = "hit"
+witness = "exec/09_unit_return.compact-test"
+
+[[query.pattern]]
+id = "exec-10-ledger-counter-noop"
+status = "hit"
+witness = "exec/04_witness_and_disclose.compact-test"
+
+[[query.pattern]]
+id = "exec-11-field-uint-mixed"
+status = "hit"
+witness = "exec/11_field_uint_mixed.compact-test"
+
+[[query.pattern]]
+id = "exec-12-large-field-wrap"
+status = "hit"
+witness = "exec/12_large_field_wrap.compact-test"
+
+[[query.pattern]]
+id = "exec-13-bytes-explicit-and-zero"
+status = "hit"
+witness = "exec/13_bytes_explicit_and_zero.compact-test"
+
+[[query.pattern]]
+id = "exec-14-untaken-branch-witness"
+status = "hit"
+witness = "exec/14_untaken_branch_witness.compact-test"

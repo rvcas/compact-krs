@@ -1,0 +1,5 @@
+pragma language_version >= 0.16;
+
+export pure circuit passthrough(x: Field, y: Uint<16>): [Field, Uint<16>] {
+  return [x, y];
+}

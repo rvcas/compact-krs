@@ -287,6 +287,29 @@ dependencies = [
 ]
 
 [[package]]
+name = "compact-krs"
+version = "0.1.0"
+dependencies = [
+ "krs",
+]
+
+[[package]]
+name = "compact-krs-compare"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "hex",
+ "midnight-base-crypto",
+ "midnight-curves",
+ "midnight-proofs",
+ "midnight-transient-crypto",
+ "midnight-zk-stdlib",
+ "midnight-zkir",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "console"
 version = "0.15.11"
 source = "registry+https://github.com/rust-lang/crates.io-index"

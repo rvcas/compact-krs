@@ -1,0 +1,2 @@
+pragma language_version >= 0.16;
+export pure circuit bad(b: Bytes<32>): Field { return b as Field; }

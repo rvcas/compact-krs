@@ -1,0 +1,8 @@
+@run check_wit(10) @witnesses [ secret = 150 ] @contract
+pragma language_version >= 0.16;
+witness secret(): Uint<8>;
+export circuit check_wit(x: Uint<8>): Uint<8> {
+  const s = secret();
+  assert(s < 100, "too big");
+  return disclose((x + s) as Uint<8>);
+}

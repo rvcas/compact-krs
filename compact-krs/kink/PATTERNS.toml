@@ -1,0 +1,173 @@
+# Independent semantic expectations for compact-krs M2.1 (verified via `kink-flow query`).
+
+[[pattern]]
+id = "cases-all-done"
+programs = [
+  "cases/01_minimal_field.compact",
+  "cases/02_pragmas_and_imports.compact",
+  "cases/03_numeric_literals.compact",
+  "cases/04_ledger_and_wpp_disclose.compact",
+  "cases/05_helper_circuits_and_scoping.compact",
+  "cases/06_tuples_vectors_bytes_casts.compact",
+  "cases/07_precedence_and_ternary.compact",
+  "cases/08_param_return_no_disclose.compact",
+  "cases/09_lexical_coverage.compact",
+]
+pattern = '''
+<status> # done </status>
+'''
+
+[[pattern]]
+id = "refused-static-all-refused"
+programs = [
+  "refused/01_bad_pragma_version.compact",
+  "refused/02_unknown_pragma.compact",
+  "refused/03_unknown_import.compact",
+  "refused/04_uint_bits_too_large.compact",
+  "refused/05_type_mismatch_return.compact",
+  "refused/06_unary_neg_uint.compact",
+  "refused/07_field_less_than.compact",
+  "refused/08_missing_return.compact",
+  "refused/09_duplicate_const.compact",
+  "refused/10_unbound_var.compact",
+  "refused/11_recursive_circuit.compact",
+  "refused/12_mutual_recursion.compact",
+  "refused/13_pure_calls_witness.compact",
+  "refused/14_pure_touches_ledger.compact",
+  "refused/15_wpp_witness_return.compact",
+  "refused/16_wpp_witness_to_ledger.compact",
+  "refused/17_wpp_param_to_ledger.compact",
+  "refused/18_wpp_guarded_ledger.compact",
+  "refused/19_wpp_helper_leak.compact",
+  "refused/20_bad_cast.compact",
+  "refused/21_wpp_guarded_assign.compact",
+]
+pattern = '''
+<status> # refused ( _:String ) </status>
+'''
+
+[[pattern]]
+id = "refused-exec-all-refused"
+programs = [
+  "refused/01_assert_false.compact-test",
+  "refused/02_field_to_uint_overflow.compact-test",
+  "refused/03_witness_assert_fail.compact-test",
+  "refused/04_input_uint_oob.compact-test",
+  "refused/05_witness_missing.compact-test",
+  "refused/06_witness_extra.compact-test",
+]
+pattern = '''
+<status> # refused ( _:String ) </status>
+'''
+
+[[pattern]]
+id = "exec-01-field-arith"
+programs = ["exec/01_field_arith.compact-test"]
+pattern = '''
+<status> # done </status>
+<result> # vTuple ( # valCons ( # vField ( 7 ) , # valCons ( # vField ( 52435875175126190479447740508185965837690552500527637822603658699938581184500 ) , # valCons ( # vField ( 30 ) , # valNil ) ) ) ) </result>
+'''
+
+[[pattern]]
+id = "exec-02-uint-arith-cmp"
+programs = ["exec/02_uint_arith_and_cmp.compact-test"]
+pattern = '''
+<status> # done </status>
+<result> # vTuple ( # valCons ( # vUint ( 250 ) , # valCons ( # vUint ( 150 ) , # valCons ( # vUint ( 10000 ) , # valCons ( # vBool ( true ) , # valCons ( # vBool ( true ) , # valNil ) ) ) ) ) ) </result>
+'''
+
+[[pattern]]
+id = "exec-03-booleans-shortcircuit"
+programs = ["exec/03_booleans_and_shortcircuit.compact-test"]
+pattern = '''
+<status> # done </status>
+<result> # vTuple ( # valCons ( # vBool ( false ) , # valCons ( # vBool ( true ) , # valCons ( # vUint ( 77 ) , # valNil ) ) ) ) </result>
+'''
+
+[[pattern]]
+id = "exec-04-witness-disclose"
+programs = ["exec/04_witness_and_disclose.compact-test"]
+pattern = '''
+<status> # done </status>
+<result> # vUint ( 42 ) </result>
+'''
+
+[[pattern]]
+id = "exec-05-multi-witness-branch"
+programs = ["exec/05_multi_witness_and_branch.compact-test"]
+pattern = '''
+<status> # done </status>
+<result> # vUint ( 42 ) </result>
+'''
+
+[[pattern]]
+id = "exec-06-helper-circuit-chain"
+programs = ["exec/06_helper_circuit_chain.compact-test"]
+pattern = '''
+<status> # done </status>
+<result> # vField ( 57 ) </result>
+'''
+
+[[pattern]]
+id = "exec-07-tuples-vectors-indexing"
+programs = ["exec/07_tuples_vectors_indexing.compact-test"]
+pattern = '''
+<status> # done </status>
+<result> # vTuple ( # valCons ( # vUint ( 65 ) , # valCons ( # vBool ( true ) , # valCons ( # vTuple ( # valCons ( # vUint ( 0 ) , # valCons ( # vBool ( false ) , # valNil ) ) ) , # valNil ) ) ) ) </result>
+'''
+
+[[pattern]]
+id = "exec-08-casts-and-bytes"
+programs = ["exec/08_casts_and_bytes.compact-test"]
+pattern = '''
+<status> # done </status>
+<result> # vTuple ( # valCons ( # vUint ( 255 ) , # valCons ( # vBool ( true ) , # valCons ( # vBytes ( # intCons ( 65 , # intCons ( 66 , # intCons ( 67 , # intCons ( 68 , # intNil ) ) ) ) ) , # valCons ( # vUint ( 67 ) , # valNil ) ) ) ) ) </result>
+'''
+
+[[pattern]]
+id = "exec-09-unit-return"
+programs = ["exec/09_unit_return.compact-test"]
+pattern = '''
+<status> # done </status>
+<result> # vTuple ( # valNil ) </result>
+'''
+
+[[pattern]]
+id = "exec-10-ledger-counter-noop"
+programs = ["exec/10_ledger_counter_noop.compact-test"]
+pattern = '''
+<status> # done </status>
+<result> # vUint ( 42 ) </result>
+'''
+
+[[pattern]]
+id = "exec-11-field-uint-mixed"
+programs = ["exec/11_field_uint_mixed.compact-test"]
+pattern = '''
+<status> # done </status>
+<result> # vTuple ( # valCons ( # vField ( 125 ) , # valCons ( # vField ( 2500 ) , # valCons ( # vBool ( true ) , # valNil ) ) ) ) </result>
+'''
+
+[[pattern]]
+id = "exec-12-large-field-wrap"
+programs = ["exec/12_large_field_wrap.compact-test"]
+pattern = '''
+<status> # done </status>
+<result> # vTuple ( # valCons ( # vField ( 0 ) , # valCons ( # vField ( 1 ) , # valNil ) ) ) </result>
+'''
+
+[[pattern]]
+id = "exec-13-bytes-explicit-and-zero"
+programs = ["exec/13_bytes_explicit_and_zero.compact-test"]
+pattern = '''
+<status> # done </status>
+<result> # vTuple ( # valCons ( # vUint ( 67305985 ) , # valCons ( # vBytes ( # intCons ( 1 , # intCons ( 2 , # intCons ( 3 , # intCons ( 4 , # intNil ) ) ) ) ) , # valNil ) ) ) </result>
+'''
+
+[[pattern]]
+id = "exec-14-untaken-branch-witness"
+programs = ["exec/14_untaken_branch_witness.compact-test"]
+pattern = '''
+<status> # done </status>
+<result> # vUint ( 9 ) </result>
+'''

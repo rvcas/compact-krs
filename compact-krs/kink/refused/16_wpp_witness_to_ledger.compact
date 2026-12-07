@@ -1,0 +1,4 @@
+pragma language_version >= 0.16;
+ledger slot: Field;
+witness secret(): Field;
+export circuit leak(): [] { slot = secret(); return; }

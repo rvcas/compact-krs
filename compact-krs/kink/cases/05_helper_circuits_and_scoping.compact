@@ -1,0 +1,23 @@
+pragma language_version >= 0.16;
+
+pure circuit double_field(x: Field): Field {
+  return x + x;
+}
+
+circuit quad_field(x: Field): Field {
+  const a: Field = double_field(x);
+  {
+    const a: Uint<8> = 1;
+    assert(a == 1, "inner shadow");
+  }
+  return double_field(a);
+}
+
+export circuit check_flow(flag: Boolean, x: Field): [] {
+  if (flag) {
+    const q = quad_field(x);
+    assert(q == x * 4, "quad");
+  } else if (!flag) return;
+  else return;
+  return;
+}

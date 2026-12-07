@@ -1,0 +1,6 @@
+@run no_wit(5) @witnesses [ secret = 1 ] @contract
+pragma language_version >= 0.16;
+witness secret(): Uint<8>;
+export circuit no_wit(x: Uint<8>): Uint<8> {
+  return x;
+}

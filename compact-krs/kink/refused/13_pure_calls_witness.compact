@@ -1,0 +1,3 @@
+pragma language_version >= 0.16;
+witness w(): Field;
+export pure circuit bad(): Field { return disclose(w()); }

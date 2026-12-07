@@ -1,0 +1,6 @@
+@run check_gt(5) @contract
+pragma language_version >= 0.16;
+export pure circuit check_gt(x: Uint<8>): Uint<8> {
+  assert(x > 10, "too small");
+  return x;
+}

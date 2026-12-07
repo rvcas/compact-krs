@@ -1,0 +1,26 @@
+pragma language_version >= 0.16;
+
+export ledger counter: Counter;
+ledger stored: Field;
+witness secret(): Uint<8>;
+
+export circuit update_ledger(x: Uint<8>): Uint<64> {
+  const s = secret();
+  const d = disclose((x + s) as Uint<8>);
+  if (d > 5) {
+    counter.increment(1);
+    counter += 2;
+    counter.decrement(1);
+    counter -= 1;
+    stored = d as Field;
+    stored.write(d as Field);
+  } else {
+    counter.resetToDefault();
+    stored.resetToDefault();
+  }
+  const ok = counter.lessThan(100);
+  assert(ok, "counter under 100");
+  const cur = stored.read();
+  assert(cur == stored, "cell read equals bare ledger ref");
+  return counter.read();
+}

@@ -1,0 +1,240 @@
+# Semantic mutation suite for compact-krs (M2.1: pragma, types, purity, recursion, WPP, execution).
+#
+# Each mutation encodes a realistic misunderstanding of Compact's static or dynamic semantics.
+# A kill proves the M2.1 corpus distinguishes the true Compact semantics from the bug.
+
+[[mutation]]
+id = "fr-add-as-sub"
+misunderstanding = "Field addition subtracts instead of adding"
+  [[mutation.edit]]
+  rule = "compact--semantics--values--fr_add"
+  find = "A:Int +Int B:Int"
+  replace = "A:Int -Int B:Int"
+
+[[mutation]]
+id = "fr-sub-as-add"
+misunderstanding = "Field subtraction adds instead of subtracting"
+  [[mutation.edit]]
+  rule = "compact--semantics--values--fr_sub"
+  find = "A:Int -Int B:Int"
+  replace = "A:Int +Int B:Int"
+
+[[mutation]]
+id = "fr-mul-as-add"
+misunderstanding = "Field multiplication adds instead of multiplying"
+  [[mutation.edit]]
+  rule = "compact--semantics--values--fr_mul"
+  find = "A:Int *Int B:Int"
+  replace = "A:Int +Int B:Int"
+
+[[mutation]]
+id = "fr-neg-identity"
+misunderstanding = "Field unary negation returns its operand unchanged"
+  [[mutation.edit]]
+  rule = "compact--semantics--values--fr_neg"
+  find = "0 -Int A:Int"
+  replace = "A:Int"
+
+[[mutation]]
+id = "uint-max-width-256"
+misunderstanding = "Uint<N> allows bit widths up to 256 instead of enforcing 248"
+  [[mutation.edit]]
+  rule = "compact--semantics--values--resolve_uint_bits_1"
+  find = "Bits:Int >Int 248"
+  replace = "Bits:Int >Int 256"
+  [[mutation.edit]]
+  rule = "compact--semantics--values--resolve_uint_bits_2"
+  find = "Bits:Int >Int 248"
+  replace = "Bits:Int >Int 256"
+
+[[mutation]]
+id = "bytes-to-field-allows-32"
+misunderstanding = "Bytes<32> as Field is permitted instead of restricting Bytes->Field to <= 31 bytes"
+  [[mutation.edit]]
+  rule = "compact--semantics--values--cc_bytes_field"
+  find = "N:Int <=Int 31"
+  replace = "N:Int <=Int 32"
+
+[[mutation]]
+id = "field-to-bool-inverted"
+misunderstanding = "Field as Boolean maps zero to true and non-zero to false"
+  [[mutation.edit]]
+  rule = "compact--semantics--values--ec_f_b"
+  find = "X:Int =/=Int 0"
+  replace = "X:Int ==Int 0"
+
+[[mutation]]
+id = "field-to-uint-no-range-check"
+misunderstanding = "Field as Uint<N> skips the upper-bound range check"
+  [[mutation.edit]]
+  rule = "compact--semantics--values--cast_int_to_uint_1"
+  find = "(X:Int >=Int 0) andThenBool (X:Int <=Int MaxVal:Int)"
+  replace = "X:Int >=Int 0"
+  [[mutation.edit]]
+  rule = "compact--semantics--values--cast_int_to_uint_2"
+  find = "(X:Int >=Int 0) andThenBool (X:Int <=Int MaxVal:Int)"
+  replace = "X:Int >=Int 0"
+
+[[mutation]]
+id = "pragma-ignores-unknown-setting"
+misunderstanding = "Unrecognized pragma setting is silently accepted"
+  [[mutation.edit]]
+  rule = "compact--semantics--values--check_pragma_str_3"
+  find = "# err ( #token(\"\\\"unrecognized pragma setting\\\"\",\"String\")::String )"
+  replace = "# ok"
+
+[[mutation]]
+id = "unary-neg-allows-uint"
+misunderstanding = "Unary minus accepts Uint operands instead of requiring Field"
+  [[mutation.edit]]
+  rule = "compact--semantics--check--cnge_bad"
+  find = "# ecErr ( #token(\"\\\"unary `-` expects Field\\\"\",\"String\")::String )"
+  replace = "# ecOk ( # tUint ( 255 ) , false , 0 )"
+
+[[mutation]]
+id = "rel-allows-field"
+misunderstanding = "Relational comparison `<` accepts Field operands instead of requiring Uint"
+  [[mutation.edit]]
+  rule = "compact--semantics--check--cre_bad"
+  find = "# ecErr ( #token(\"\\\"relational comparison requires Uint operands\\\"\",\"String\")::String )"
+  replace = "# ecOk ( # tBool , false , 0 )"
+
+[[mutation]]
+id = "missing-return-accepted"
+misunderstanding = "Non-unit circuit missing a return statement is accepted"
+  [[mutation.edit]]
+  rule = "compact--semantics--check--fcb_missing_ret"
+  find = "# err ( #token(\"\\\"circuit missing return statement\\\"\",\"String\")::String )"
+  replace = "# ok"
+
+[[mutation]]
+id = "duplicate-const-allowed"
+misunderstanding = "Duplicate const declarations in the same block are allowed"
+  [[mutation.edit]]
+  rule = "compact--semantics--check--bind_local_checked_1"
+  find = "nameInList ( Name:String , Locals:NameList )"
+  replace = "false"
+  [[mutation.edit]]
+  rule = "compact--semantics--check--bind_local_checked_2"
+  find = "notBool nameInList ( Name:String , Locals:NameList )"
+  replace = "true"
+
+[[mutation]]
+id = "recursion-allowed"
+misunderstanding = "Recursive circuit calls are accepted as done instead of refused"
+  [[mutation.edit]]
+  rule = "step-rec-err"
+  find = "# running => # refused ( Msg:String )"
+  replace = "# running => # done"
+
+[[mutation]]
+id = "pure-allows-effects"
+misunderstanding = "Circuits declared `pure` may call witnesses or touch ledger state"
+  [[mutation.edit]]
+  rule = "compact--semantics--check--vpe_err"
+  find = "# err ( #token(\"\\\"circuit declared pure accesses ledger or witness state\\\"\",\"String\")::String )"
+  replace = "# ok"
+
+[[mutation]]
+id = "wpp-witness-clean"
+misunderstanding = "Witness return values are treated as clean instead of witness-tainted"
+  [[mutation.edit]]
+  rule = "compact--semantics--wpp--wcf_wit"
+  find = "# weOk ( # tWitness )"
+  replace = "# weOk ( # tClean )"
+
+[[mutation]]
+id = "wpp-exported-return-ignores-witness"
+misunderstanding = "Exported circuit return value does not check for witness taint"
+  [[mutation.edit]]
+  rule = "compact--semantics--wpp--check_exported_return_taint_1"
+  find = "isWitnessTainted ( RetTaint:TaintLevel )"
+  replace = "false"
+  [[mutation.edit]]
+  rule = "compact--semantics--wpp--check_exported_return_taint_2"
+  find = "notBool isWitnessTainted ( RetTaint:TaintLevel )"
+  replace = "true"
+
+[[mutation]]
+id = "wpp-ledger-ignores-guard"
+misunderstanding = "Ledger operations inside a witness-guarded branch are permitted"
+  [[mutation.edit]]
+  rule = "compact--semantics--wpp--check_ledger_leak_1"
+  find = "isTainted ( Guard:TaintLevel )"
+  replace = "false"
+  [[mutation.edit]]
+  rule = "compact--semantics--wpp--check_ledger_leak_2"
+  find = "(notBool isTainted ( Guard:TaintLevel )) andThenBool isTainted ( ValTaint:TaintLevel )"
+  replace = "isTainted ( ValTaint:TaintLevel )"
+  [[mutation.edit]]
+  rule = "compact--semantics--wpp--check_ledger_leak_3"
+  find = "(notBool isTainted ( Guard:TaintLevel )) andThenBool (notBool isTainted ( ValTaint:TaintLevel ))"
+  replace = "notBool isTainted ( ValTaint:TaintLevel )"
+
+[[mutation]]
+id = "wpp-ledger-ignores-value"
+misunderstanding = "Undisclosed data written to a ledger field is permitted"
+  [[mutation.edit]]
+  rule = "compact--semantics--wpp--check_ledger_leak_2"
+  find = "isTainted ( ValTaint:TaintLevel )"
+  replace = "false"
+  [[mutation.edit]]
+  rule = "compact--semantics--wpp--check_ledger_leak_3"
+  find = "notBool isTainted ( ValTaint:TaintLevel )"
+  replace = "true"
+
+[[mutation]]
+id = "wpp-disclose-keeps-taint"
+misunderstanding = "`disclose(e)` fails to clear witness taint"
+  [[mutation.edit]]
+  rule = "compact--semantics--wpp--wct_ok"
+  find = "wppClearTaint ( # weOk ( _:TaintLevel ) ) => # weOk ( # tClean )"
+  replace = "wppClearTaint ( # weOk ( T:TaintLevel ) ) => # weOk ( T:TaintLevel )"
+
+[[mutation]]
+id = "exec-assert-false-succeeds"
+misunderstanding = "`assert(false, ...)` succeeds instead of refusing execution"
+  [[mutation.edit]]
+  rule = "compact--semantics--exec--ea_false"
+  find = "execAssert ( # exOk ( # vBool ( false ) , _:LedgerState , _:WitnessQueue ) ) => # exErr ( #token(\"\\\"assertion failed\\\"\",\"String\")::String )"
+  replace = "execAssert ( # exOk ( # vBool ( false ) , Lst:LedgerState , Wq:WitnessQueue ) ) => # exOk ( # vTuple ( # valNil ) , Lst:LedgerState , Wq:WitnessQueue )"
+
+[[mutation]]
+id = "exec-lt-as-gt"
+misunderstanding = "Uint `<` compares `>` instead"
+  [[mutation.edit]]
+  rule = "compact--semantics--exec--ebo_lt"
+  find = "X:Int <Int Y:Int"
+  replace = "X:Int >Int Y:Int"
+
+[[mutation]]
+id = "exec-le-as-lt"
+misunderstanding = "Uint `<=` uses strict `<` instead"
+  [[mutation.edit]]
+  rule = "compact--semantics--exec--ebo_le"
+  find = "X:Int <=Int Y:Int"
+  replace = "X:Int <Int Y:Int"
+
+[[mutation]]
+id = "exec-ge-as-gt"
+misunderstanding = "Uint `>=` uses strict `>` instead"
+  [[mutation.edit]]
+  rule = "compact--semantics--exec--ebo_ge"
+  find = "X:Int >=Int Y:Int"
+  replace = "X:Int >Int Y:Int"
+
+[[mutation]]
+id = "exec-witness-leftover-ignored"
+misunderstanding = "Unconsumed witness events in @witnesses are silently ignored"
+  [[mutation.edit]]
+  rule = "compact--semantics--exec--fee_ret_leftover"
+  find = "finishEntryExec ( # exsRet ( _:CVal , _:LedgerState , # wqCons ( _:String , _:CVal , _:WitnessQueue ) ) , _:CType ) => # errVal ( #token(\"\\\"unconsumed witness values in @witnesses\\\"\",\"String\")::String )"
+  replace = "finishEntryExec ( # exsRet ( V:CVal , _:LedgerState , # wqCons ( _:String , _:CVal , _:WitnessQueue ) ) , Ret:CType ) => coerceVal ( V:CVal , Ret:CType )"
+
+[[mutation]]
+id = "exec-witness-empty-returns-zero"
+misunderstanding = "Exhausted witness queue synthesizes 0 instead of refusing"
+  [[mutation.edit]]
+  rule = "compact--semantics--exec--pwq_empty"
+  find = "popWitnessQueue ( _:String , # wqNil , _:LedgerState ) => # exErr ( #token(\"\\\"witness queue exhausted\\\"\",\"String\")::String )"
+  replace = "popWitnessQueue ( _:String , # wqNil , Lst:LedgerState ) => # exOk ( # vUint ( 0 ) , Lst:LedgerState , # wqNil )"

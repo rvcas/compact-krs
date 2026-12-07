@@ -1,0 +1,2 @@
+pragma language_version >= 0.16;
+export pure circuit rec(x: Field): Field { return rec(x); }

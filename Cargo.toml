@@ -3,6 +3,8 @@ resolver = "3"
 members = [
     "zkir-krs",
     "zkir-krs/compare",
+    "compact-krs",
+    "compact-krs/compare",
 ]
 
 [workspace.package]

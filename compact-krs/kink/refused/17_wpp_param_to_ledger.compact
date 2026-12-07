@@ -1,0 +1,3 @@
+pragma language_version >= 0.16;
+ledger slot: Field;
+export circuit leak(x: Field): [] { slot = x; return; }

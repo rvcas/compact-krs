@@ -1,0 +1,7 @@
+pragma language_version >= 0.16 && <= 0.28 || !0.99;
+pragma compiler_version >= 0.30.0 && < 1.0.0;
+import CompactStandardLibrary;
+
+export pure circuit id_bool(x: Boolean): Boolean {
+  return x;
+}

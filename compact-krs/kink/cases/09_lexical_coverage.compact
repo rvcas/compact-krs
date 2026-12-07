@@ -1,0 +1,12 @@
+//
+/**/
+/* star * and slash / inside block comment */
+pragma language_version >= 0.16;
+	export pure circuit lex_cov(_lead: Uint<8>, $lead: Uint<8>): Uint<16> {
+	const mid$id = 0X1F + 0B10 + 0O12 + _lead + $lead;
+	assert(true, "");
+	assert(true, "a\nb");
+	assert(true, '');
+	assert(true, 'ok\n');
+	return mid$id as Uint<16>;
+}

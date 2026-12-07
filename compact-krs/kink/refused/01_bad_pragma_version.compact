@@ -1,0 +1,2 @@
+pragma language_version >= 9.0;
+export pure circuit f(): Field { return 1; }

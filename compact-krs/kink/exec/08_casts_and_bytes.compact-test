@@ -1,0 +1,9 @@
+@run cast_bytes("ABCD", 255) @contract
+pragma language_version >= 0.16;
+export pure circuit cast_bytes(b: Bytes<4>, f: Field): [Uint<8>, Boolean, Bytes<4>, Uint<8>] {
+  const u = f as Uint<8>;
+  const fl = f as Boolean;
+  const vec = b as Vector<4, Uint<8>>;
+  const back = vec as Bytes<4>;
+  return [u, fl, back, b[2]];
+}

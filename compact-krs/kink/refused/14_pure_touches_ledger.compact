@@ -1,0 +1,3 @@
+pragma language_version >= 0.16;
+ledger c: Counter;
+export pure circuit bad(): [] { c.increment(1); return; }

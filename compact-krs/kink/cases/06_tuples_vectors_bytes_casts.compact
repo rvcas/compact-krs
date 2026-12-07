@@ -1,0 +1,15 @@
+pragma language_version >= 0.16;
+
+export pure circuit types_and_casts(
+  b: Bytes<4>,
+  v: Vector<4, Uint<8>>,
+  pair: [Field, Boolean]
+): [Bytes<4>, Vector<4, Uint<8>>, Boolean, Field] {
+  const unpacked = b as Vector<4, Uint<8>>;
+  const repacked = v as Bytes<4>;
+  const as_bool = pair[0] as Boolean;
+  const as_field = pair[1] as Field;
+  const def_pair = default<[Uint<8>, Boolean]>;
+  assert(def_pair[1] == false, "default bool is false");
+  return [repacked, unpacked, as_bool, as_field];
+}

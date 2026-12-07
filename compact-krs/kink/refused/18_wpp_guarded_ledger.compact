@@ -1,0 +1,9 @@
+pragma language_version >= 0.16;
+ledger c: Counter;
+witness secret(): Boolean;
+export circuit leak(): [] {
+  if (secret()) {
+    c.increment(1);
+  }
+  return;
+}

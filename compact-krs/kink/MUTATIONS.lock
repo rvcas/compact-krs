@@ -1,0 +1,498 @@
+# kink's verdicts of a corpus, one section per command: [run] (`run` on a mutation list),
+# [coverage] (`coverage`), [compare] (`compare`) and [query] (`query` on a pattern list). As a
+# lock (`--lock FILE`; krs keeps <corpus>/kink.lock), each command reads, checks (--locked) and
+# rewrites only its own section, and keeps the others as they are.
+schema = "kink-flow-verdicts"
+
+[run]
+# The verdicts of kink's `run` command (`krs kink run`, `kink-flow run`): the next run tries
+# each `killer` first, a run without --locked rewrites this section, and `run --locked` checks
+# that it is current.
+profile = "z3"
+z3_version = "5.3.3.0 430d19e697e2ec9bad79ff210d41b4a7a5fcfa3e 430d19e"
+work_factor = 5
+
+[run.spec]
+outcome = "admitted"
+
+# Each [[run.mutation]] is a mutation of the list, by its id, and its verdict: killed (a
+# program's result differs on the mutant; `killer` names it), survived (every program agreed;
+# `horizon`, those that agreed only up to an observation horizon), equivalent or unkillable (no
+# program can tell the mutant apart), timeout, unknown or error (no verdict), invalid-mutation
+# or not-admitted (no verdict; `reason` says why: at consistency-open the consistency check
+# decided neither way, and at any other reason the mutation's author must fix it).
+# Each row's `projections` gives the mutation's status under each projection `run` lists, with
+# its `killer` where it is killed there (kept while it still kills there), or undecided (`run`
+# does not judge that projection).
+[[run.mutation]]
+id = "tokens/narrow-regex/COMPACT-SYNTAX/CompactNat-token-8c86b5c3/0.0"
+status = "killed"
+killer = "cases/01_minimal_field.compact"
+projections = [
+  { name = "accepts", status = "killed", killer = "cases/01_minimal_field.compact" },
+  { name = "result", status = "killed", killer = "exec/01_field_arith.compact-test" },
+]
+
+[[run.mutation]]
+id = "tokens/narrow-regex/COMPACT-SYNTAX/CompactNat-token-8c86b5c3/0.1"
+status = "killed"
+killer = "cases/01_minimal_field.compact"
+projections = [
+  { name = "accepts", status = "killed", killer = "cases/01_minimal_field.compact" },
+  { name = "result", status = "killed", killer = "exec/01_field_arith.compact-test" },
+]
+
+[[run.mutation]]
+id = "tokens/narrow-regex/COMPACT-SYNTAX/CompactNat-token-8c86b5c3/2.0"
+status = "killed"
+killer = "cases/03_numeric_literals.compact"
+projections = [
+  { name = "accepts", status = "killed", killer = "cases/03_numeric_literals.compact" },
+  { name = "result", status = "killed", killer = "exec/02_uint_arith_and_cmp.compact-test" },
+]
+
+[[run.mutation]]
+id = "tokens/narrow-regex/COMPACT-SYNTAX/CompactNat-token-8c86b5c3/2.1"
+status = "killed"
+killer = "cases/01_minimal_field.compact"
+projections = [
+  { name = "accepts", status = "killed", killer = "cases/01_minimal_field.compact" },
+  { name = "result", status = "killed", killer = "exec/01_field_arith.compact-test" },
+]
+
+[[run.mutation]]
+id = "tokens/narrow-regex/COMPACT-SYNTAX/CompactNat-token-8c86b5c3/5.0"
+status = "killed"
+killer = "cases/02_pragmas_and_imports.compact"
+projections = [
+  { name = "accepts", status = "killed", killer = "cases/02_pragmas_and_imports.compact" },
+  { name = "result", status = "killed", killer = "exec/01_field_arith.compact-test" },
+]
+
+[[run.mutation]]
+id = "tokens/narrow-regex/COMPACT-SYNTAX/CompactNat-token-8c86b5c3/7.0"
+status = "killed"
+killer = "cases/03_numeric_literals.compact"
+projections = [
+  { name = "accepts", status = "killed", killer = "cases/03_numeric_literals.compact" },
+  { name = "result", status = "killed", killer = "exec/02_uint_arith_and_cmp.compact-test" },
+]
+
+[[run.mutation]]
+id = "tokens/narrow-regex/COMPACT-SYNTAX/CompactNat-token-8c86b5c3/7.1"
+status = "killed"
+killer = "cases/03_numeric_literals.compact"
+projections = [
+  { name = "accepts", status = "killed", killer = "cases/03_numeric_literals.compact" },
+  { name = "result", status = "killed", killer = "exec/02_uint_arith_and_cmp.compact-test" },
+]
+
+[[run.mutation]]
+id = "tokens/narrow-regex/COMPACT-SYNTAX/CompactNat-token-8c86b5c3/10.0"
+status = "killed"
+killer = "cases/03_numeric_literals.compact"
+projections = [
+  { name = "accepts", status = "killed", killer = "cases/03_numeric_literals.compact" },
+  { name = "result", status = "killed", killer = "exec/02_uint_arith_and_cmp.compact-test" },
+]
+
+[[run.mutation]]
+id = "tokens/narrow-regex/COMPACT-SYNTAX/CompactNat-token-8c86b5c3/10.1"
+status = "killed"
+killer = "cases/09_lexical_coverage.compact"
+projections = [
+  { name = "accepts", status = "killed", killer = "cases/09_lexical_coverage.compact" },
+  { name = "result", status = "survived" },
+]
+
+[[run.mutation]]
+id = "tokens/narrow-regex/COMPACT-SYNTAX/CompactNat-token-8c86b5c3/12.0"
+status = "killed"
+killer = "cases/03_numeric_literals.compact"
+projections = [
+  { name = "accepts", status = "killed", killer = "cases/03_numeric_literals.compact" },
+  { name = "result", status = "killed", killer = "exec/02_uint_arith_and_cmp.compact-test" },
+]
+
+[[run.mutation]]
+id = "tokens/narrow-regex/COMPACT-SYNTAX/CompactNat-token-8c86b5c3/12.1"
+status = "killed"
+killer = "cases/03_numeric_literals.compact"
+projections = [
+  { name = "accepts", status = "killed", killer = "cases/03_numeric_literals.compact" },
+  { name = "result", status = "survived" },
+]
+
+[[run.mutation]]
+id = "tokens/narrow-regex/COMPACT-SYNTAX/CompactNat-token-8c86b5c3/12.2"
+status = "killed"
+killer = "cases/09_lexical_coverage.compact"
+projections = [
+  { name = "accepts", status = "killed", killer = "cases/09_lexical_coverage.compact" },
+  { name = "result", status = "survived" },
+]
+
+[[run.mutation]]
+id = "tokens/narrow-regex/COMPACT-SYNTAX/CompactNat-token-8c86b5c3/13.0"
+status = "killed"
+killer = "cases/03_numeric_literals.compact"
+projections = [
+  { name = "accepts", status = "killed", killer = "cases/03_numeric_literals.compact" },
+  { name = "result", status = "killed", killer = "exec/02_uint_arith_and_cmp.compact-test" },
+]
+
+[[run.mutation]]
+id = "tokens/narrow-regex/COMPACT-SYNTAX/CompactNat-token-8c86b5c3/13.1"
+status = "killed"
+killer = "cases/03_numeric_literals.compact"
+projections = [
+  { name = "accepts", status = "killed", killer = "cases/03_numeric_literals.compact" },
+  { name = "result", status = "killed", killer = "exec/02_uint_arith_and_cmp.compact-test" },
+]
+
+[[run.mutation]]
+id = "tokens/narrow-regex/COMPACT-SYNTAX/CompactNat-token-8c86b5c3/16.0"
+status = "killed"
+killer = "cases/03_numeric_literals.compact"
+projections = [
+  { name = "accepts", status = "killed", killer = "cases/03_numeric_literals.compact" },
+  { name = "result", status = "killed", killer = "exec/02_uint_arith_and_cmp.compact-test" },
+]
+
+[[run.mutation]]
+id = "tokens/narrow-regex/COMPACT-SYNTAX/CompactNat-token-8c86b5c3/16.1"
+status = "killed"
+killer = "cases/09_lexical_coverage.compact"
+projections = [
+  { name = "accepts", status = "killed", killer = "cases/09_lexical_coverage.compact" },
+  { name = "result", status = "survived" },
+]
+
+[[run.mutation]]
+id = "tokens/narrow-regex/COMPACT-SYNTAX/CompactNat-token-8c86b5c3/18.0"
+status = "killed"
+killer = "cases/03_numeric_literals.compact"
+projections = [
+  { name = "accepts", status = "killed", killer = "cases/03_numeric_literals.compact" },
+  { name = "result", status = "killed", killer = "exec/02_uint_arith_and_cmp.compact-test" },
+]
+
+[[run.mutation]]
+id = "tokens/narrow-regex/COMPACT-SYNTAX/CompactNat-token-8c86b5c3/18.1"
+status = "killed"
+killer = "cases/03_numeric_literals.compact"
+projections = [
+  { name = "accepts", status = "killed", killer = "cases/03_numeric_literals.compact" },
+  { name = "result", status = "killed", killer = "exec/02_uint_arith_and_cmp.compact-test" },
+]
+
+[[run.mutation]]
+id = "tokens/narrow-regex/COMPACT-SYNTAX/CompactNat-token-8c86b5c3/21.0"
+status = "killed"
+killer = "cases/03_numeric_literals.compact"
+projections = [
+  { name = "accepts", status = "killed", killer = "cases/03_numeric_literals.compact" },
+  { name = "result", status = "killed", killer = "exec/02_uint_arith_and_cmp.compact-test" },
+]
+
+[[run.mutation]]
+id = "tokens/narrow-regex/COMPACT-SYNTAX/CompactNat-token-8c86b5c3/21.1"
+status = "killed"
+killer = "cases/09_lexical_coverage.compact"
+projections = [
+  { name = "accepts", status = "killed", killer = "cases/09_lexical_coverage.compact" },
+  { name = "result", status = "survived" },
+]
+
+[[run.mutation]]
+id = "tokens/narrow-regex/COMPACT-SYNTAX/CompactId-token-5d88423a/1.0"
+status = "killed"
+killer = "cases/02_pragmas_and_imports.compact"
+projections = [
+  { name = "accepts", status = "killed", killer = "cases/02_pragmas_and_imports.compact" },
+  { name = "result", status = "survived" },
+]
+
+[[run.mutation]]
+id = "tokens/narrow-regex/COMPACT-SYNTAX/CompactId-token-5d88423a/1.1"
+status = "killed"
+killer = "cases/01_minimal_field.compact"
+projections = [
+  { name = "accepts", status = "killed", killer = "cases/01_minimal_field.compact" },
+  { name = "result", status = "killed", killer = "exec/01_field_arith.compact-test" },
+]
+
+[[run.mutation]]
+id = "tokens/narrow-regex/COMPACT-SYNTAX/CompactId-token-5d88423a/1.2"
+status = "killed"
+killer = "cases/09_lexical_coverage.compact"
+projections = [
+  { name = "accepts", status = "killed", killer = "cases/09_lexical_coverage.compact" },
+  { name = "result", status = "survived" },
+]
+
+[[run.mutation]]
+id = "tokens/narrow-regex/COMPACT-SYNTAX/CompactId-token-5d88423a/1.3"
+status = "killed"
+killer = "cases/09_lexical_coverage.compact"
+projections = [
+  { name = "accepts", status = "killed", killer = "cases/09_lexical_coverage.compact" },
+  { name = "result", status = "survived" },
+]
+
+[[run.mutation]]
+id = "tokens/narrow-regex/COMPACT-SYNTAX/CompactId-token-5d88423a/2.0"
+status = "killed"
+killer = "cases/01_minimal_field.compact"
+projections = [
+  { name = "accepts", status = "killed", killer = "cases/01_minimal_field.compact" },
+  { name = "result", status = "killed", killer = "exec/01_field_arith.compact-test" },
+]
+
+[[run.mutation]]
+id = "tokens/narrow-regex/COMPACT-SYNTAX/CompactId-token-5d88423a/3.0"
+status = "killed"
+killer = "cases/02_pragmas_and_imports.compact"
+projections = [
+  { name = "accepts", status = "killed", killer = "cases/02_pragmas_and_imports.compact" },
+  { name = "result", status = "survived" },
+]
+
+[[run.mutation]]
+id = "tokens/narrow-regex/COMPACT-SYNTAX/CompactId-token-5d88423a/3.1"
+status = "killed"
+killer = "cases/01_minimal_field.compact"
+projections = [
+  { name = "accepts", status = "killed", killer = "cases/01_minimal_field.compact" },
+  { name = "result", status = "killed", killer = "exec/01_field_arith.compact-test" },
+]
+
+[[run.mutation]]
+id = "tokens/narrow-regex/COMPACT-SYNTAX/CompactId-token-5d88423a/3.2"
+status = "killed"
+killer = "cases/07_precedence_and_ternary.compact"
+projections = [
+  { name = "accepts", status = "killed", killer = "cases/07_precedence_and_ternary.compact" },
+  { name = "result", status = "killed", killer = "exec/02_uint_arith_and_cmp.compact-test" },
+]
+
+[[run.mutation]]
+id = "tokens/narrow-regex/COMPACT-SYNTAX/CompactId-token-5d88423a/3.3"
+status = "killed"
+killer = "cases/01_minimal_field.compact"
+projections = [
+  { name = "accepts", status = "killed", killer = "cases/01_minimal_field.compact" },
+  { name = "result", status = "killed", killer = "exec/01_field_arith.compact-test" },
+]
+
+[[run.mutation]]
+id = "tokens/narrow-regex/COMPACT-SYNTAX/CompactId-token-5d88423a/3.4"
+status = "killed"
+killer = "cases/09_lexical_coverage.compact"
+projections = [
+  { name = "accepts", status = "killed", killer = "cases/09_lexical_coverage.compact" },
+  { name = "result", status = "survived" },
+]
+
+[[run.mutation]]
+id = "tokens/narrow-regex/COMPACT-SYNTAX/CompactStr-token-7e05ff9f/0.0"
+status = "killed"
+killer = "cases/09_lexical_coverage.compact"
+projections = [
+  { name = "accepts", status = "killed", killer = "cases/09_lexical_coverage.compact" },
+  { name = "result", status = "survived" },
+]
+
+[[run.mutation]]
+id = "tokens/narrow-regex/COMPACT-SYNTAX/CompactStr-token-7e05ff9f/0.1"
+status = "killed"
+killer = "cases/04_ledger_and_wpp_disclose.compact"
+projections = [
+  { name = "accepts", status = "killed", killer = "cases/04_ledger_and_wpp_disclose.compact" },
+  { name = "result", status = "killed", killer = "exec/03_booleans_and_shortcircuit.compact-test" },
+]
+
+[[run.mutation]]
+id = "tokens/narrow-regex/COMPACT-SYNTAX/CompactStr-token-7e05ff9f/3.0"
+status = "killed"
+killer = "cases/09_lexical_coverage.compact"
+projections = [
+  { name = "accepts", status = "killed", killer = "cases/09_lexical_coverage.compact" },
+  { name = "result", status = "survived" },
+]
+
+[[run.mutation]]
+id = "tokens/narrow-regex/COMPACT-SYNTAX/CompactStr-token-7e05ff9f/4.0"
+status = "killed"
+killer = "cases/09_lexical_coverage.compact"
+projections = [
+  { name = "accepts", status = "killed", killer = "cases/09_lexical_coverage.compact" },
+  { name = "result", status = "survived" },
+]
+
+[[run.mutation]]
+id = "tokens/narrow-regex/COMPACT-SYNTAX/CompactStr-token-7e05ff9f/4.1"
+status = "killed"
+killer = "cases/04_ledger_and_wpp_disclose.compact"
+projections = [
+  { name = "accepts", status = "killed", killer = "cases/04_ledger_and_wpp_disclose.compact" },
+  { name = "result", status = "killed", killer = "exec/03_booleans_and_shortcircuit.compact-test" },
+]
+
+[[run.mutation]]
+id = "tokens/narrow-regex/COMPACT-SYNTAX/CompactStr-token-7e05ff9f/12.0"
+status = "killed"
+killer = "cases/09_lexical_coverage.compact"
+projections = [
+  { name = "accepts", status = "killed", killer = "cases/09_lexical_coverage.compact" },
+  { name = "result", status = "survived" },
+]
+
+[[run.mutation]]
+id = "tokens/narrow-regex/COMPACT-SYNTAX/CompactStr-token-7e05ff9f/13.0"
+status = "killed"
+killer = "cases/09_lexical_coverage.compact"
+projections = [
+  { name = "accepts", status = "killed", killer = "cases/09_lexical_coverage.compact" },
+  { name = "result", status = "survived" },
+]
+
+[[run.mutation]]
+id = "tokens/narrow-regex/COMPACT-SYNTAX/CompactStr-token-7e05ff9f/13.1"
+status = "killed"
+killer = "cases/09_lexical_coverage.compact"
+projections = [
+  { name = "accepts", status = "killed", killer = "cases/09_lexical_coverage.compact" },
+  { name = "result", status = "survived" },
+]
+
+[[run.mutation]]
+id = "tokens/narrow-regex/COMPACT-SYNTAX/#Layout-token-4ebdcb36/0.0"
+status = "killed"
+killer = "cases/01_minimal_field.compact"
+projections = [
+  { name = "accepts", status = "killed", killer = "cases/01_minimal_field.compact" },
+  { name = "result", status = "killed", killer = "exec/01_field_arith.compact-test" },
+]
+
+[[run.mutation]]
+id = "tokens/narrow-regex/COMPACT-SYNTAX/#Layout-token-4ebdcb36/0.1"
+status = "killed"
+killer = "cases/09_lexical_coverage.compact"
+projections = [
+  { name = "accepts", status = "killed", killer = "cases/09_lexical_coverage.compact" },
+  { name = "result", status = "survived" },
+]
+
+[[run.mutation]]
+id = "tokens/narrow-regex/COMPACT-SYNTAX/#Layout-token-4ebdcb36/0.2"
+status = "killed"
+killer = "cases/09_lexical_coverage.compact"
+projections = [
+  { name = "accepts", status = "killed", killer = "cases/09_lexical_coverage.compact" },
+  { name = "result", status = "survived" },
+]
+
+[[run.mutation]]
+id = "tokens/narrow-regex/COMPACT-SYNTAX/#Layout-token-4ebdcb36/0.3"
+status = "killed"
+killer = "cases/01_minimal_field.compact"
+projections = [
+  { name = "accepts", status = "killed", killer = "cases/01_minimal_field.compact" },
+  { name = "result", status = "killed", killer = "exec/01_field_arith.compact-test" },
+]
+
+[[run.mutation]]
+id = "tokens/narrow-regex/COMPACT-SYNTAX/#Layout-token-ba3dda1a/3.0"
+status = "killed"
+killer = "cases/09_lexical_coverage.compact"
+projections = [
+  { name = "accepts", status = "killed", killer = "cases/09_lexical_coverage.compact" },
+  { name = "result", status = "survived" },
+]
+
+[[run.mutation]]
+id = "tokens/narrow-regex/COMPACT-SYNTAX/#Layout-token-ba3dda1a/4.0"
+status = "killed"
+killer = "cases/09_lexical_coverage.compact"
+projections = [
+  { name = "accepts", status = "killed", killer = "cases/09_lexical_coverage.compact" },
+  { name = "result", status = "survived" },
+]
+
+[[run.mutation]]
+id = "tokens/narrow-regex/COMPACT-SYNTAX/#Layout-token-ba3dda1a/4.1"
+status = "killed"
+killer = "cases/01_minimal_field.compact"
+projections = [
+  { name = "accepts", status = "killed", killer = "cases/01_minimal_field.compact" },
+  { name = "result", status = "survived" },
+]
+
+[[run.mutation]]
+id = "tokens/narrow-regex/COMPACT-SYNTAX/#Layout-token-ba3dda1a/6.0"
+status = "killed"
+killer = "cases/09_lexical_coverage.compact"
+projections = [
+  { name = "accepts", status = "killed", killer = "cases/09_lexical_coverage.compact" },
+  { name = "result", status = "survived" },
+]
+
+[[run.mutation]]
+id = "tokens/narrow-regex/COMPACT-SYNTAX/#Layout-token-ba3dda1a/6.1"
+status = "killed"
+killer = "cases/09_lexical_coverage.compact"
+projections = [
+  { name = "accepts", status = "killed", killer = "cases/09_lexical_coverage.compact" },
+  { name = "result", status = "survived" },
+]
+
+[[run.mutation]]
+id = "tokens/narrow-regex/COMPACT-SYNTAX/#Layout-token-b41e78e1/3.0"
+status = "killed"
+killer = "cases/09_lexical_coverage.compact"
+projections = [
+  { name = "accepts", status = "killed", killer = "cases/09_lexical_coverage.compact" },
+  { name = "result", status = "survived" },
+]
+
+# Each [[run.projection]] counts the mutations above under one projection: `killed`, those
+# killed under it, and `survivors`, those that survived, timed out or are unknown under it.
+[[run.projection]]
+name = "accepts"
+killed = 48
+survivors = 0
+
+[[run.projection]]
+name = "result"
+killed = 24
+survivors = 24
+
+# Each [[run.program]] is a program of the corpus that states an expectation (`expect`, its
+# flow's `expect_for`, or that it is rejected before it runs), by its id, sorted, and whether
+# the definition meets it: holds, does-not-hold, inconclusive (no comparable end to check), or
+# waived (it does not hold, as the flow's [[waiver]] check = "expectation" states); `waiver`,
+# where the flow waives it, is the waiver's outcome (waived, lapsed or not-waived).
+[[run.program]]
+id = "malformed/01_nested_block_comment.compact"
+expectation = "holds"
+
+[[run.program]]
+id = "malformed/02_unterminated_block_comment.compact"
+expectation = "holds"
+
+[[run.program]]
+id = "malformed/03_unclosed_string.compact"
+expectation = "holds"
+
+[[run.program]]
+id = "malformed/04_missing_semicolon.compact"
+expectation = "holds"
+
+[[run.program]]
+id = "malformed/05_invalid_char.compact"
+expectation = "holds"
+
+[[run.program]]
+id = "malformed/06_bad_hex_literal.compact"
+expectation = "holds"

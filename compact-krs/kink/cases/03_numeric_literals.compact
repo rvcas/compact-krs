@@ -1,0 +1,10 @@
+pragma language_version >= 0.16;
+
+export pure circuit lits(a: Uint<8>, b: Uint<0..100>): Uint<16> {
+  const dec = 42;
+  const hx = 0x1a;
+  const bn = 0b1010;
+  const oc = 0o17;
+  const sum = a + b + dec + hx + bn + oc;
+  return sum as Uint<16>;
+}

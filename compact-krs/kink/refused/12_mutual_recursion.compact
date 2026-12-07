@@ -1,0 +1,3 @@
+pragma language_version >= 0.16;
+pure circuit a(x: Field): Field { return b(x); }
+export pure circuit b(x: Field): Field { return a(x); }

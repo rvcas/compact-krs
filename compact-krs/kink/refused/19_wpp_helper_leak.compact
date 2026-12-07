@@ -1,0 +1,4 @@
+pragma language_version >= 0.16;
+witness secret(): Field;
+circuit helper(): Field { return secret(); }
+export circuit leak(): Field { return helper(); }
