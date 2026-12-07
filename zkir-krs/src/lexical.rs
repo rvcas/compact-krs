@@ -23,7 +23,7 @@ k::sorts! {
     impl KItem for
         VarStr, HexImmStr, NatLit,
         KCircuit, KPreimage, KVersion, KMajor, KMinor, KInputs, KOutputs, KDoComm, KInstructions,
-        KName, KType, KBindingInput, KPrivTx, KPubTxIn, KPubTxOut,
+        KName, KType, KBindingInput, KPrivTx, KPubTxIn, KPubTxOut, KCommComm,
         TyNative, TyBool, TyByte, TyBytes,
         TyJubjubPoint, TyJubjubScalar,
         TySecp256k1Point, TySecp256k1Base, TySecp256k1Scalar,
@@ -31,6 +31,7 @@ k::sorts! {
         TyCurve25519Point, TyCurve25519Base, TyCurve25519Scalar,
         KOp, KA, KB, KOutput, KBit, KVal, KVals, KCond, KBits, KDivisor, KModulus, KEncoding,
         KInput, KGuard, KBytes, KStart, KLen, KIndex, KScalar, KPoint, KNative,
+        KAlignment, KTag, KValue, KLength, TagAtom, TagOption, TagField, TagCompress,
         OpAdd, OpMul, OpNeg, OpInv, OpNot, OpAnd, OpOr, OpXor, OpTestEq, OpCondSelect, OpCopy,
         OpLessThan, OpAssert, OpConstrainEq, OpConstrainBool, OpConstrainBits, OpDivModPow2,
         OpReconstitute, OpLoadConstant, OpEncode, OpPublicInput, OpPrivateInput, OpImpact,
@@ -38,11 +39,12 @@ k::sorts! {
         OpToBytes, OpFromBytes, OpReverse, OpSlice, OpNth, OpConcat,
         OpBytesIntoNatives, OpBytesFromNatives,
         OpIntoBytes32, OpFromBytes32, OpReverseBytes, OpBytes32IntoLowHigh, OpBytes32FromLowHigh,
-        OpEcMul, OpEcMulGenerator, OpIntoCoordinates, OpFromCoordinates, OpJubjubScalarFromNative;
+        OpEcMul, OpEcMulGenerator, OpIntoCoordinates, OpFromCoordinates, OpJubjubScalarFromNative,
+        OpTransientHash, OpPersistentHash, OpKeccak256, OpSha512, OpHashToCurve;
     impl KResult for
         VarStr, HexImmStr, NatLit,
         KCircuit, KPreimage, KVersion, KMajor, KMinor, KInputs, KOutputs, KDoComm, KInstructions,
-        KName, KType, KBindingInput, KPrivTx, KPubTxIn, KPubTxOut,
+        KName, KType, KBindingInput, KPrivTx, KPubTxIn, KPubTxOut, KCommComm,
         TyNative, TyBool, TyByte, TyBytes,
         TyJubjubPoint, TyJubjubScalar,
         TySecp256k1Point, TySecp256k1Base, TySecp256k1Scalar,
@@ -50,6 +52,7 @@ k::sorts! {
         TyCurve25519Point, TyCurve25519Base, TyCurve25519Scalar,
         KOp, KA, KB, KOutput, KBit, KVal, KVals, KCond, KBits, KDivisor, KModulus, KEncoding,
         KInput, KGuard, KBytes, KStart, KLen, KIndex, KScalar, KPoint, KNative,
+        KAlignment, KTag, KValue, KLength, TagAtom, TagOption, TagField, TagCompress,
         OpAdd, OpMul, OpNeg, OpInv, OpNot, OpAnd, OpOr, OpXor, OpTestEq, OpCondSelect, OpCopy,
         OpLessThan, OpAssert, OpConstrainEq, OpConstrainBool, OpConstrainBits, OpDivModPow2,
         OpReconstitute, OpLoadConstant, OpEncode, OpPublicInput, OpPrivateInput, OpImpact,
@@ -57,7 +60,8 @@ k::sorts! {
         OpToBytes, OpFromBytes, OpReverse, OpSlice, OpNth, OpConcat,
         OpBytesIntoNatives, OpBytesFromNatives,
         OpIntoBytes32, OpFromBytes32, OpReverseBytes, OpBytes32IntoLowHigh, OpBytes32FromLowHigh,
-        OpEcMul, OpEcMulGenerator, OpIntoCoordinates, OpFromCoordinates, OpJubjubScalarFromNative;
+        OpEcMul, OpEcMulGenerator, OpIntoCoordinates, OpFromCoordinates, OpJubjubScalarFromNative,
+        OpTransientHash, OpPersistentHash, OpKeccak256, OpSha512, OpHashToCurve;
 }
 
 // ---------------------------------------------------------------------------
@@ -95,6 +99,7 @@ pub struct NatLit(pub String);
 #[k::token(regex = r#"\"private_transcript\""#)] pub struct KPrivTx(pub String);
 #[k::token(regex = r#"\"public_transcript_inputs\""#)] pub struct KPubTxIn(pub String);
 #[k::token(regex = r#"\"public_transcript_outputs\""#)] pub struct KPubTxOut(pub String);
+#[k::token(regex = r#"\"communications_commitment\""#)] pub struct KCommComm(pub String);
 
 #[k::token(regex = r#"\"Scalar<BLS12-381>\""#)] pub struct TyNative(pub String);
 #[k::token(regex = r#"\"Bool\""#)] pub struct TyBool(pub String);
@@ -134,6 +139,14 @@ pub struct NatLit(pub String);
 #[k::token(regex = r#"\"scalar\""#)] pub struct KScalar(pub String);
 #[k::token(regex = r#"\"point\""#)] pub struct KPoint(pub String);
 #[k::token(regex = r#"\"native\""#)] pub struct KNative(pub String);
+#[k::token(regex = r#"\"alignment\""#)] pub struct KAlignment(pub String);
+#[k::token(regex = r#"\"tag\""#)] pub struct KTag(pub String);
+#[k::token(regex = r#"\"value\""#)] pub struct KValue(pub String);
+#[k::token(regex = r#"\"length\""#)] pub struct KLength(pub String);
+#[k::token(regex = r#"\"atom\""#)] pub struct TagAtom(pub String);
+#[k::token(regex = r#"\"option\""#)] pub struct TagOption(pub String);
+#[k::token(regex = r#"\"field\""#)] pub struct TagField(pub String);
+#[k::token(regex = r#"\"compress\""#)] pub struct TagCompress(pub String);
 
 #[k::token(regex = r#"\"add\""#)] pub struct OpAdd(pub String);
 #[k::token(regex = r#"\"mul\""#)] pub struct OpMul(pub String);
@@ -181,3 +194,10 @@ pub struct NatLit(pub String);
 #[k::token(regex = r#"\"into_coordinates\""#)] pub struct OpIntoCoordinates(pub String);
 #[k::token(regex = r#"\"from_coordinates\""#)] pub struct OpFromCoordinates(pub String);
 #[k::token(regex = r#"\"jubjub_scalar_from_native\""#)] pub struct OpJubjubScalarFromNative(pub String);
+
+// Hash opcodes (M1.4)
+#[k::token(regex = r#"\"transient_hash\""#)] pub struct OpTransientHash(pub String);
+#[k::token(regex = r#"\"persistent_hash\""#)] pub struct OpPersistentHash(pub String);
+#[k::token(regex = r#"\"keccak256\""#)] pub struct OpKeccak256(pub String);
+#[k::token(regex = r#"\"sha512\""#)] pub struct OpSha512(pub String);
+#[k::token(regex = r#"\"hash_to_curve\""#)] pub struct OpHashToCurve(pub String);

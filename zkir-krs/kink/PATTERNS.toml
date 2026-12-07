@@ -128,3 +128,52 @@ pattern = '''
 <pis> # icons ( 14 , # icons ( 3038765461409746476502414460053255742799144755034151681378 , # icons ( 6309864736510679594 , # icons ( 3877042370040794638556695611867303286443339519165185057592 , # icons ( 4817098247582498489 , . IntList ) ) ) ) ) </pis>
 <outputs> # vcons ( # vPointAffine ( # tCurve25519Point , _:Int , _:Int ) , # vcons ( # vField ( # tCurve25519Scalar , _:Int ) , . ValList ) ) </outputs>
 '''
+
+[[pattern]]
+id = "poseidon-and-comm-commit"
+programs = ["exec/15_poseidon_and_comm_commit.zkir-test"]
+pattern = '''
+<status> # done </status>
+<pis> # icons ( 15 , # icons ( _:Int , # icons ( 0 , # icons ( _:Int , # icons ( _:Int , # icons ( _:Int , . IntList ) ) ) ) ) ) </pis>
+<outputs> # vcons ( # vNative ( _:Int ) , . ValList ) </outputs>
+'''
+
+[[pattern]]
+id = "hash-to-curve-jubjub"
+programs = ["exec/16_hash_to_curve_jubjub.zkir-test"]
+pattern = '''
+<status> # done </status>
+<outputs> # vcons ( # vPointAffine ( # tJubjubPoint , _:Int , _:Int ) , . ValList ) </outputs>
+'''
+
+[[pattern]]
+id = "persistent-hash-sha256"
+programs = ["exec/17_persistent_hash_sha256.zkir-test"]
+pattern = '''
+<status> # done </status>
+<outputs> # vcons ( # vBytes ( _:IntList ) , . ValList ) </outputs>
+'''
+
+[[pattern]]
+id = "keccak256-and-sha512"
+programs = ["exec/18_keccak256_and_sha512.zkir-test"]
+pattern = '''
+<status> # done </status>
+<outputs> # vcons ( # vBytes ( _:IntList ) , # vcons ( # vBytes ( _:IntList ) , . ValList ) ) </outputs>
+'''
+
+[[pattern]]
+id = "real-compact-verify-jubjub-schnorr"
+programs = ["exec/19_real_compact_verify_jubjub_schnorr.zkir-test"]
+pattern = '''
+<status> # done </status>
+<outputs> # vcons ( # vNative ( 1 ) , . ValList ) </outputs>
+'''
+
+[[pattern]]
+id = "real-compact-foreign-field-and-hashes"
+programs = ["exec/20_real_compact_foreign_field_and_hashes.zkir-test"]
+pattern = '''
+<status> # done </status>
+<outputs> # vcons ( # vField ( # tSecp256k1Base , _:Int ) , . ValList ) </outputs>
+'''

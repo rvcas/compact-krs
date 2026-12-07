@@ -1,0 +1,41 @@
+{
+  "version": {"major":3,"minor":1},
+  "do_communications_commitment": true,
+  "inputs": [
+    {"name":"%a.0","type":"Base<Secp256k1>"},
+    {"name":"%b.1","type":"Base<Secp256k1>"},
+    {"name":"%payload.2","type":"Scalar<BLS12-381>"},
+    {"name":"%payload.3","type":"Scalar<BLS12-381>"}
+  ],
+  "outputs": [
+    "Base<Secp256k1>"
+  ],
+  "instructions": [
+    {"op":"constrain_bits","val":"%payload.2","bits":8},
+    {"op":"constrain_bits","val":"%payload.3","bits":248},
+    {"op":"add","a":"%a.0","b":"%b.1","output":"%t.4"},
+    {"op":"add","a":"%t.4","b":"%b.1","output":"%t.5"},
+    {"op":"inv","a":"%b.1","output":"%inv.6"},
+    {"op":"mul","a":"%t.5","b":"%inv.6","output":"%t.7"},
+    {"op":"encode","input":"%t.7","outputs":["%fld.8","%fld.9"]},
+    {"op":"impact","guard":"0x01","inputs":["0x10","0x01","0x01","0x01","0x05"]},
+    {"op":"impact","guard":"0x01","inputs":["0x11","0x01","0x02","0x18","0x08","%fld.8","%fld.9"]},
+    {"op":"impact","guard":"0x01","inputs":["0x91"]},
+    {"op":"keccak256","alignment":[{"tag":"atom","value":{"tag":"bytes","length":32}}],"inputs":["%payload.2","%payload.3"],"output":"%bytes.10"},
+    {"op":"bytes_into_natives","bytes":"%bytes.10","outputs":["%hash.11","%hash.12"]},
+    {"op":"impact","guard":"0x01","inputs":["0x10","0x01","0x01","0x01","0x06"]},
+    {"op":"impact","guard":"0x01","inputs":["0x11","0x01","0x01","0x20","%hash.12","%hash.11"]},
+    {"op":"impact","guard":"0x01","inputs":["0x91"]},
+    {"op":"sha512","alignment":[{"tag":"atom","value":{"tag":"bytes","length":32}}],"inputs":["%payload.2","%payload.3"],"output":"%bytes.13"},
+    {"op":"bytes_into_natives","bytes":"%bytes.13","outputs":["%hash.14","%hash.15","%hash.16"]},
+    {"op":"impact","guard":"0x01","inputs":["0x10","0x01","0x01","0x01","0x07"]},
+    {"op":"impact","guard":"0x01","inputs":["0x11","0x01","0x01","0x40","%hash.16","%hash.15","%hash.14"]},
+    {"op":"impact","guard":"0x01","inputs":["0x91"]},
+    {"op":"public_input","guard":null,"type":"Base<Secp256k1>","output":"%field_acc.17"},
+    {"op":"encode","input":"%field_acc.17","outputs":["%fld.18","%fld.19"]},
+    {"op":"impact","guard":"0x01","inputs":["0x30"]},
+    {"op":"impact","guard":"0x01","inputs":["0x50","0x01","0x01","0x05"]},
+    {"op":"impact","guard":"0x01","inputs":["0x0c","0x02","0x18","0x08","%fld.18","%fld.19"]},
+    {"op":"output","vals":["%field_acc.17"]}
+  ]
+}

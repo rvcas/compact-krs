@@ -1,0 +1,36 @@
+{
+  "circuit": {
+    "version": {
+      "major": 3,
+      "minor": 2
+    },
+    "inputs": [
+      {
+        "name": "%a",
+        "type": "Scalar<BLS12-381>"
+      }
+    ],
+    "outputs": [
+      "Scalar<BLS12-381>"
+    ],
+    "do_communications_commitment": true,
+    "instructions": [
+      {
+        "op": "output",
+        "vals": [
+          "%a"
+        ]
+      }
+    ]
+  },
+  "preimage": {
+    "binding_input": "0x01",
+    "inputs": [
+      "0x2a"
+    ],
+    "communications_commitment": [
+      "0xdeadbeef",
+      "0x01"
+    ]
+  }
+}

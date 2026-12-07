@@ -1,0 +1,269 @@
+{
+  "circuit": {
+    "version": {
+      "major": 3,
+      "minor": 1
+    },
+    "do_communications_commitment": true,
+    "inputs": [
+      {
+        "name": "%msg.0",
+        "type": "Scalar<BLS12-381>"
+      },
+      {
+        "name": "%msg.1",
+        "type": "Scalar<BLS12-381>"
+      },
+      {
+        "name": "%sig.2",
+        "type": "Point<Jubjub>"
+      },
+      {
+        "name": "%sig.3",
+        "type": "Scalar<BLS12-381>"
+      },
+      {
+        "name": "%pk.4",
+        "type": "Point<Jubjub>"
+      }
+    ],
+    "outputs": [
+      "Scalar<BLS12-381>"
+    ],
+    "instructions": [
+      {
+        "op": "from_coordinates",
+        "inputs": [
+          "0x00",
+          "0x01"
+        ],
+        "output": "%t.5"
+      },
+      {
+        "op": "test_eq",
+        "a": "%pk.4",
+        "b": "%t.5",
+        "output": "%t.6"
+      },
+      {
+        "op": "not",
+        "a": "%t.6",
+        "output": "%t.7"
+      },
+      {
+        "op": "assert",
+        "cond": "%t.7"
+      },
+      {
+        "op": "into_coordinates",
+        "point": "%sig.2",
+        "outputs": [
+          "%x.8",
+          "%ignore.9"
+        ]
+      },
+      {
+        "op": "into_coordinates",
+        "point": "%pk.4",
+        "outputs": [
+          "%x.10",
+          "%ignore.11"
+        ]
+      },
+      {
+        "op": "transient_hash",
+        "inputs": [
+          "%x.8",
+          "%ignore.9",
+          "%x.10",
+          "%ignore.11",
+          "%msg.0",
+          "%msg.1"
+        ],
+        "output": "%cNative.12"
+      },
+      {
+        "op": "jubjub_scalar_from_native",
+        "native": "%cNative.12",
+        "output": "%c.13"
+      },
+      {
+        "op": "jubjub_scalar_from_native",
+        "native": "%sig.3",
+        "output": "%t.14"
+      },
+      {
+        "op": "ec_mul_generator",
+        "scalar": "%t.14",
+        "output": "%lhs.15"
+      },
+      {
+        "op": "ec_mul",
+        "a": "%pk.4",
+        "scalar": "%c.13",
+        "output": "%pt.16"
+      },
+      {
+        "op": "add",
+        "a": "%sig.2",
+        "b": "%pt.16",
+        "output": "%rhs.17"
+      },
+      {
+        "op": "test_eq",
+        "a": "%lhs.15",
+        "b": "%rhs.17",
+        "output": "%t.18"
+      },
+      {
+        "op": "assert",
+        "cond": "%t.18"
+      },
+      {
+        "op": "hash_to_curve",
+        "inputs": [
+          "%msg.0",
+          "%msg.1"
+        ],
+        "output": "%hashed.19"
+      },
+      {
+        "op": "into_coordinates",
+        "point": "%hashed.19",
+        "outputs": [
+          "%x.20",
+          "%ignore.21"
+        ]
+      },
+      {
+        "op": "from_coordinates",
+        "inputs": [
+          "%x.20",
+          "%ignore.21"
+        ],
+        "output": "%reconstructed.22"
+      },
+      {
+        "op": "into_coordinates",
+        "point": "%reconstructed.22",
+        "outputs": [
+          "%x.23",
+          "%y.24"
+        ]
+      },
+      {
+        "op": "neg",
+        "a": "%x.23",
+        "output": "%neg.25"
+      },
+      {
+        "op": "from_coordinates",
+        "inputs": [
+          "%neg.25",
+          "%y.24"
+        ],
+        "output": "%pt.26"
+      },
+      {
+        "op": "add",
+        "a": "%reconstructed.22",
+        "b": "%pt.26",
+        "output": "%cancelled.27"
+      },
+      {
+        "op": "from_coordinates",
+        "inputs": [
+          "0x00",
+          "0x01"
+        ],
+        "output": "%t.28"
+      },
+      {
+        "op": "test_eq",
+        "a": "%cancelled.27",
+        "b": "%t.28",
+        "output": "%t.29"
+      },
+      {
+        "op": "assert",
+        "cond": "%t.29"
+      },
+      {
+        "op": "encode",
+        "input": "%pk.4",
+        "outputs": [
+          "%fld.30",
+          "%fld.31"
+        ]
+      },
+      {
+        "op": "impact",
+        "guard": "0x01",
+        "inputs": [
+          "0x10",
+          "0x01",
+          "0x01",
+          "0x01",
+          "0x01"
+        ]
+      },
+      {
+        "op": "impact",
+        "guard": "0x01",
+        "inputs": [
+          "0x11",
+          "0x01",
+          "0x02",
+          "0xfffffffffefffffffe5bfeff02a4bd5305d8a10908d83933487d9d2953a7ed73",
+          "0xfffffffffefffffffe5bfeff02a4bd5305d8a10908d83933487d9d2953a7ed73",
+          "%fld.30",
+          "%fld.31"
+        ]
+      },
+      {
+        "op": "impact",
+        "guard": "0x01",
+        "inputs": [
+          "0x91"
+        ]
+      },
+      {
+        "op": "output",
+        "vals": [
+          "0x01"
+        ]
+      }
+    ]
+  },
+  "preimage": {
+    "binding_input": "0x13",
+    "inputs": [
+      "0x65",
+      "0xca",
+      "0x16709cbaf2398938446dda216049f15baaf48f8393dbe524f0ab86f2dfc2851c",
+      "0x9e9c92a6780ee5762012e3bcea9e71ba266192a2a8452b408e7aad992d3ebc61",
+      "0x257161ffdbebd6e67b74289aa0c8d3261a584010f4b06b0acb8383cfe53b88",
+      "0x0677506737143823730512c5525e0b30acb75906fa7d53f494ba689b78620133",
+      "0xd4cdab997110c2f1e02bb16ebef816c9d0a6025386825581a688b9bfa326360a"
+    ],
+    "communications_commitment": [
+      "0xadc6e333ab68989cf105ae598a11557027821f537ff20513e66750342e549356",
+      "0xe703"
+    ],
+    "public_transcript_inputs": [
+      "0x10",
+      "0x01",
+      "0x01",
+      "0x01",
+      "0x01",
+      "0x11",
+      "0x01",
+      "0x02",
+      "0xfffffffffefffffffe5bfeff02a4bd5305d8a10908d83933487d9d2953a7ed73",
+      "0xfffffffffefffffffe5bfeff02a4bd5305d8a10908d83933487d9d2953a7ed73",
+      "0x0677506737143823730512c5525e0b30acb75906fa7d53f494ba689b78620133",
+      "0xd4cdab997110c2f1e02bb16ebef816c9d0a6025386825581a688b9bfa326360a",
+      "0x91"
+    ]
+  }
+}

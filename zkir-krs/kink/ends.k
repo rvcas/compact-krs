@@ -9,21 +9,24 @@ module ZKIR-KINK
 
   syntax Bool ::= "zkirFinished" "("
       KCell "," MemCell "," IndeclsCell "," OuttypesCell "," InstrsCell ","
-      DocommCell "," SeenfieldsCell "," RawinputsCell "," BindingCell ","
+      DocommCell "," SeenfieldsCell "," RawinputsCell "," AllrawinputsCell ","
+      CommcommCell "," BindingCell ","
       PrivtxCell "," PubtxinCell "," PubtxoutCell "," PisCell ","
       PiskipsCell "," OutputsCell "," StatusCell
     ")" [function, total, symbol(zkirFinished)]
 
   rule zkirFinished (
       _:KCell , _:MemCell , _:IndeclsCell , _:OuttypesCell , _:InstrsCell ,
-      _:DocommCell , _:SeenfieldsCell , _:RawinputsCell , _:BindingCell ,
+      _:DocommCell , _:SeenfieldsCell , _:RawinputsCell , _:AllrawinputsCell ,
+      _:CommcommCell , _:BindingCell ,
       _:PrivtxCell , _:PubtxinCell , _:PubtxoutCell , _:PisCell ,
       _:PiskipsCell , _:OutputsCell ,
       <status> # done </status>
     ) => true [label(zkir-kink-finished)]
   rule zkirFinished (
       _:KCell , _:MemCell , _:IndeclsCell , _:OuttypesCell , _:InstrsCell ,
-      _:DocommCell , _:SeenfieldsCell , _:RawinputsCell , _:BindingCell ,
+      _:DocommCell , _:SeenfieldsCell , _:RawinputsCell , _:AllrawinputsCell ,
+      _:CommcommCell , _:BindingCell ,
       _:PrivtxCell , _:PubtxinCell , _:PubtxoutCell , _:PisCell ,
       _:PiskipsCell , _:OutputsCell ,
       _:StatusCell
@@ -31,21 +34,24 @@ module ZKIR-KINK
 
   syntax Bool ::= "zkirRefused" "("
       KCell "," MemCell "," IndeclsCell "," OuttypesCell "," InstrsCell ","
-      DocommCell "," SeenfieldsCell "," RawinputsCell "," BindingCell ","
+      DocommCell "," SeenfieldsCell "," RawinputsCell "," AllrawinputsCell ","
+      CommcommCell "," BindingCell ","
       PrivtxCell "," PubtxinCell "," PubtxoutCell "," PisCell ","
       PiskipsCell "," OutputsCell "," StatusCell
     ")" [function, total, symbol(zkirRefused)]
 
   rule zkirRefused (
       _:KCell , _:MemCell , _:IndeclsCell , _:OuttypesCell , _:InstrsCell ,
-      _:DocommCell , _:SeenfieldsCell , _:RawinputsCell , _:BindingCell ,
+      _:DocommCell , _:SeenfieldsCell , _:RawinputsCell , _:AllrawinputsCell ,
+      _:CommcommCell , _:BindingCell ,
       _:PrivtxCell , _:PubtxinCell , _:PubtxoutCell , _:PisCell ,
       _:PiskipsCell , _:OutputsCell ,
       <status> # refused ( _:String ) </status>
     ) => true [label(zkir-kink-refused)]
   rule zkirRefused (
       _:KCell , _:MemCell , _:IndeclsCell , _:OuttypesCell , _:InstrsCell ,
-      _:DocommCell , _:SeenfieldsCell , _:RawinputsCell , _:BindingCell ,
+      _:DocommCell , _:SeenfieldsCell , _:RawinputsCell , _:AllrawinputsCell ,
+      _:CommcommCell , _:BindingCell ,
       _:PrivtxCell , _:PubtxinCell , _:PubtxoutCell , _:PisCell ,
       _:PiskipsCell , _:OutputsCell ,
       _:StatusCell

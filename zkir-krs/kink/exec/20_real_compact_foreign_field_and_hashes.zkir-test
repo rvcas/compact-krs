@@ -1,0 +1,335 @@
+{
+  "circuit": {
+    "version": {
+      "major": 3,
+      "minor": 1
+    },
+    "do_communications_commitment": true,
+    "inputs": [
+      {
+        "name": "%a.0",
+        "type": "Base<Secp256k1>"
+      },
+      {
+        "name": "%b.1",
+        "type": "Base<Secp256k1>"
+      },
+      {
+        "name": "%payload.2",
+        "type": "Scalar<BLS12-381>"
+      },
+      {
+        "name": "%payload.3",
+        "type": "Scalar<BLS12-381>"
+      }
+    ],
+    "outputs": [
+      "Base<Secp256k1>"
+    ],
+    "instructions": [
+      {
+        "op": "constrain_bits",
+        "val": "%payload.2",
+        "bits": 8
+      },
+      {
+        "op": "constrain_bits",
+        "val": "%payload.3",
+        "bits": 248
+      },
+      {
+        "op": "add",
+        "a": "%a.0",
+        "b": "%b.1",
+        "output": "%t.4"
+      },
+      {
+        "op": "add",
+        "a": "%t.4",
+        "b": "%b.1",
+        "output": "%t.5"
+      },
+      {
+        "op": "inv",
+        "a": "%b.1",
+        "output": "%inv.6"
+      },
+      {
+        "op": "mul",
+        "a": "%t.5",
+        "b": "%inv.6",
+        "output": "%t.7"
+      },
+      {
+        "op": "encode",
+        "input": "%t.7",
+        "outputs": [
+          "%fld.8",
+          "%fld.9"
+        ]
+      },
+      {
+        "op": "impact",
+        "guard": "0x01",
+        "inputs": [
+          "0x10",
+          "0x01",
+          "0x01",
+          "0x01",
+          "0x05"
+        ]
+      },
+      {
+        "op": "impact",
+        "guard": "0x01",
+        "inputs": [
+          "0x11",
+          "0x01",
+          "0x02",
+          "0x18",
+          "0x08",
+          "%fld.8",
+          "%fld.9"
+        ]
+      },
+      {
+        "op": "impact",
+        "guard": "0x01",
+        "inputs": [
+          "0x91"
+        ]
+      },
+      {
+        "op": "keccak256",
+        "alignment": [
+          {
+            "tag": "atom",
+            "value": {
+              "tag": "bytes",
+              "length": 32
+            }
+          }
+        ],
+        "inputs": [
+          "%payload.2",
+          "%payload.3"
+        ],
+        "output": "%bytes.10"
+      },
+      {
+        "op": "bytes_into_natives",
+        "bytes": "%bytes.10",
+        "outputs": [
+          "%hash.11",
+          "%hash.12"
+        ]
+      },
+      {
+        "op": "impact",
+        "guard": "0x01",
+        "inputs": [
+          "0x10",
+          "0x01",
+          "0x01",
+          "0x01",
+          "0x06"
+        ]
+      },
+      {
+        "op": "impact",
+        "guard": "0x01",
+        "inputs": [
+          "0x11",
+          "0x01",
+          "0x01",
+          "0x20",
+          "%hash.12",
+          "%hash.11"
+        ]
+      },
+      {
+        "op": "impact",
+        "guard": "0x01",
+        "inputs": [
+          "0x91"
+        ]
+      },
+      {
+        "op": "sha512",
+        "alignment": [
+          {
+            "tag": "atom",
+            "value": {
+              "tag": "bytes",
+              "length": 32
+            }
+          }
+        ],
+        "inputs": [
+          "%payload.2",
+          "%payload.3"
+        ],
+        "output": "%bytes.13"
+      },
+      {
+        "op": "bytes_into_natives",
+        "bytes": "%bytes.13",
+        "outputs": [
+          "%hash.14",
+          "%hash.15",
+          "%hash.16"
+        ]
+      },
+      {
+        "op": "impact",
+        "guard": "0x01",
+        "inputs": [
+          "0x10",
+          "0x01",
+          "0x01",
+          "0x01",
+          "0x07"
+        ]
+      },
+      {
+        "op": "impact",
+        "guard": "0x01",
+        "inputs": [
+          "0x11",
+          "0x01",
+          "0x01",
+          "0x40",
+          "%hash.16",
+          "%hash.15",
+          "%hash.14"
+        ]
+      },
+      {
+        "op": "impact",
+        "guard": "0x01",
+        "inputs": [
+          "0x91"
+        ]
+      },
+      {
+        "op": "public_input",
+        "guard": null,
+        "type": "Base<Secp256k1>",
+        "output": "%field_acc.17"
+      },
+      {
+        "op": "encode",
+        "input": "%field_acc.17",
+        "outputs": [
+          "%fld.18",
+          "%fld.19"
+        ]
+      },
+      {
+        "op": "impact",
+        "guard": "0x01",
+        "inputs": [
+          "0x30"
+        ]
+      },
+      {
+        "op": "impact",
+        "guard": "0x01",
+        "inputs": [
+          "0x50",
+          "0x01",
+          "0x01",
+          "0x05"
+        ]
+      },
+      {
+        "op": "impact",
+        "guard": "0x01",
+        "inputs": [
+          "0x0c",
+          "0x02",
+          "0x18",
+          "0x08",
+          "%fld.18",
+          "%fld.19"
+        ]
+      },
+      {
+        "op": "output",
+        "vals": [
+          "%field_acc.17"
+        ]
+      }
+    ]
+  },
+  "preimage": {
+    "binding_input": "0x14",
+    "inputs": [
+      "0x09",
+      "0x00",
+      "0x02",
+      "0x00",
+      "0x20",
+      "0x0102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f"
+    ],
+    "communications_commitment": [
+      "0x139d5f4290b36215ae8648d89ebb779d73fb2bc94c7c0c757075416681c80309",
+      "0x0903"
+    ],
+    "public_transcript_outputs": [
+      "0x79fdffffa9aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "0xaaaaaaaaaaaaaaaa"
+    ],
+    "public_transcript_inputs": [
+      "0x10",
+      "0x01",
+      "0x01",
+      "0x01",
+      "0x05",
+      "0x11",
+      "0x01",
+      "0x02",
+      "0x18",
+      "0x08",
+      "0x79fdffffa9aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "0xaaaaaaaaaaaaaaaa",
+      "0x91",
+      "0x10",
+      "0x01",
+      "0x01",
+      "0x01",
+      "0x06",
+      "0x11",
+      "0x01",
+      "0x01",
+      "0x20",
+      "0xa8",
+      "0x52b3f53ff196a28e7d2d01283ef9427070bda64128fb5630b97b6ab17a8ff0",
+      "0x91",
+      "0x10",
+      "0x01",
+      "0x01",
+      "0x01",
+      "0x07",
+      "0x11",
+      "0x01",
+      "0x01",
+      "0x40",
+      "0xc372",
+      "0x04573dfc9b6ffeb1c786a16349e70f9836876a743c31c0a7a2a70727a852ee",
+      "0x77788f1a0cea001a2631dae5d05dbd062008d5b30f50b9e29beb2a78222890",
+      "0x91",
+      "0x30",
+      "0x50",
+      "0x01",
+      "0x01",
+      "0x05",
+      "0x0c",
+      "0x02",
+      "0x18",
+      "0x08",
+      "0x79fdffffa9aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "0xaaaaaaaaaaaaaaaa"
+    ]
+  }
+}

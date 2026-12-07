@@ -8,6 +8,8 @@ pub mod bytes;
 pub mod curves;
 pub mod eval;
 pub mod field;
+pub mod hashes;
+pub mod poseidon;
 
 use k::Term;
 use k::builtin::{Bool, Int, KSequence, Map, int, map, string};
@@ -26,7 +28,7 @@ use crate::syntax::{
     ZkirInstrListSyntax, ZkirType, ZkirTypeElems, ZkirTypeElemsSeq, ZkirTypeList,
     ZkirTypeListSyntax,
 };
-use crate::semantics::bytes::IntListLen;
+use crate::semantics::bytes::{EncodeVal, IntListLen};
 use crate::semantics::field::{DecodeBytesTypeLen, DecodeHexImm, DecodeVar, MAX_BYTES_LEN};
 
 // ---------------------------------------------------------------------------
@@ -66,6 +68,8 @@ k::sorts! {
     ValOrErr: k::KResult;
     // Optional decoded `IntList` result (either `#okInts(xs)` or `#errInts(msg)`).
     IntsOrErr: k::KResult;
+    // Optional communications commitment `(comm, rand)` from `ProofPreimage`.
+    OptComm: k::KResult;
 }
 
 // ---------------------------------------------------------------------------
@@ -203,6 +207,13 @@ pub enum IntsOrErrCtor {
     #[k::syntax("#errInts({msg})")] ErrInts { msg: string::String },
 }
 
+#[k::constructors(sort = OptComm, result = k::KResult, internal)]
+#[rustfmt::skip]
+pub enum OptCommCtor {
+    #[k::syntax("#noComm")] NoComm(),
+    #[k::syntax("#someComm({comm}, {rand})")] SomeComm { comm: Int, rand: Int },
+}
+
 #[k::constructors(sort = ExecControl, result = k::KResult, internal)]
 #[rustfmt::skip]
 pub enum ExecControlCtor {
@@ -273,6 +284,12 @@ pub struct ZkirMachine {
     /// Remaining raw `ProofPreimage.inputs` field elements.
     #[k::cell]
     pub rawinputs: IntList,
+    /// Original raw `ProofPreimage.inputs` preserved for communications commitment.
+    #[k::cell]
+    pub allrawinputs: IntList,
+    /// Optional `ProofPreimage.communications_commitment` pair `(comm, rand)`.
+    #[k::cell]
+    pub commcomm: OptComm,
     /// `ProofPreimage.binding_input` field element.
     #[k::cell]
     pub binding: Int,
@@ -311,6 +328,8 @@ impl ZkirMachine {
             docomm: false,
             seenfields: 0,
             rawinputs: IntListCtor::Nil(),
+            allrawinputs: IntListCtor::Nil(),
+            commcomm: OptCommCtor::NoComm(),
             binding: 0,
             privtx: IntListCtor::Nil(),
             pubtxin: IntListCtor::Nil(),
@@ -394,6 +413,17 @@ k::equations! {
 
     append_vl_nil:  (Nil(), b) => b;
     append_vl_cons: (Cons(h, t), b) => Cons(h, AppendValList(t, b));
+}
+
+#[k::function(total, internal)]
+pub fn EncodeValList(vs: Term<ValList>) -> Term<IntList>;
+
+k::equations! {
+    for EncodeValList;
+    use ValListCtor::*;
+
+    enc_vl_nil:  Nil() => IntListCtor::Nil();
+    enc_vl_cons: Cons(h, t) => AppendIntList(EncodeVal(h), EncodeValList(t));
 }
 
 #[k::function(total, internal)]

@@ -1,0 +1,86 @@
+{
+  "circuit": {
+    "version": {
+      "major": 3,
+      "minor": 2
+    },
+    "inputs": [
+      {
+        "name": "%a",
+        "type": "Scalar<BLS12-381>"
+      },
+      {
+        "name": "%b",
+        "type": "Scalar<BLS12-381>"
+      }
+    ],
+    "outputs": [
+      "Scalar<BLS12-381>"
+    ],
+    "do_communications_commitment": true,
+    "instructions": [
+      {
+        "op": "transient_hash",
+        "inputs": [],
+        "output": "%h0"
+      },
+      {
+        "op": "transient_hash",
+        "inputs": [
+          "%a"
+        ],
+        "output": "%h1"
+      },
+      {
+        "op": "transient_hash",
+        "inputs": [
+          "%a",
+          "%b"
+        ],
+        "output": "%h2"
+      },
+      {
+        "op": "transient_hash",
+        "inputs": [
+          "%a",
+          "%b",
+          "0x63"
+        ],
+        "output": "%h3"
+      },
+      {
+        "op": "impact",
+        "guard": "0x01",
+        "inputs": [
+          "%h0",
+          "%h1",
+          "%h2",
+          "%h3"
+        ]
+      },
+      {
+        "op": "output",
+        "vals": [
+          "%h3"
+        ]
+      }
+    ]
+  },
+  "preimage": {
+    "binding_input": "0x0f",
+    "inputs": [
+      "0x2a",
+      "0x07"
+    ],
+    "communications_commitment": [
+      "0x9090560c0f0ab71652b418d3213b89bd17378fccd0a663aeb37509960fcc8e24",
+      "0x563412"
+    ],
+    "public_transcript_inputs": [
+      "0x00",
+      "0xea21d013415b00dc1a74ea17cd305efc640a941fb3aa662a059923ea6aaece36",
+      "0x39939ea4693d31948ada76cbc3ea92d64d9d00862dfd5a5d6c96f922fcc92732",
+      "0xddbbb84456cb6ec2b6efd8943d99152b79b6b0155b448cf8cc30c6cd402cdb4e"
+    ]
+  }
+}

@@ -1,0 +1,225 @@
+{
+  "circuit": {
+    "version": {
+      "major": 3,
+      "minor": 2
+    },
+    "inputs": [],
+    "outputs": [
+      "Bytes<32>",
+      "Bytes<64>"
+    ],
+    "do_communications_commitment": false,
+    "instructions": [
+      {
+        "op": "keccak256",
+        "alignment": [],
+        "inputs": [],
+        "output": "%k0"
+      },
+      {
+        "op": "bytes_into_natives",
+        "bytes": "%k0",
+        "outputs": [
+          "%k0_0",
+          "%k0_1"
+        ]
+      },
+      {
+        "op": "keccak256",
+        "alignment": [
+          {
+            "tag": "atom",
+            "value": {
+              "tag": "bytes",
+              "length": 3
+            }
+          }
+        ],
+        "inputs": [
+          "0x616263"
+        ],
+        "output": "%k1"
+      },
+      {
+        "op": "bytes_into_natives",
+        "bytes": "%k1",
+        "outputs": [
+          "%k1_0",
+          "%k1_1"
+        ]
+      },
+      {
+        "op": "keccak256",
+        "alignment": [
+          {
+            "tag": "atom",
+            "value": {
+              "tag": "field"
+            }
+          },
+          {
+            "tag": "atom",
+            "value": {
+              "tag": "bytes",
+              "length": 32
+            }
+          }
+        ],
+        "inputs": [
+          "0x07",
+          "0x20",
+          "0x0102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f"
+        ],
+        "output": "%k2"
+      },
+      {
+        "op": "bytes_into_natives",
+        "bytes": "%k2",
+        "outputs": [
+          "%k2_0",
+          "%k2_1"
+        ]
+      },
+      {
+        "op": "sha512",
+        "alignment": [],
+        "inputs": [],
+        "output": "%s0"
+      },
+      {
+        "op": "bytes_into_natives",
+        "bytes": "%s0",
+        "outputs": [
+          "%s0_0",
+          "%s0_1",
+          "%s0_2"
+        ]
+      },
+      {
+        "op": "sha512",
+        "alignment": [
+          {
+            "tag": "atom",
+            "value": {
+              "tag": "bytes",
+              "length": 3
+            }
+          }
+        ],
+        "inputs": [
+          "0x616263"
+        ],
+        "output": "%s1"
+      },
+      {
+        "op": "bytes_into_natives",
+        "bytes": "%s1",
+        "outputs": [
+          "%s1_0",
+          "%s1_1",
+          "%s1_2"
+        ]
+      },
+      {
+        "op": "sha512",
+        "alignment": [
+          {
+            "tag": "atom",
+            "value": {
+              "tag": "field"
+            }
+          },
+          {
+            "tag": "atom",
+            "value": {
+              "tag": "bytes",
+              "length": 32
+            }
+          }
+        ],
+        "inputs": [
+          "0x07",
+          "0x20",
+          "0x0102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f"
+        ],
+        "output": "%s2"
+      },
+      {
+        "op": "bytes_into_natives",
+        "bytes": "%s2",
+        "outputs": [
+          "%s2_0",
+          "%s2_1",
+          "%s2_2"
+        ]
+      },
+      {
+        "op": "from_bytes",
+        "bytes": "%s2",
+        "type": "Scalar<Curve25519>",
+        "output": "%sc"
+      },
+      {
+        "op": "encode",
+        "input": "%sc",
+        "outputs": [
+          "%sc_0",
+          "%sc_1"
+        ]
+      },
+      {
+        "op": "impact",
+        "guard": "0x01",
+        "inputs": [
+          "%k0_0",
+          "%k0_1",
+          "%k1_0",
+          "%k1_1",
+          "%k2_0",
+          "%k2_1",
+          "%s0_0",
+          "%s0_1",
+          "%s0_2",
+          "%s1_0",
+          "%s1_1",
+          "%s1_2",
+          "%s2_0",
+          "%s2_1",
+          "%s2_2",
+          "%sc_0",
+          "%sc_1"
+        ]
+      },
+      {
+        "op": "output",
+        "vals": [
+          "%k2",
+          "%s2"
+        ]
+      }
+    ]
+  },
+  "preimage": {
+    "binding_input": "0x12",
+    "public_transcript_inputs": [
+      "0xc5d2460186f7233c927e7db2dcc703c0e500b653ca82273b7bfad8045d85a4",
+      "0x70",
+      "0x4e03657aea45a94fc7d47ba826c8d667c0d1e6e33a64a036ec44f58fa12d6c",
+      "0x45",
+      "0x227b545361eef3dcd3e0ac205d00d247d501c3b2e213900dd1db172483c2a1",
+      "0xd5",
+      "0xcf83e1357eefb8bdf1542850d66d8007d620e4050b5715dc83f4a921d36ce9",
+      "0xce47d0d13c5d85f2b0ff8318d2877eec2f63b931bd47417a81a538327af927",
+      "0xda3e",
+      "0xddaf35a193617abacc417349ae20413112e6fa4e89a97ea20a9eeee64b55d3",
+      "0x9a2192992a274fc1a836ba3c23a3feebbd454d4423643ce80e2a9ac94fa54c",
+      "0xa49f",
+      "0x72fab81b81c3f4a4167141b759d6d032cc00234b7e7f4bfc51aab3937c5728",
+      "0x554c61f911d6f941569ea8fd39bb5ae7854f2585a1e752594efb76ea647882",
+      "0x0bd9",
+      "0x5eb27ebd8869532049698dcac785d87fc1f5286fc463ab30300a",
+      "0xa6aa76e4c23b"
+    ]
+  }
+}

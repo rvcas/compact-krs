@@ -379,3 +379,109 @@ misunderstanding = "Edwards point compression omits the x-parity bit in byte 31"
   rule = "zkir--semantics--curves--compress_edwards_set_sign"
   find = "128 *Int Sign:Int"
   replace = "0"
+
+# -- M1.4 Hash & communications-commitment semantic mutations --
+
+[[mutation]]
+id = "poseidon-drops-len-domain-sep"
+misunderstanding = "Poseidon fixed-length hash initializes capacity to 0 instead of inputs.len()"
+  [[mutation.edit]]
+  rule = "zkir--semantics--poseidon--poseidon_hash"
+  find = "# pState ( 0 , 0 , intListLen ( Xs:IntList ) )"
+  replace = "# pState ( 0 , 0 , 0 )"
+
+[[mutation]]
+id = "poseidon-partial-round-wrong-lane"
+misunderstanding = "Poseidon partial round applies x^5 S-box to lane 0 instead of lane 2 (WIDTH - 1)"
+  [[mutation.edit]]
+  rule = "zkir--semantics--poseidon--poseidon_apply_round_step_2"
+  find = "poseidonMds ( A0:Int , A1:Int , frPow5 ( A2:Int ) )"
+  replace = "poseidonMds ( frPow5 ( A0:Int ) , A1:Int , A2:Int )"
+
+[[mutation]]
+id = "hash-to-curve-wrong-sponge-init"
+misunderstanding = "HashToCurve sponge initializes capacity to 0 instead of 2^64"
+  [[mutation.edit]]
+  rule = "zkir--semantics--poseidon--poseidon_squeeze2"
+  find = "# pState ( 0 , 0 , pow2 ( 64 ) )"
+  replace = "# pState ( 0 , 0 , 0 )"
+
+[[mutation]]
+id = "hash-to-curve-skips-cofactor-clear"
+misunderstanding = "MapToJubjub returns raw Edwards point without clearing cofactor (8 * P)"
+  [[mutation.edit]]
+  rule = "zkir--semantics--poseidon--clear_cofactor_jubjub"
+  find = "clearCofactorStep2 ( curveAddPoints ( # tJubjubPoint , P:ZkirVal , P:ZkirVal ) )"
+  replace = "P:ZkirVal"
+
+[[mutation]]
+id = "fab-bytes-skips-chunk-reversal"
+misunderstanding = "FAB Bytes alignment decodes 31-byte chunks in forward order instead of reversed"
+  [[mutation.edit]]
+  rule = "zkir--semantics--hashes--fab_decode_bytes_stray_check_2"
+  find = "reverseIntList ( takeIntList ( Chunks:Int , Rest:IntList ) , . IntList )"
+  replace = "takeIntList ( Chunks:Int , Rest:IntList )"
+
+[[mutation]]
+id = "fab-bytes-stray-allows-overflow"
+misunderstanding = "FAB Bytes alignment allows stray limb == 2^(8*stray) (> instead of >=)"
+  [[mutation.edit]]
+  rule = "zkir--semantics--hashes--fab_decode_bytes_stray_check_1"
+  find = "First:Int >=Int pow2 ( Stray:Int *Int 8 )"
+  replace = "First:Int >Int pow2 ( Stray:Int *Int 8 )"
+  [[mutation.edit]]
+  rule = "zkir--semantics--hashes--fab_decode_bytes_stray_check_2"
+  find = "First:Int >=Int pow2 ( Stray:Int *Int 8 )"
+  replace = "First:Int >Int pow2 ( Stray:Int *Int 8 )"
+
+[[mutation]]
+id = "fab-bytes-chunk-allows-overflow"
+misunderstanding = "FAB Bytes alignment allows 31-byte chunk limb == 2^248 (> instead of >=)"
+  [[mutation.edit]]
+  rule = "zkir--semantics--hashes--fab_decode_bytes_chunk_check_1"
+  find = "C:Int >=Int pow2 ( 248 )"
+  replace = "C:Int >Int pow2 ( 248 )"
+  [[mutation.edit]]
+  rule = "zkir--semantics--hashes--fab_decode_bytes_chunk_check_2"
+  find = "C:Int >=Int pow2 ( 248 )"
+  replace = "C:Int >Int pow2 ( 248 )"
+
+[[mutation]]
+id = "sha256-wrong-pad-byte"
+misunderstanding = "SHA-256 padding appends 0x01 instead of 0x80"
+  [[mutation.edit]]
+  rule = "zkir--semantics--hashes--sha256_pad_with_len"
+  find = "# icons ( 128 ,"
+  replace = "# icons ( 1 ,"
+
+[[mutation]]
+id = "sha512-wrong-pad-byte"
+misunderstanding = "SHA-512 padding appends 0x01 instead of 0x80"
+  [[mutation.edit]]
+  rule = "zkir--semantics--hashes--sha512_pad_with_len"
+  find = "# icons ( 128 ,"
+  replace = "# icons ( 1 ,"
+
+[[mutation]]
+id = "keccak256-uses-sha3-domain-byte"
+misunderstanding = "Keccak-256 uses NIST SHA3-256 domain byte 0x06 instead of original Keccak 0x01"
+  [[mutation.edit]]
+  rule = "zkir--semantics--hashes--keccak_pad_rem_2"
+  find = "# icons ( 1 , appendIntList"
+  replace = "# icons ( 6 , appendIntList"
+
+[[mutation]]
+id = "keccak256-skips-iota"
+misunderstanding = "Keccak-f[1600] skips the iota round-constant XOR on lane 0"
+  [[mutation.edit]]
+  rule = "zkir--semantics--hashes--keccak_iota"
+  find = "St:Map [ 0 <- mapGetInt ( St:Map , 0 ) xorInt keccakRc ( R:Int ) ]"
+  replace = "St:Map"
+
+[[mutation]]
+id = "comm-commit-omits-outputs"
+misunderstanding = "Communications commitment hashes only circuit inputs and omits encoded outputs"
+  [[mutation.edit]]
+  rule = "ZKIR.finish-exec-ok-docomm"
+  find = "appendIntList ( Rawins:IntList , encodeValList ( Outs:ValList ) )"
+  replace = "Rawins:IntList"

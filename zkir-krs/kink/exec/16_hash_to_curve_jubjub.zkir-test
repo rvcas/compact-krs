@@ -1,0 +1,120 @@
+{
+  "circuit": {
+    "version": {
+      "major": 3,
+      "minor": 2
+    },
+    "inputs": [
+      {
+        "name": "%a",
+        "type": "Scalar<BLS12-381>"
+      },
+      {
+        "name": "%b",
+        "type": "Scalar<BLS12-381>"
+      }
+    ],
+    "outputs": [
+      "Point<Jubjub>"
+    ],
+    "do_communications_commitment": false,
+    "instructions": [
+      {
+        "op": "hash_to_curve",
+        "inputs": [],
+        "output": "%p0"
+      },
+      {
+        "op": "hash_to_curve",
+        "inputs": [
+          "0x07"
+        ],
+        "output": "%p1"
+      },
+      {
+        "op": "hash_to_curve",
+        "inputs": [
+          "%a",
+          "%b"
+        ],
+        "output": "%p2"
+      },
+      {
+        "op": "add",
+        "a": "%p1",
+        "b": "%p2",
+        "output": "%psum"
+      },
+      {
+        "op": "into_coordinates",
+        "point": "%p0",
+        "outputs": [
+          "%x0",
+          "%y0"
+        ]
+      },
+      {
+        "op": "into_coordinates",
+        "point": "%p1",
+        "outputs": [
+          "%x1",
+          "%y1"
+        ]
+      },
+      {
+        "op": "into_coordinates",
+        "point": "%p2",
+        "outputs": [
+          "%x2",
+          "%y2"
+        ]
+      },
+      {
+        "op": "into_coordinates",
+        "point": "%psum",
+        "outputs": [
+          "%xs",
+          "%ys"
+        ]
+      },
+      {
+        "op": "impact",
+        "guard": "0x01",
+        "inputs": [
+          "%x0",
+          "%y0",
+          "%x1",
+          "%y1",
+          "%x2",
+          "%y2",
+          "%xs",
+          "%ys"
+        ]
+      },
+      {
+        "op": "output",
+        "vals": [
+          "%psum"
+        ]
+      }
+    ]
+  },
+  "preimage": {
+    "binding_input": "0x10",
+    "inputs": [
+      "0x01",
+      "0x02"
+    ],
+    "communications_commitment": null,
+    "public_transcript_inputs": [
+      "0xbf90232143c9f16ab226cadcdceced3594cf58a243311c2e8d1a18255ad6bf61",
+      "0xf433b5edde2eef4f5dd18a84ad1be1be3fa43e6220feef2a7a95016a74d1c73c",
+      "0x60b2b7353daf50a975f04df9cbc4bd9574bfecdf54b074c9203aa202246fc971",
+      "0x830ed06263a93ae3f06e7f160108159c77242435ac3c8ecb19674e8178b32940",
+      "0xb6e9d832836a4f02d31ee0820a578434ac8fcaa01d1d47e5f050846c059cd44b",
+      "0x01f014803841170be70a509fb39f69923e601ef389fe7cc920e974965fe66967",
+      "0x5db614f5e27ec9728ea9c0374eaca8c203e83a21448f185f6ac39a09525f3149",
+      "0xbdf5d67ba72309a274fa93eb7d629cbe66cde37bb3c222d7d0a14d102aab5c44"
+    ]
+  }
+}

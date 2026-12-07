@@ -191,8 +191,11 @@ fn build_witness(
     let pis_fr = match pi_skips_opt {
         Some(skips) => reconstruct_pis(ir, preimage, skips),
         None => {
-            // Best-effort public inputs for negative test cases: binding_input + public_transcript_inputs.
+            // Best-effort public inputs for negative test cases: binding_input + optional comm + public_transcript_inputs.
             let mut pis = vec![preimage.binding_input];
+            if ir.do_communications_commitment {
+                pis.push(preimage.communications_commitment?.0);
+            }
             let mut tx_idx = 0usize;
             for ins in ir.instructions.iter() {
                 if let Instruction::Impact { guard, inputs } = ins {

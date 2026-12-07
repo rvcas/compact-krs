@@ -15,11 +15,19 @@ module ZKIR-SYNTAX
   imports BOOL-SYNTAX
   imports KRS-FRAMEWORK
 
+  syntax AlignmentAtom
+  syntax AlignmentElems
+  syntax AlignmentList
+  syntax AlignmentListElems
+  syntax AlignmentListList
+  syntax AlignmentSegment
   syntax CircuitField
   syntax CircuitFields
   syntax EvalStep
   syntax ExecControl
   syntax ExecStatus
+  syntax FabDecodeRes
+  syntax FrPair
   syntax HexImmElems
   syntax HexImmList
   syntax HexImmStr
@@ -29,12 +37,14 @@ module ZKIR-SYNTAX
   syntax IntList
   syntax IntsOrErr
   syntax KA
+  syntax KAlignment
   syntax KB
   syntax KBindingInput
   syntax KBit
   syntax KBits
   syntax KBytes
   syntax KCircuit
+  syntax KCommComm
   syntax KCond
   syntax KDivisor
   syntax KDoComm
@@ -45,6 +55,7 @@ module ZKIR-SYNTAX
   syntax KInputs
   syntax KInstructions
   syntax KLen
+  syntax KLength
   syntax KMajor
   syntax KMinor
   syntax KModulus
@@ -60,9 +71,11 @@ module ZKIR-SYNTAX
   syntax KPubTxOut
   syntax KScalar
   syntax KStart
+  syntax KTag
   syntax KType
   syntax KVal
   syntax KVals
+  syntax KValue
   syntax KVersion
   syntax MapOrErr
   syntax NatLit
@@ -86,11 +99,13 @@ module ZKIR-SYNTAX
   syntax OpFromBytes
   syntax OpFromBytes32
   syntax OpFromCoordinates
+  syntax OpHashToCurve
   syntax OpImpact
   syntax OpIntoBytes32
   syntax OpIntoCoordinates
   syntax OpInv
   syntax OpJubjubScalarFromNative
+  syntax OpKeccak256
   syntax OpLessThan
   syntax OpLoadConstant
   syntax OpMul
@@ -99,27 +114,37 @@ module ZKIR-SYNTAX
   syntax OpNth
   syntax OpOr
   syntax OpOutput
+  syntax OpPersistentHash
   syntax OpPrivateInput
   syntax OpPublicInput
   syntax OpQueue
   syntax OpReconstitute
   syntax OpReverse
   syntax OpReverseBytes
+  syntax OpSha512
   syntax OpSlice
   syntax OpTestEq
   syntax OpToBytes
+  syntax OpTransientHash
   syntax OpXor
   syntax Operand
   syntax OperandElems
   syntax OperandList
+  syntax OptComm
   syntax OptOperand
+  syntax PoseidonState
   syntax PreimageField
   syntax PreimageFields
   syntax RtType
   syntax RtTypeList
+  syntax ShaState
   syntax SkipItem
   syntax SkipList
   syntax StrList
+  syntax TagAtom
+  syntax TagCompress
+  syntax TagField
+  syntax TagOption
   syntax TakeRes
   syntax TyBool
   syntax TyByte
@@ -156,6 +181,30 @@ module ZKIR-SYNTAX
   syntax ZkirTypeList
   syntax ZkirVal
 
+  // KRS zkir-krs/src/syntax/hash_ops.rs: AlignmentAtomSyntax::Bytes { kt, tb, kl, len }
+  syntax AlignmentAtom ::= "{" KTag ":" KBytes "," KLength ":" NatLit "}" [symbol(alignmentAtomSyntaxBytes), format(%1 %2 %3 %4 %5 %6 %7 %8 %9)]
+  // KRS zkir-krs/src/syntax/hash_ops.rs: AlignmentAtomSyntax::BytesLenFirst { kl, len, kt, tb }
+  syntax AlignmentAtom ::= "{" KLength ":" NatLit "," KTag ":" KBytes "}" [symbol(alignmentAtomSyntaxBytesLenFirst), format(%1 %2 %3 %4 %5 %6 %7 %8 %9)]
+  // KRS zkir-krs/src/syntax/hash_ops.rs: AlignmentAtomSyntax::Compress { kt, tc }
+  syntax AlignmentAtom ::= "{" KTag ":" TagCompress "}" [symbol(alignmentAtomSyntaxCompress), format(%1 %2 %3 %4 %5)]
+  // KRS zkir-krs/src/syntax/hash_ops.rs: AlignmentAtomSyntax::Field { kt, tf }
+  syntax AlignmentAtom ::= "{" KTag ":" TagField "}" [symbol(alignmentAtomSyntaxField), format(%1 %2 %3 %4 %5)]
+  // KRS zkir-krs/src/syntax/hash_ops.rs: AlignmentElemsSeq::Cons { head, tail }
+  syntax AlignmentElems ::= AlignmentSegment "," AlignmentElems [symbol(alignmentElemsSeqCons), group(krsgroup-db44c99aff0cb7ee74b293a0), format(%1 %2 %3)]
+  // KRS zkir-krs/src/syntax/hash_ops.rs: AlignmentListElemsSeq::Cons { head, tail }
+  syntax AlignmentListElems ::= AlignmentList "," AlignmentListElems [symbol(alignmentListElemsSeqCons), group(krsgroup-4ef3eb45edd6f07c43b0903f), format(%1 %2 %3)]
+  // KRS zkir-krs/src/syntax/hash_ops.rs: AlignmentListListSyntax::Empty
+  syntax AlignmentListList ::= "[" "]" [symbol(alignmentListListSyntaxEmpty), format(%1 %2)]
+  // KRS zkir-krs/src/syntax/hash_ops.rs: AlignmentListListSyntax::NonEmpty { elems }
+  syntax AlignmentListList ::= "[" AlignmentListElems "]" [symbol(alignmentListListSyntaxNonEmpty), format(%1 %2 %3)]
+  // KRS zkir-krs/src/syntax/hash_ops.rs: AlignmentListSyntax::Empty
+  syntax AlignmentList ::= "[" "]" [symbol(alignmentListSyntaxEmpty), format(%1 %2)]
+  // KRS zkir-krs/src/syntax/hash_ops.rs: AlignmentListSyntax::NonEmpty { elems }
+  syntax AlignmentList ::= "[" AlignmentElems "]" [symbol(alignmentListSyntaxNonEmpty), format(%1 %2 %3)]
+  // KRS zkir-krs/src/syntax/hash_ops.rs: AlignmentSegmentSyntax::Atom { kt, ta, kv, atom }
+  syntax AlignmentSegment ::= "{" KTag ":" TagAtom "," KValue ":" AlignmentAtom "}" [symbol(alignmentSegmentSyntaxAtom), format(%1 %2 %3 %4 %5 %6 %7 %8 %9)]
+  // KRS zkir-krs/src/syntax/hash_ops.rs: AlignmentSegmentSyntax::Option { kt, to, kv, opts }
+  syntax AlignmentSegment ::= "{" KTag ":" TagOption "," KValue ":" AlignmentListList "}" [symbol(alignmentSegmentSyntaxOption), format(%1 %2 %3 %4 %5 %6 %7 %8 %9)]
   // KRS zkir-krs/src/syntax/byte_ops.rs: ByteInstrSyntax::Bytes32FromLowHigh { kop, op, ki, lo, hi, ko, output }
   syntax ZkirInstr ::= "{" KOp ":" OpBytes32FromLowHigh "," KInputs ":" "[" Operand "," Operand "]" "," KOutput ":" VarStr "}" [symbol(byteInstrSyntaxBytes32FromLowHigh), format(%1 %2 %3 %4 %5 %6 %7 %8 %9 %10 %11 %12 %13 %14 %15 %16 %17)]
   // KRS zkir-krs/src/syntax/byte_ops.rs: ByteInstrSyntax::Bytes32IntoLowHigh { kop, op, kb, bytes, kos, lo, hi }
@@ -256,6 +305,16 @@ module ZKIR-SYNTAX
   syntax ZkirInstr ::= "{" KOp ":" OpIntoCoordinates "," KPoint ":" Operand "," KOutputs ":" "[" VarStr "," VarStr "]" "}" [symbol(curveInstrSyntaxIntoCoordinates), format(%1 %2 %3 %4 %5 %6 %7 %8 %9 %10 %11 %12 %13 %14 %15 %16 %17)]
   // KRS zkir-krs/src/syntax/curve_ops.rs: CurveInstrSyntax::JubjubScalarFromNative { kop, op, kn, native, ko, output }
   syntax ZkirInstr ::= "{" KOp ":" OpJubjubScalarFromNative "," KNative ":" Operand "," KOutput ":" VarStr "}" [symbol(curveInstrSyntaxJubjubScalarFromNative), format(%1 %2 %3 %4 %5 %6 %7 %8 %9 %10 %11 %12 %13)]
+  // KRS zkir-krs/src/syntax/hash_ops.rs: HashInstrSyntax::HashToCurve { kop, op, ki, inputs, ko, output }
+  syntax ZkirInstr ::= "{" KOp ":" OpHashToCurve "," KInputs ":" OperandList "," KOutput ":" VarStr "}" [symbol(hashInstrSyntaxHashToCurve), format(%1 %2 %3 %4 %5 %6 %7 %8 %9 %10 %11 %12 %13)]
+  // KRS zkir-krs/src/syntax/hash_ops.rs: HashInstrSyntax::Keccak256 { kop, op, ka, alignment, ki, inputs, ko, output }
+  syntax ZkirInstr ::= "{" KOp ":" OpKeccak256 "," KAlignment ":" AlignmentList "," KInputs ":" OperandList "," KOutput ":" VarStr "}" [symbol(hashInstrSyntaxKeccak256), format(%1 %2 %3 %4 %5 %6 %7 %8 %9 %10 %11 %12 %13 %14 %15 %16 %17)]
+  // KRS zkir-krs/src/syntax/hash_ops.rs: HashInstrSyntax::PersistentHash { kop, op, ka, alignment, ki, inputs, ko, output }
+  syntax ZkirInstr ::= "{" KOp ":" OpPersistentHash "," KAlignment ":" AlignmentList "," KInputs ":" OperandList "," KOutput ":" VarStr "}" [symbol(hashInstrSyntaxPersistentHash), format(%1 %2 %3 %4 %5 %6 %7 %8 %9 %10 %11 %12 %13 %14 %15 %16 %17)]
+  // KRS zkir-krs/src/syntax/hash_ops.rs: HashInstrSyntax::Sha512 { kop, op, ka, alignment, ki, inputs, ko, output }
+  syntax ZkirInstr ::= "{" KOp ":" OpSha512 "," KAlignment ":" AlignmentList "," KInputs ":" OperandList "," KOutput ":" VarStr "}" [symbol(hashInstrSyntaxSha512), format(%1 %2 %3 %4 %5 %6 %7 %8 %9 %10 %11 %12 %13 %14 %15 %16 %17)]
+  // KRS zkir-krs/src/syntax/hash_ops.rs: HashInstrSyntax::TransientHash { kop, op, ki, inputs, ko, output }
+  syntax ZkirInstr ::= "{" KOp ":" OpTransientHash "," KInputs ":" OperandList "," KOutput ":" VarStr "}" [symbol(hashInstrSyntaxTransientHash), format(%1 %2 %3 %4 %5 %6 %7 %8 %9 %10 %11 %12 %13)]
   // KRS zkir-krs/src/syntax/mod.rs: HexImmElemsSeq::Cons { head, tail }
   syntax HexImmElems ::= HexImmStr "," HexImmElems [symbol(hexImmElemsSeqCons), group(krsgroup-2ea66dc02386e79bebb45f05), format(%1 %2 %3)]
   // KRS zkir-krs/src/syntax/mod.rs: HexImmListSyntax::Empty
@@ -264,11 +323,13 @@ module ZKIR-SYNTAX
   syntax HexImmList ::= "[" HexImmElems "]" [symbol(hexImmListSyntaxNonEmpty), format(%1 %2 %3)]
   syntax KStart ::= r"\\\"start\\\"" [token]
   syntax OpReconstitute ::= r"\\\"reconstitute_field\\\"" [token]
+  syntax TagOption ::= r"\\\"option\\\"" [token]
   syntax OpAnd ::= r"\\\"and\\\"" [token]
   syntax OpTestEq ::= r"\\\"test_eq\\\"" [token]
   syntax OpCopy ::= r"\\\"copy\\\"" [token]
   syntax KPubTxOut ::= r"\\\"public_transcript_outputs\\\"" [token]
   syntax OpMul ::= r"\\\"mul\\\"" [token]
+  syntax OpSha512 ::= r"\\\"sha512\\\"" [token]
   syntax TyCurve25519Scalar ::= r"\\\"Scalar<Curve25519>\\\"" [token]
   syntax OpNeg ::= r"\\\"neg\\\"" [token]
   syntax KCircuit ::= r"\\\"circuit\\\"" [token]
@@ -278,6 +339,7 @@ module ZKIR-SYNTAX
   syntax TySecp256r1Point ::= r"\\\"Point<Secp256r1>\\\"" [token]
   syntax KModulus ::= r"\\\"modulus\\\"" [token]
   syntax OpInv ::= r"\\\"inv\\\"" [token]
+  syntax TagCompress ::= r"\\\"compress\\\"" [token]
   syntax KVersion ::= r"\\\"version\\\"" [token]
   syntax OpAssert ::= r"\\\"assert\\\"" [token]
   syntax KBits ::= r"\\\"bits\\\"" [token]
@@ -285,6 +347,8 @@ module ZKIR-SYNTAX
   syntax OpNth ::= r"\\\"nth\\\"" [token]
   syntax KType ::= r"\\\"type\\\"" [token]
   syntax KNative ::= r"\\\"native\\\"" [token]
+  syntax OpHashToCurve ::= r"\\\"hash_to_curve\\\"" [token]
+  syntax OpKeccak256 ::= r"\\\"keccak256\\\"" [token]
   syntax TyByte ::= r"\\\"Byte\\\"" [token]
   syntax OpConstrainBits ::= r"\\\"constrain_bits\\\"" [token]
   syntax OpConcat ::= r"\\\"concat\\\"" [token]
@@ -294,11 +358,13 @@ module ZKIR-SYNTAX
   syntax KMinor ::= r"\\\"minor\\\"" [token]
   syntax TyJubjubScalar ::= r"\\\"Scalar<Jubjub>\\\"" [token]
   syntax OpFromBytes ::= r"\\\"from_bytes\\\"" [token]
+  syntax KCommComm ::= r"\\\"communications_commitment\\\"" [token]
   syntax KBit ::= r"\\\"bit\\\"" [token]
   syntax OpNot ::= r"\\\"not\\\"" [token]
   syntax OpImpact ::= r"\\\"impact\\\"" [token]
   syntax OpXor ::= r"\\\"xor\\\"" [token]
   syntax NatLit ::= r"0|[1-9][0-9]*" [token]
+  syntax KTag ::= r"\\\"tag\\\"" [token]
   syntax KInputs ::= r"\\\"inputs\\\"" [token]
   syntax OpConstrainBool ::= r"\\\"constrain_to_boolean\\\"" [token]
   syntax OpFromCoordinates ::= r"\\\"from_coordinates\\\"" [token]
@@ -317,6 +383,7 @@ module ZKIR-SYNTAX
   syntax VarStr ::= r"\\\"%{VarBodyChar}+\\\"" [token]
   syntax KDoComm ::= r"\\\"do_communications_commitment\\\"" [token]
   syntax OpFromBytes32 ::= r"\\\"from_bytes32\\\"" [token]
+  syntax TagField ::= r"\\\"field\\\"" [token]
   syntax KA ::= r"\\\"a\\\"" [token]
   syntax OpJubjubScalarFromNative ::= r"\\\"jubjub_scalar_from_native\\\"" [token]
   syntax OpCondSelect ::= r"\\\"cond_select\\\"" [token]
@@ -346,18 +413,24 @@ module ZKIR-SYNTAX
   syntax KPreimage ::= r"\\\"preimage\\\"" [token]
   syntax KBytes ::= r"\\\"bytes\\\"" [token]
   syntax KInput ::= r"\\\"input\\\"" [token]
+  syntax KValue ::= r"\\\"value\\\"" [token]
   syntax KScalar ::= r"\\\"scalar\\\"" [token]
+  syntax TagAtom ::= r"\\\"atom\\\"" [token]
   syntax TyBool ::= r"\\\"Bool\\\"" [token]
   syntax OpReverseBytes ::= r"\\\"reverse_bytes\\\"" [token]
   syntax OpIntoBytes32 ::= r"\\\"into_bytes32\\\"" [token]
+  syntax OpPersistentHash ::= r"\\\"persistent_hash\\\"" [token]
   syntax OpLoadConstant ::= r"\\\"load_constant\\\"" [token]
   syntax KBindingInput ::= r"\\\"binding_input\\\"" [token]
   syntax TySecp256k1Base ::= r"\\\"Base<Secp256k1>\\\"" [token]
+  syntax OpTransientHash ::= r"\\\"transient_hash\\\"" [token]
   syntax OpDivModPow2 ::= r"\\\"div_mod_power_of_two\\\"" [token]
   syntax TyCurve25519Point ::= r"\\\"Point<Curve25519>\\\"" [token]
+  syntax KAlignment ::= r"\\\"alignment\\\"" [token]
   syntax KEncoding ::= r"\\\"encoding\\\"" [token]
   syntax OpConstrainEq ::= r"\\\"constrain_eq\\\"" [token]
   syntax OpEcMul ::= r"\\\"ec_mul\\\"" [token]
+  syntax KLength ::= r"\\\"length\\\"" [token]
   // KRS zkir-krs/src/syntax/mod.rs: OperandElemsSeq::Cons { head, tail }
   syntax OperandElems ::= Operand "," OperandElems [symbol(operandElemsSeqCons), group(krsgroup-c7ce01b6c018221d28bcc016), format(%1 %2 %3)]
   // KRS zkir-krs/src/syntax/mod.rs: OperandListSyntax::Empty
@@ -368,6 +441,10 @@ module ZKIR-SYNTAX
   syntax OptOperand ::= "null" [symbol(optOperandSyntaxNull), format(%1)]
   // KRS zkir-krs/src/syntax/mod.rs: PreimageFieldSyntax::BindingInput { kb, val }
   syntax PreimageField ::= KBindingInput ":" HexImmStr [symbol(preimageFieldSyntaxBindingInput), format(%1 %2 %3)]
+  // KRS zkir-krs/src/syntax/mod.rs: PreimageFieldSyntax::CommunicationsCommitmentNull { kcc }
+  syntax PreimageField ::= KCommComm ":" "null" [symbol(preimageFieldSyntaxCommunicationsCommitmentNull), format(%1 %2 %3)]
+  // KRS zkir-krs/src/syntax/mod.rs: PreimageFieldSyntax::CommunicationsCommitmentPair { kcc, comm, rand }
+  syntax PreimageField ::= KCommComm ":" "[" HexImmStr "," HexImmStr "]" [symbol(preimageFieldSyntaxCommunicationsCommitmentPair), format(%1 %2 %3 %4 %5 %6 %7)]
   // KRS zkir-krs/src/syntax/mod.rs: PreimageFieldSyntax::Inputs { ki, vals }
   syntax PreimageField ::= KInputs ":" HexImmList [symbol(preimageFieldSyntaxInputs), format(%1 %2 %3)]
   // KRS zkir-krs/src/syntax/mod.rs: PreimageFieldSyntax::PrivateTranscript { kp, vals }
@@ -441,15 +518,19 @@ module ZKIR-SYNTAX
   syntax ZkirType ::= TyByte
   syntax ZkirType ::= TyBytes
   syntax ZkirType ::= TyNative
+  syntax AlignmentElems ::= AlignmentSegment
+  syntax AlignmentListElems ::= AlignmentList
 
+  syntax right krsgroup-4ef3eb45edd6f07c43b0903f
   syntax right krsgroup-c7ce01b6c018221d28bcc016
-  syntax right krsgroup-373dd67b4cf3f813a1cf3faf
+  syntax right krsgroup-595c466c2cceb3ddd33d61e5
+  syntax right krsgroup-7ff3f4def7ec550237c8bff7
   syntax right krsgroup-76e6ebf44dc89b151e0416ff
   syntax right krsgroup-c13589529aa474b5c1e70746
   syntax right krsgroup-a5abe51ec2bcde4df59326ae
   syntax right krsgroup-2ea66dc02386e79bebb45f05
-  syntax right krsgroup-595c466c2cceb3ddd33d61e5
-  syntax right krsgroup-7ff3f4def7ec550237c8bff7
+  syntax right krsgroup-373dd67b4cf3f813a1cf3faf
+  syntax right krsgroup-db44c99aff0cb7ee74b293a0
 
   syntax lexical HexByte = r"[0-9a-fA-F][0-9a-fA-F]"
   syntax lexical VarBodyChar = r"[^\\\"\\\\\\r\\n]"
@@ -512,12 +593,20 @@ module ZKIR
   syntax ValOrErr ::= "checkFromCoordsWeierstrass" "(" RtType "," Int "," Int "," Int "," Int "," Int ")" [symbol(checkFromCoordsWeierstrass), function, total]
   // KRS zkir-krs/src/semantics/eval.rs: CheckOptGuard
   syntax ValOrErr ::= "checkOptGuard" "(" Map "," OptOperand ")" [symbol(checkOptGuard), function, total]
+  // KRS zkir-krs/src/semantics/poseidon.rs: ClearCofactorJubjub
+  syntax ZkirVal ::= "clearCofactorJubjub" "(" ZkirVal ")" [symbol(clearCofactorJubjub), function, total]
+  // KRS zkir-krs/src/semantics/poseidon.rs: ClearCofactorStep2
+  syntax ZkirVal ::= "clearCofactorStep2" "(" ZkirVal ")" [symbol(clearCofactorStep2), function, total]
+  // KRS zkir-krs/src/semantics/poseidon.rs: ClearCofactorStep4
+  syntax ZkirVal ::= "clearCofactorStep4" "(" ZkirVal ")" [symbol(clearCofactorStep4), function, total]
   // KRS zkir-krs/src/semantics/bytes.rs: CollectNativeOne
   syntax IntsOrErr ::= "collectNativeOne" "(" ValOrErr "," IntsOrErr ")" [symbol(collectNativeOne), function, total]
   // KRS zkir-krs/src/semantics/bytes.rs: CollectNativeOps
   syntax IntsOrErr ::= "collectNativeOps" "(" Map "," OpQueue ")" [symbol(collectNativeOps), function, total]
   // KRS zkir-krs/src/semantics/mod.rs: CombineDecodedHex
   syntax IntsOrErr ::= "combineDecodedHex" "(" Int "," IntsOrErr ")" [symbol(combineDecodedHex), function, total]
+  // KRS zkir-krs/src/semantics/eval.rs: CombineNativeVal
+  syntax IntsOrErr ::= "combineNativeVal" "(" ValOrErr "," IntsOrErr ")" [symbol(combineNativeVal), function, total]
   // KRS zkir-krs/src/semantics/curves.rs: CompressEdwards
   // Compress Edwards `(x, y)` into 32 LE bytes of `y` with `x mod 2` in bit 255.
   syntax IntList ::= "compressEdwards" "(" Int "," Int ")" [symbol(compressEdwards), function, total]
@@ -652,6 +741,8 @@ module ZKIR
   // KRS zkir-krs/src/semantics/bytes.rs: EncodeVal
   // Encode any runtime `ZkirVal` into its canonical list of `Fr` elements.
   syntax IntList ::= "encodeVal" "(" ZkirVal ")" [symbol(encodeVal), function, total]
+  // KRS zkir-krs/src/semantics/mod.rs: EncodeValList
+  syntax IntList ::= "encodeValList" "(" ValList ")" [symbol(encodeValList), function, total]
   // KRS zkir-krs/src/semantics/bytes.rs: EncodedLen
   syntax Int ::= "encodedLen" "(" RtType ")" [symbol(encodedLen), function, total]
   // KRS zkir-krs/src/semantics/mod.rs: EndFinished
@@ -668,6 +759,10 @@ module ZKIR
   syntax ValOrErr ::= "evalAddField" "(" RtType "," RtType "," Int "," Int ")" [symbol(evalAddField), function, total]
   // KRS zkir-krs/src/semantics/eval.rs: EvalAddPoint
   syntax ValOrErr ::= "evalAddPoint" "(" RtType "," RtType "," ZkirVal "," ZkirVal ")" [symbol(evalAddPoint), function, total]
+  // KRS zkir-krs/src/semantics/eval.rs: EvalAlignedHash
+  // Evaluate aligned byte hash: `kind = 0` (`persistent_hash` / SHA-256),
+  // `kind = 1` (`keccak256`), `kind = 2` (`sha512`).
+  syntax ValOrErr ::= "evalAlignedHash" "(" Int "," Map "," AlignmentList "," OpQueue ")" [symbol(evalAlignedHash), function, total]
   // KRS zkir-krs/src/semantics/eval.rs: EvalBoolGate
   // Evaluate n-ary `and` (`kind = 0`), `or` (`kind = 1`), or `xor` (`kind = 2`) over `Bool` operands.
   syntax ValOrErr ::= "evalBoolGate" "(" Int "," Map "," OpQueue ")" [symbol(evalBoolGate), function, total]
@@ -721,12 +816,21 @@ module ZKIR
   syntax ValOrErr ::= "evalFromBytesNative" "(" IntList "," Bool ")" [symbol(evalFromBytesNative), function, total]
   // KRS zkir-krs/src/semantics/curves.rs: EvalFromCoordinates
   syntax ValOrErr ::= "evalFromCoordinates" "(" ValOrErr "," ValOrErr ")" [symbol(evalFromCoordinates), function, total]
+  // KRS zkir-krs/src/semantics/poseidon.rs: EvalHashToCurve
+  // Evaluate `hash_to_curve` on a list of canonical BLS12-381 `Fr` elements,
+  // returning a `Point<Jubjub>` value in the prime-order subgroup.
+  syntax ZkirVal ::= "evalHashToCurve" "(" IntList ")" [symbol(evalHashToCurve), function, total]
+  // KRS zkir-krs/src/semantics/eval.rs: EvalHashToCurveOp
+  syntax ValOrErr ::= "evalHashToCurveOp" "(" Map "," OpQueue ")" [symbol(evalHashToCurveOp), function, total]
   // KRS zkir-krs/src/semantics/eval.rs: EvalInv
   syntax ValOrErr ::= "evalInv" "(" ValOrErr ")" [symbol(evalInv), function, total]
   // KRS zkir-krs/src/semantics/eval.rs: EvalInvField
   syntax ValOrErr ::= "evalInvField" "(" RtType "," Int ")" [symbol(evalInvField), function, total]
   // KRS zkir-krs/src/semantics/curves.rs: EvalJubjubScalarFromNative
   syntax ValOrErr ::= "evalJubjubScalarFromNative" "(" ValOrErr ")" [symbol(evalJubjubScalarFromNative), function, total]
+  // KRS zkir-krs/src/semantics/hashes.rs: EvalKeccak256
+  // Compute Keccak-256 digest (32 bytes) of a byte list.
+  syntax IntList ::= "evalKeccak256" "(" IntList ")" [symbol(evalKeccak256), function, total]
   // KRS zkir-krs/src/semantics/eval.rs: EvalLessThan
   syntax ValOrErr ::= "evalLessThan" "(" ValOrErr "," ValOrErr "," Int ")" [symbol(evalLessThan), function, total]
   // KRS zkir-krs/src/semantics/eval.rs: EvalLessThanNat
@@ -753,6 +857,12 @@ module ZKIR
   // KRS zkir-krs/src/semantics/bytes.rs: EvalReverse
   // `Reverse` and `ReverseBytes`: reverse a `Bytes<n>` value.
   syntax ValOrErr ::= "evalReverse" "(" ValOrErr ")" [symbol(evalReverse), function, total]
+  // KRS zkir-krs/src/semantics/hashes.rs: EvalSha256
+  // Compute SHA-256 digest (32 bytes) of a byte list.
+  syntax IntList ::= "evalSha256" "(" IntList ")" [symbol(evalSha256), function, total]
+  // KRS zkir-krs/src/semantics/hashes.rs: EvalSha512
+  // Compute SHA-512 digest (64 bytes) of a byte list.
+  syntax IntList ::= "evalSha512" "(" IntList ")" [symbol(evalSha512), function, total]
   // KRS zkir-krs/src/semantics/bytes.rs: EvalSlice
   // `Slice { bytes, start, len, output }`.
   syntax ValOrErr ::= "evalSlice" "(" ValOrErr "," Int "," Int ")" [symbol(evalSlice), function, total]
@@ -770,6 +880,8 @@ module ZKIR
   syntax EvalStep ::= "#" "checkAssertStep" "(" ValOrErr ")" [symbol(evalStepCtorCheckAssertStep), format(%1%2%3%4%5)]
   // KRS zkir-krs/src/semantics/eval.rs: EvalStepCtor::CheckCircuitValid { syntax_only, docomm, types_ok }
   syntax EvalStep ::= "#" "checkCircuitValid" "(" Bool "," Bool "," Bool ")" [symbol(evalStepCtorCheckCircuitValid), format(%1%2%3%4%5 %6%7 %8%9)]
+  // KRS zkir-krs/src/semantics/eval.rs: EvalStepCtor::CheckCommStep { ok }
+  syntax EvalStep ::= "#" "checkCommStep" "(" Bool ")" [symbol(evalStepCtorCheckCommStep), format(%1%2%3%4%5)]
   // KRS zkir-krs/src/semantics/eval.rs: EvalStepCtor::CheckValOrFail { res }
   syntax EvalStep ::= "#" "checkValOrFail" "(" ValOrErr ")" [symbol(evalStepCtorCheckValOrFail), format(%1%2%3%4%5)]
   // KRS zkir-krs/src/semantics/eval.rs: EvalStepCtor::ExecImpactEmit { res }
@@ -780,6 +892,8 @@ module ZKIR
   syntax EvalStep ::= "#" "execOutputEmit" "(" ValOrErr "," RtType ")" [symbol(evalStepCtorExecOutputEmit), format(%1%2%3%4%5 %6%7)]
   // KRS zkir-krs/src/semantics/eval.rs: EvalStepCtor::ExecTranscriptRead { is_pub, guard, ty, out }
   syntax EvalStep ::= "#" "execTranscriptRead" "(" Bool "," ValOrErr "," RtType "," String ")" [symbol(evalStepCtorExecTranscriptRead), format(%1%2%3%4%5 %6%7 %8%9 %10%11)]
+  // KRS zkir-krs/src/semantics/eval.rs: EvalStepCtor::SetCommComm { comm, rand }
+  syntax EvalStep ::= "#" "setCommComm" "(" Int "," Int ")" [symbol(evalStepCtorSetCommComm), format(%1%2%3%4%5 %6%7)]
   // KRS zkir-krs/src/semantics/eval.rs: EvalStepCtor::SetPreimageList { slot, res }
   syntax EvalStep ::= "#" "setPreimageList" "(" Int "," IntsOrErr ")" [symbol(evalStepCtorSetPreimageList), format(%1%2%3%4%5 %6%7)]
   // KRS zkir-krs/src/semantics/eval.rs: EvalStepCtor::StoreOrFail { name, res }
@@ -793,6 +907,8 @@ module ZKIR
   // KRS zkir-krs/src/semantics/bytes.rs: EvalToBytes
   // `ToBytes` (`require32 = false`) and `IntoBytes32` (`require32 = true`).
   syntax ValOrErr ::= "evalToBytes" "(" ValOrErr "," Bool ")" [symbol(evalToBytes), function, total]
+  // KRS zkir-krs/src/semantics/eval.rs: EvalTransientHash
+  syntax ValOrErr ::= "evalTransientHash" "(" Map "," OpQueue ")" [symbol(evalTransientHash), function, total]
   // KRS zkir-krs/src/semantics/mod.rs: ExecControlCtor::BindInputs { decls }
   // Decode declared circuit inputs from `<rawinputs>` into `<mem>`.
   syntax ExecControl ::= "#" "bindInputs" "(" InputDeclList ")" [symbol(execControlCtorBindInputs), format(%1%2%3%4%5)]
@@ -831,6 +947,44 @@ module ZKIR
   syntax ExecStatus ::= "#" "refused" "(" String ")" [symbol(execStatusCtorRefused), format(%1%2%3%4%5)]
   // KRS zkir-krs/src/semantics/mod.rs: ExecStatusCtor::Running
   syntax ExecStatus ::= "#" "running" [symbol(execStatusCtorRunning), format(%1%2)]
+  // KRS zkir-krs/src/semantics/hashes.rs: FabCombine
+  syntax FabDecodeRes ::= "fabCombine" "(" IntList "," FabDecodeRes ")" [symbol(fabCombine), function, total]
+  // KRS zkir-krs/src/semantics/hashes.rs: FabDecodeAlignElems
+  syntax FabDecodeRes ::= "fabDecodeAlignElems" "(" AlignmentElems "," IntList ")" [symbol(fabDecodeAlignElems), function, total]
+  // KRS zkir-krs/src/semantics/hashes.rs: FabDecodeAlignList
+  syntax FabDecodeRes ::= "fabDecodeAlignList" "(" AlignmentList "," IntList ")" [symbol(fabDecodeAlignList), function, total]
+  // KRS zkir-krs/src/semantics/hashes.rs: FabDecodeAlignRest
+  syntax FabDecodeRes ::= "fabDecodeAlignRest" "(" FabDecodeRes "," AlignmentElems ")" [symbol(fabDecodeAlignRest), function, total]
+  // KRS zkir-krs/src/semantics/hashes.rs: FabDecodeAlignment
+  syntax IntsOrErr ::= "fabDecodeAlignment" "(" AlignmentList "," IntList ")" [symbol(fabDecodeAlignment), function, total]
+  // KRS zkir-krs/src/semantics/hashes.rs: FabDecodeAtom
+  syntax FabDecodeRes ::= "fabDecodeAtom" "(" AlignmentAtom "," IntList ")" [symbol(fabDecodeAtom), function, total]
+  // KRS zkir-krs/src/semantics/hashes.rs: FabDecodeBytesAtom
+  // Decode a FAB `AlignmentAtom::Bytes { length }` from `frs`:
+  // `chunks = length / 31`, `stray = length % 31`.
+  // If `stray > 0`, `frs[0]` holds the trailing `stray` bytes (`< 2^(8*stray)`).
+  // Then the next `chunks` field elements hold 31-byte chunks in REVERSE order.
+  syntax FabDecodeRes ::= "fabDecodeBytesAtom" "(" Int "," IntList ")" [symbol(fabDecodeBytesAtom), function, total]
+  // KRS zkir-krs/src/semantics/hashes.rs: FabDecodeBytesChunkCheck
+  syntax FabDecodeRes ::= "fabDecodeBytesChunkCheck" "(" Int "," IntList "," IntList "," IntList ")" [symbol(fabDecodeBytesChunkCheck), function, total]
+  // KRS zkir-krs/src/semantics/hashes.rs: FabDecodeBytesChunks
+  syntax FabDecodeRes ::= "fabDecodeBytesChunks" "(" IntList "," IntList "," IntList ")" [symbol(fabDecodeBytesChunks), function, total]
+  // KRS zkir-krs/src/semantics/hashes.rs: FabDecodeBytesSplit
+  syntax FabDecodeRes ::= "fabDecodeBytesSplit" "(" Int "," Int "," IntList ")" [symbol(fabDecodeBytesSplit), function, total]
+  // KRS zkir-krs/src/semantics/hashes.rs: FabDecodeBytesStrayCheck
+  syntax FabDecodeRes ::= "fabDecodeBytesStrayCheck" "(" Int "," Int "," Int "," IntList ")" [symbol(fabDecodeBytesStrayCheck), function, total]
+  // KRS zkir-krs/src/semantics/hashes.rs: FabDecodeBytesWithStray
+  syntax FabDecodeRes ::= "fabDecodeBytesWithStray" "(" Int "," Int "," IntList ")" [symbol(fabDecodeBytesWithStray), function, total]
+  // KRS zkir-krs/src/semantics/hashes.rs: FabDecodeFieldAtom
+  syntax FabDecodeRes ::= "fabDecodeFieldAtom" "(" IntList ")" [symbol(fabDecodeFieldAtom), function, total]
+  // KRS zkir-krs/src/semantics/hashes.rs: FabDecodeResCtor::FabErr { msg }
+  syntax FabDecodeRes ::= "#" "fabErr" "(" String ")" [symbol(fabDecodeResCtorFabErr), format(%1%2%3%4%5)]
+  // KRS zkir-krs/src/semantics/hashes.rs: FabDecodeResCtor::FabOk { bytes, rem }
+  syntax FabDecodeRes ::= "#" "fabOk" "(" IntList "," IntList ")" [symbol(fabDecodeResCtorFabOk), format(%1%2%3%4%5 %6%7)]
+  // KRS zkir-krs/src/semantics/hashes.rs: FabDecodeSeg
+  syntax FabDecodeRes ::= "fabDecodeSeg" "(" AlignmentSegment "," IntList ")" [symbol(fabDecodeSeg), function, total]
+  // KRS zkir-krs/src/semantics/hashes.rs: FabFinish
+  syntax IntsOrErr ::= "fabFinish" "(" FabDecodeRes ")" [symbol(fabFinish), function, total]
   // KRS zkir-krs/src/semantics/curves.rs: FieldModulus
   syntax Int ::= "fieldModulus" "(" RtType ")" [symbol(fieldModulus), function, total]
   // KRS zkir-krs/src/semantics/bytes.rs: FinalizeBytesFromNatives
@@ -841,6 +995,14 @@ module ZKIR
   syntax ValOrErr ::= "finalizeConcatBytes" "(" IntList ")" [symbol(finalizeConcatBytes), function, total]
   // KRS zkir-krs/src/semantics/field.rs: FinalizeHexFr
   syntax Int ::= "finalizeHexFr" "(" Int "," Bool ")" [symbol(finalizeHexFr), function, total]
+  // KRS zkir-krs/src/semantics/eval.rs: FinishAlignedHashBytes
+  syntax ValOrErr ::= "finishAlignedHashBytes" "(" Int "," IntsOrErr ")" [symbol(finishAlignedHashBytes), function, total]
+  // KRS zkir-krs/src/semantics/eval.rs: FinishAlignedHashInputs
+  syntax ValOrErr ::= "finishAlignedHashInputs" "(" Int "," AlignmentList "," IntsOrErr ")" [symbol(finishAlignedHashInputs), function, total]
+  // KRS zkir-krs/src/semantics/eval.rs: FinishHashToCurveOp
+  syntax ValOrErr ::= "finishHashToCurveOp" "(" IntsOrErr ")" [symbol(finishHashToCurveOp), function, total]
+  // KRS zkir-krs/src/semantics/eval.rs: FinishTransientHash
+  syntax ValOrErr ::= "finishTransientHash" "(" IntsOrErr ")" [symbol(finishTransientHash), function, total]
   // KRS zkir-krs/src/semantics/curves.rs: ForeignHiBits
   // High-batch bit width for foreign-field public-input encoding (`51` for Curve25519Scalar, `64` for others).
   syntax Int ::= "foreignHiBits" "(" RtType ")" [symbol(foreignHiBits), function, total]
@@ -852,6 +1014,8 @@ module ZKIR
   // KRS zkir-krs/src/semantics/field.rs: FrInv
   // Multiplicative inverse in `Fr` (`a^(r-2) mod r`), valid for `0 < a < r`.
   syntax Int ::= "frInv" "(" Int ")" [symbol(frInv), function, total]
+  // KRS zkir-krs/src/semantics/poseidon.rs: FrInv0
+  syntax Int ::= "frInv0" "(" Int ")" [symbol(frInv0), function, total]
   // KRS zkir-krs/src/semantics/field.rs: FrModulus
   // BLS12-381 scalar field prime modulus `r`.
   syntax Int ::= "frModulus" "(" ")" [symbol(frModulus), function, total]
@@ -859,6 +1023,14 @@ module ZKIR
   syntax Int ::= "frMul" "(" Int "," Int ")" [symbol(frMul), function, total]
   // KRS zkir-krs/src/semantics/field.rs: FrNeg
   syntax Int ::= "frNeg" "(" Int ")" [symbol(frNeg), function, total]
+  // KRS zkir-krs/src/semantics/poseidon.rs: FrPairCtor::Pair { x, y }
+  syntax FrPair ::= "#" "frPair" "(" Int "," Int ")" [symbol(frPairCtorPair), format(%1%2%3%4%5 %6%7)]
+  // KRS zkir-krs/src/semantics/poseidon.rs: FrPow5
+  syntax Int ::= "frPow5" "(" Int ")" [symbol(frPow5), function, total]
+  // KRS zkir-krs/src/semantics/poseidon.rs: FrPow5FromSq
+  syntax Int ::= "frPow5FromSq" "(" Int "," Int ")" [symbol(frPow5FromSq), function, total]
+  // KRS zkir-krs/src/semantics/poseidon.rs: FrSub
+  syntax Int ::= "frSub" "(" Int "," Int ")" [symbol(frSub), function, total]
   // KRS zkir-krs/src/semantics/curves.rs: FromBytesField
   syntax ValOrErr ::= "fromBytesField" "(" IntList "," RtType "," Int "," Bool ")" [symbol(fromBytesField), function, total]
   // KRS zkir-krs/src/semantics/curves.rs: FromBytesSec1
@@ -866,6 +1038,8 @@ module ZKIR
   // KRS zkir-krs/src/semantics/mod.rs: HasBit
   // Check bit `bit_idx` in an integer bitmask (`(mask / 2^bit_idx) mod 2 != 0`).
   syntax Bool ::= "hasBit" "(" Int "," Int ")" [symbol(hasBit), function, total]
+  // KRS zkir-krs/src/semantics/poseidon.rs: HashToCurveFromState
+  syntax ZkirVal ::= "hashToCurveFromState" "(" PoseidonState ")" [symbol(hashToCurveFromState), function, total]
   // KRS zkir-krs/src/semantics/field.rs: HexImmToRawStr
   syntax String ::= "hexImmToRawStr" "(" HexImmStr ")" [symbol(hexImmToRawStr), function, total, hook(STRING.token2string)]
   // KRS zkir-krs/src/semantics/mod.rs: InputDeclCtor::Decl { name, ty }
@@ -886,6 +1060,8 @@ module ZKIR
   syntax Bool ::= "intListEq" "(" IntList "," IntList ")" [symbol(intListEq), function, total]
   // KRS zkir-krs/src/semantics/bytes.rs: IntListLen
   syntax Int ::= "intListLen" "(" IntList ")" [symbol(intListLen), function, total]
+  // KRS zkir-krs/src/semantics/hashes.rs: IntToBeBytes
+  syntax IntList ::= "intToBeBytes" "(" Int "," Int ")" [symbol(intToBeBytes), function, total]
   // KRS zkir-krs/src/semantics/bytes.rs: IntToLeBytes
   // Convert non-negative integer `val` into `count` little-endian bytes (`0..=255`).
   syntax IntList ::= "intToLeBytes" "(" Int "," Int ")" [symbol(intToLeBytes), function, total]
@@ -895,6 +1071,8 @@ module ZKIR
   syntax IntsOrErr ::= "#" "okInts" "(" IntList ")" [symbol(intsOrErrCtorOkInts), format(%1%2%3%4%5)]
   // KRS zkir-krs/src/semantics/curves.rs: IsEdwardsIdentity
   syntax Bool ::= "isEdwardsIdentity" "(" ZkirVal ")" [symbol(isEdwardsIdentity), function, total]
+  // KRS zkir-krs/src/semantics/poseidon.rs: IsFrSquare
+  syntax Bool ::= "isFrSquare" "(" Int ")" [symbol(isFrSquare), function, total]
   // KRS zkir-krs/src/semantics/mod.rs: IsTypeValid
   syntax Bool ::= "isTypeValid" "(" RtType ")" [symbol(isTypeValid), function, total]
   // KRS zkir-krs/src/semantics/curves.rs: JubjubEdwardsD
@@ -905,6 +1083,42 @@ module ZKIR
   syntax Int ::= "jubjubGenY" "(" ")" [symbol(jubjubGenY), function, total]
   // KRS zkir-krs/src/semantics/curves.rs: JubjubScalarMod
   syntax Int ::= "jubjubScalarMod" "(" ")" [symbol(jubjubScalarMod), function, total]
+  // KRS zkir-krs/src/semantics/hashes.rs: KeccakAbsorbBlock
+  syntax Map ::= "keccakAbsorbBlock" "(" Int "," IntList "," Map ")" [symbol(keccakAbsorbBlock), function, total]
+  // KRS zkir-krs/src/semantics/hashes.rs: KeccakApplyTheta
+  syntax Map ::= "keccakApplyTheta" "(" Int "," Map "," Map "," Map ")" [symbol(keccakApplyTheta), function, total]
+  // KRS zkir-krs/src/semantics/hashes.rs: KeccakChi
+  syntax Map ::= "keccakChi" "(" Int "," Map "," Map ")" [symbol(keccakChi), function, total]
+  // KRS zkir-krs/src/semantics/hashes.rs: KeccakChiWrite
+  syntax Map ::= "keccakChiWrite" "(" Int "," Int "," Int "," Map "," Map ")" [symbol(keccakChiWrite), function, total]
+  // KRS zkir-krs/src/semantics/hashes.rs: KeccakColParity
+  syntax Int ::= "keccakColParity" "(" Map "," Int ")" [symbol(keccakColParity), function, total]
+  // KRS zkir-krs/src/semantics/hashes.rs: KeccakComputeC
+  syntax Map ::= "keccakComputeC" "(" Int "," Map "," Map ")" [symbol(keccakComputeC), function, total]
+  // KRS zkir-krs/src/semantics/hashes.rs: KeccakIota
+  syntax Map ::= "keccakIota" "(" Int "," Map ")" [symbol(keccakIota), function, total]
+  // KRS zkir-krs/src/semantics/hashes.rs: KeccakPad
+  syntax IntList ::= "keccakPad" "(" IntList ")" [symbol(keccakPad), function, total]
+  // KRS zkir-krs/src/semantics/hashes.rs: KeccakPadRem
+  syntax IntList ::= "keccakPadRem" "(" IntList "," Int ")" [symbol(keccakPadRem), function, total]
+  // KRS zkir-krs/src/semantics/hashes.rs: KeccakPermLoop
+  syntax Map ::= "keccakPermLoop" "(" Int "," Map ")" [symbol(keccakPermLoop), function, total]
+  // KRS zkir-krs/src/semantics/hashes.rs: KeccakProcessBlocks
+  syntax Map ::= "keccakProcessBlocks" "(" Map "," IntList ")" [symbol(keccakProcessBlocks), function, total]
+  // KRS zkir-krs/src/semantics/hashes.rs: KeccakRc
+  syntax Int ::= "keccakRc" "(" Int ")" [symbol(keccakRc), function, total]
+  // KRS zkir-krs/src/semantics/hashes.rs: KeccakRho
+  syntax Int ::= "keccakRho" "(" Int ")" [symbol(keccakRho), function, total]
+  // KRS zkir-krs/src/semantics/hashes.rs: KeccakRhoPi
+  syntax Map ::= "keccakRhoPi" "(" Int "," Map "," Map ")" [symbol(keccakRhoPi), function, total]
+  // KRS zkir-krs/src/semantics/hashes.rs: KeccakRhoPiWrite
+  syntax Map ::= "keccakRhoPiWrite" "(" Int "," Int "," Int "," Map ")" [symbol(keccakRhoPiWrite), function, total]
+  // KRS zkir-krs/src/semantics/hashes.rs: KeccakRound
+  syntax Map ::= "keccakRound" "(" Int "," Map ")" [symbol(keccakRound), function, total]
+  // KRS zkir-krs/src/semantics/hashes.rs: KeccakSqueeze32
+  syntax IntList ::= "keccakSqueeze32" "(" Map ")" [symbol(keccakSqueeze32), function, total]
+  // KRS zkir-krs/src/semantics/hashes.rs: KeccakThetaD
+  syntax Int ::= "keccakThetaD" "(" Map "," Int ")" [symbol(keccakThetaD), function, total]
   // KRS zkir-krs/src/semantics/bytes.rs: LeBytesToInt
   // Pack a short byte list (`<= 31` bytes) into a canonical `Fr` integer (little-endian).
   syntax Int ::= "leBytesToInt" "(" IntList "," Int "," Int ")" [symbol(leBytesToInt), function, total]
@@ -914,6 +1128,8 @@ module ZKIR
   // KRS zkir-krs/src/semantics/curves.rs: LeBytesToIntModP
   // Interpret little-endian bytes as an integer reduced modulo `m`.
   syntax Int ::= "leBytesToIntModP" "(" IntList "," Int "," Int "," Int ")" [symbol(leBytesToIntModP), function, total]
+  // KRS zkir-krs/src/semantics/hashes.rs: LeBytesToIntRaw
+  syntax Int ::= "leBytesToIntRaw" "(" IntList "," Int "," Int ")" [symbol(leBytesToIntRaw), function, total]
   // KRS zkir-krs/src/semantics/mod.rs: LowerInputElems
   syntax InputDeclList ::= "lowerInputElems" "(" TypedInputElems ")" [symbol(lowerInputElems), function, total]
   // KRS zkir-krs/src/semantics/mod.rs: LowerInputList
@@ -936,10 +1152,18 @@ module ZKIR
   syntax StrList ::= "lowerVarElems" "(" VarElems ")" [symbol(lowerVarElems), function, total]
   // KRS zkir-krs/src/semantics/mod.rs: LowerVarList
   syntax StrList ::= "lowerVarList" "(" VarList ")" [symbol(lowerVarList), function, total]
+  // KRS zkir-krs/src/semantics/hashes.rs: MapGetInt
+  syntax Int ::= "mapGetInt" "(" Map "," Int ")" [symbol(mapGetInt), function, total]
   // KRS zkir-krs/src/semantics/eval.rs: MapOrErrCtor::ErrMap { msg }
   syntax MapOrErr ::= "#" "errMap" "(" String ")" [symbol(mapOrErrCtorErrMap), format(%1%2%3%4%5)]
   // KRS zkir-krs/src/semantics/eval.rs: MapOrErrCtor::OkMap { mem }
   syntax MapOrErr ::= "#" "okMap" "(" Map ")" [symbol(mapOrErrCtorOkMap), format(%1%2%3%4%5)]
+  // KRS zkir-krs/src/semantics/poseidon.rs: MapToJubjub
+  syntax ZkirVal ::= "mapToJubjub" "(" Int ")" [symbol(mapToJubjub), function, total]
+  // KRS zkir-krs/src/semantics/hashes.rs: Mask32
+  syntax Int ::= "mask32" "(" ")" [symbol(mask32), function, total]
+  // KRS zkir-krs/src/semantics/hashes.rs: Mask64
+  syntax Int ::= "mask64" "(" ")" [symbol(mask64), function, total]
   // KRS zkir-krs/src/semantics/bytes.rs: MinChunk
   syntax Int ::= "minChunk" "(" Int "," Int ")" [symbol(minChunk), function, total]
   // KRS zkir-krs/src/semantics/curves.rs: ModAdd
@@ -952,6 +1176,14 @@ module ZKIR
   syntax Int ::= "modNeg" "(" Int "," Int ")" [symbol(modNeg), function, total]
   // KRS zkir-krs/src/semantics/curves.rs: ModSub
   syntax Int ::= "modSub" "(" Int "," Int "," Int ")" [symbol(modSub), function, total]
+  // KRS zkir-krs/src/semantics/poseidon.rs: MontK
+  syntax Int ::= "montK" "(" ")" [symbol(montK), function, total]
+  // KRS zkir-krs/src/semantics/poseidon.rs: MontgomeryToEdwards
+  syntax ZkirVal ::= "montgomeryToEdwards" "(" Int "," Int ")" [symbol(montgomeryToEdwards), function, total]
+  // KRS zkir-krs/src/semantics/poseidon.rs: MontgomeryToEdwardsFinish
+  syntax ZkirVal ::= "montgomeryToEdwardsFinish" "(" Int "," Int "," Int "," Int "," Int ")" [symbol(montgomeryToEdwardsFinish), function, total]
+  // KRS zkir-krs/src/semantics/poseidon.rs: MontgomeryToEdwardsStep
+  syntax ZkirVal ::= "montgomeryToEdwardsStep" "(" Int "," Int "," Int "," Int ")" [symbol(montgomeryToEdwardsStep), function, total]
   // KRS zkir-krs/src/semantics/field.rs: NatToRawStr
   syntax String ::= "natToRawStr" "(" NatLit ")" [symbol(natToRawStr), function, total, hook(STRING.token2string)]
   // KRS zkir-krs/src/semantics/bytes.rs: NthIntList
@@ -962,9 +1194,44 @@ module ZKIR
   syntax OpQueue ::= "." "OpQueue" [symbol(opQueueCtorNil), group(krsgroup-cc142e1235d7092a06f6665c), format(%1%2)]
   // KRS zkir-krs/src/semantics/mod.rs: OpQueueLen
   syntax Int ::= "opQueueLen" "(" OpQueue ")" [symbol(opQueueLen), function, total]
+  // KRS zkir-krs/src/semantics/mod.rs: OptCommCtor::NoComm
+  syntax OptComm ::= "#" "noComm" [symbol(optCommCtorNoComm), format(%1%2)]
+  // KRS zkir-krs/src/semantics/mod.rs: OptCommCtor::SomeComm { comm, rand }
+  syntax OptComm ::= "#" "someComm" "(" Int "," Int ")" [symbol(optCommCtorSomeComm), format(%1%2%3%4%5 %6%7)]
   // KRS zkir-krs/src/semantics/bytes.rs: PackBytesChunks
   // Pack a byte list into consecutive 31-byte little-endian `Fr` chunks.
   syntax IntList ::= "packBytesChunks" "(" IntList ")" [symbol(packBytesChunks), function, total]
+  // KRS zkir-krs/src/semantics/poseidon.rs: PoseidonAbsorb
+  syntax PoseidonState ::= "poseidonAbsorb" "(" PoseidonState "," IntList ")" [symbol(poseidonAbsorb), function, total]
+  // KRS zkir-krs/src/semantics/poseidon.rs: PoseidonAddRc
+  syntax PoseidonState ::= "poseidonAddRc" "(" PoseidonState "," PoseidonState ")" [symbol(poseidonAddRc), function, total]
+  // KRS zkir-krs/src/semantics/poseidon.rs: PoseidonApplyRound
+  syntax PoseidonState ::= "poseidonApplyRound" "(" Int "," PoseidonState ")" [symbol(poseidonApplyRound), function, total]
+  // KRS zkir-krs/src/semantics/poseidon.rs: PoseidonApplyRoundStep
+  syntax PoseidonState ::= "poseidonApplyRoundStep" "(" Int "," Int "," Int "," Int ")" [symbol(poseidonApplyRoundStep), function, total]
+  // KRS zkir-krs/src/semantics/poseidon.rs: PoseidonHash
+  // Fixed-length Poseidon hash (`PoseidonChip::hash` / `transient_hash`):
+  // initializes capacity `register[2] = inputs.len()`, absorbs chunks of rate 2
+  // with no extra padding, and returns `register[0]`.
+  syntax Int ::= "poseidonHash" "(" IntList ")" [symbol(poseidonHash), function, total]
+  // KRS zkir-krs/src/semantics/poseidon.rs: PoseidonMds
+  syntax PoseidonState ::= "poseidonMds" "(" Int "," Int "," Int ")" [symbol(poseidonMds), function, total]
+  // KRS zkir-krs/src/semantics/poseidon.rs: PoseidonPerm
+  syntax PoseidonState ::= "poseidonPerm" "(" PoseidonState ")" [symbol(poseidonPerm), function, total]
+  // KRS zkir-krs/src/semantics/poseidon.rs: PoseidonPermLoop
+  syntax PoseidonState ::= "poseidonPermLoop" "(" Int "," PoseidonState ")" [symbol(poseidonPermLoop), function, total]
+  // KRS zkir-krs/src/semantics/poseidon.rs: PoseidonRc
+  syntax PoseidonState ::= "poseidonRc" "(" Int ")" [symbol(poseidonRc), function, total]
+  // KRS zkir-krs/src/semantics/poseidon.rs: PoseidonSqueeze2
+  // Variable-length Poseidon sponge used by `HashToCurve`:
+  // initializes capacity `register[2] = 2^64`, appends `inputs.len()` as padding,
+  // absorbs chunks of rate 2, and returns the final state whose `(s0, s1)` are
+  // the first two squeezes.
+  syntax PoseidonState ::= "poseidonSqueeze2" "(" IntList ")" [symbol(poseidonSqueeze2), function, total]
+  // KRS zkir-krs/src/semantics/poseidon.rs: PoseidonStateCtor::State { s0, s1, s2 }
+  syntax PoseidonState ::= "#" "pState" "(" Int "," Int "," Int ")" [symbol(poseidonStateCtorState), format(%1%2%3%4%5 %6%7 %8%9)]
+  // KRS zkir-krs/src/semantics/poseidon.rs: PoseidonStateS0
+  syntax Int ::= "poseidonStateS0" "(" PoseidonState ")" [symbol(poseidonStateS0), function, total]
   // KRS zkir-krs/src/semantics/field.rs: Pow2
   // Compute `2^n` for `n >= 0`.
   syntax Int ::= "pow2" "(" Int ")" [symbol(pow2), function, total]
@@ -976,6 +1243,8 @@ module ZKIR
   syntax IntList ::= "repeatZeros" "(" Int ")" [symbol(repeatZeros), function, total]
   // KRS zkir-krs/src/semantics/eval.rs: ResolveHexInt
   syntax ValOrErr ::= "resolveHexInt" "(" Int ")" [symbol(resolveHexInt), function, total]
+  // KRS zkir-krs/src/semantics/eval.rs: ResolveNativeList
+  syntax IntsOrErr ::= "resolveNativeList" "(" Map "," OpQueue ")" [symbol(resolveNativeList), function, total]
   // KRS zkir-krs/src/semantics/eval.rs: ResolveOp
   syntax ValOrErr ::= "resolveOp" "(" Map "," Operand ")" [symbol(resolveOp), function, total]
   // KRS zkir-krs/src/semantics/eval.rs: ResolveVarName
@@ -984,6 +1253,12 @@ module ZKIR
   syntax ValOrErr ::= "returnSec1Bytes" "(" IntList "," Bool ")" [symbol(returnSec1Bytes), function, total]
   // KRS zkir-krs/src/semantics/bytes.rs: ReverseIntList
   syntax IntList ::= "reverseIntList" "(" IntList "," IntList ")" [symbol(reverseIntList), function, total]
+  // KRS zkir-krs/src/semantics/hashes.rs: Rotl64
+  syntax Int ::= "rotl64" "(" Int "," Int ")" [symbol(rotl64), function, total]
+  // KRS zkir-krs/src/semantics/hashes.rs: Rotr32
+  syntax Int ::= "rotr32" "(" Int "," Int ")" [symbol(rotr32), function, total]
+  // KRS zkir-krs/src/semantics/hashes.rs: Rotr64
+  syntax Int ::= "rotr64" "(" Int "," Int ")" [symbol(rotr64), function, total]
   // KRS zkir-krs/src/semantics/mod.rs: RtTypeCtor::TBool
   syntax RtType ::= "#" "tBool" [symbol(rtTypeCtorTBool), format(%1%2)]
   // KRS zkir-krs/src/semantics/mod.rs: RtTypeCtor::TByte
@@ -1038,6 +1313,56 @@ module ZKIR
   syntax Int ::= "secp256r1GenY" "(" ")" [symbol(secp256r1GenY), function, total]
   // KRS zkir-krs/src/semantics/curves.rs: Secp256r1ScalarMod
   syntax Int ::= "secp256r1ScalarMod" "(" ")" [symbol(secp256r1ScalarMod), function, total]
+  // KRS zkir-krs/src/semantics/hashes.rs: Sha256AddState
+  syntax ShaState ::= "sha256AddState" "(" ShaState "," ShaState ")" [symbol(sha256AddState), function, total]
+  // KRS zkir-krs/src/semantics/hashes.rs: Sha256CompressLoop
+  syntax ShaState ::= "sha256CompressLoop" "(" Int "," ShaState "," Map ")" [symbol(sha256CompressLoop), function, total]
+  // KRS zkir-krs/src/semantics/hashes.rs: Sha256ExpandSchedule
+  syntax Map ::= "sha256ExpandSchedule" "(" Int "," Map ")" [symbol(sha256ExpandSchedule), function, total]
+  // KRS zkir-krs/src/semantics/hashes.rs: Sha256K
+  syntax Int ::= "sha256K" "(" Int ")" [symbol(sha256K), function, total]
+  // KRS zkir-krs/src/semantics/hashes.rs: Sha256LoadWords
+  syntax Map ::= "sha256LoadWords" "(" IntList "," Int "," Map ")" [symbol(sha256LoadWords), function, total]
+  // KRS zkir-krs/src/semantics/hashes.rs: Sha256Pad
+  syntax IntList ::= "sha256Pad" "(" IntList ")" [symbol(sha256Pad), function, total]
+  // KRS zkir-krs/src/semantics/hashes.rs: Sha256PadWithLen
+  syntax IntList ::= "sha256PadWithLen" "(" IntList "," Int ")" [symbol(sha256PadWithLen), function, total]
+  // KRS zkir-krs/src/semantics/hashes.rs: Sha256ProcessBlocks
+  syntax ShaState ::= "sha256ProcessBlocks" "(" ShaState "," IntList ")" [symbol(sha256ProcessBlocks), function, total]
+  // KRS zkir-krs/src/semantics/hashes.rs: Sha256Round
+  syntax ShaState ::= "sha256Round" "(" Int "," ShaState "," Int ")" [symbol(sha256Round), function, total]
+  // KRS zkir-krs/src/semantics/hashes.rs: Sha256RoundStep
+  syntax ShaState ::= "sha256RoundStep" "(" Int "," Int "," Int "," Int "," Int "," Int "," Int "," Int "," Int ")" [symbol(sha256RoundStep), function, total]
+  // KRS zkir-krs/src/semantics/hashes.rs: Sha256ScheduleWord
+  syntax Int ::= "sha256ScheduleWord" "(" Int "," Int "," Int "," Int ")" [symbol(sha256ScheduleWord), function, total]
+  // KRS zkir-krs/src/semantics/hashes.rs: Sha256StateToBytes
+  syntax IntList ::= "sha256StateToBytes" "(" ShaState ")" [symbol(sha256StateToBytes), function, total]
+  // KRS zkir-krs/src/semantics/hashes.rs: Sha512AddState
+  syntax ShaState ::= "sha512AddState" "(" ShaState "," ShaState ")" [symbol(sha512AddState), function, total]
+  // KRS zkir-krs/src/semantics/hashes.rs: Sha512CompressLoop
+  syntax ShaState ::= "sha512CompressLoop" "(" Int "," ShaState "," Map ")" [symbol(sha512CompressLoop), function, total]
+  // KRS zkir-krs/src/semantics/hashes.rs: Sha512ExpandSchedule
+  syntax Map ::= "sha512ExpandSchedule" "(" Int "," Map ")" [symbol(sha512ExpandSchedule), function, total]
+  // KRS zkir-krs/src/semantics/hashes.rs: Sha512K
+  syntax Int ::= "sha512K" "(" Int ")" [symbol(sha512K), function, total]
+  // KRS zkir-krs/src/semantics/hashes.rs: Sha512LoadWords
+  syntax Map ::= "sha512LoadWords" "(" IntList "," Int "," Map ")" [symbol(sha512LoadWords), function, total]
+  // KRS zkir-krs/src/semantics/hashes.rs: Sha512Pad
+  syntax IntList ::= "sha512Pad" "(" IntList ")" [symbol(sha512Pad), function, total]
+  // KRS zkir-krs/src/semantics/hashes.rs: Sha512PadWithLen
+  syntax IntList ::= "sha512PadWithLen" "(" IntList "," Int ")" [symbol(sha512PadWithLen), function, total]
+  // KRS zkir-krs/src/semantics/hashes.rs: Sha512ProcessBlocks
+  syntax ShaState ::= "sha512ProcessBlocks" "(" ShaState "," IntList ")" [symbol(sha512ProcessBlocks), function, total]
+  // KRS zkir-krs/src/semantics/hashes.rs: Sha512Round
+  syntax ShaState ::= "sha512Round" "(" Int "," ShaState "," Int ")" [symbol(sha512Round), function, total]
+  // KRS zkir-krs/src/semantics/hashes.rs: Sha512RoundStep
+  syntax ShaState ::= "sha512RoundStep" "(" Int "," Int "," Int "," Int "," Int "," Int "," Int "," Int "," Int ")" [symbol(sha512RoundStep), function, total]
+  // KRS zkir-krs/src/semantics/hashes.rs: Sha512ScheduleWord
+  syntax Int ::= "sha512ScheduleWord" "(" Int "," Int "," Int "," Int ")" [symbol(sha512ScheduleWord), function, total]
+  // KRS zkir-krs/src/semantics/hashes.rs: Sha512StateToBytes
+  syntax IntList ::= "sha512StateToBytes" "(" ShaState ")" [symbol(sha512StateToBytes), function, total]
+  // KRS zkir-krs/src/semantics/hashes.rs: ShaStateCtor::State { a, b, c, d, e, f, g, h }
+  syntax ShaState ::= "#" "shaState" "(" Int "," Int "," Int "," Int "," Int "," Int "," Int "," Int ")" [symbol(shaStateCtorState), format(%1%2%3%4%5 %6%7 %8%9 %10%11 %12%13 %14%15 %16%17 %18%19)]
   // KRS zkir-krs/src/semantics/mod.rs: SkipItemCtor::SkipNone
   syntax SkipItem ::= "#" "skipNone" [symbol(skipItemCtorSkipNone), format(%1%2)]
   // KRS zkir-krs/src/semantics/mod.rs: SkipItemCtor::SkipSome { count }
@@ -1067,6 +1392,36 @@ module ZKIR
   syntax Int ::= "strToBase" "(" String "," Int ")" [symbol(strToBase), function, total, hook(STRING.string2base)]
   // KRS zkir-krs/src/semantics/field.rs: StripQuotes
   syntax String ::= "stripQuotes" "(" String ")" [symbol(stripQuotes), function, total]
+  // KRS zkir-krs/src/semantics/poseidon.rs: SvdwA
+  syntax Int ::= "svdwA" "(" ")" [symbol(svdwA), function, total]
+  // KRS zkir-krs/src/semantics/poseidon.rs: SvdwB
+  syntax Int ::= "svdwB" "(" ")" [symbol(svdwB), function, total]
+  // KRS zkir-krs/src/semantics/poseidon.rs: SvdwC1
+  syntax Int ::= "svdwC1" "(" ")" [symbol(svdwC1), function, total]
+  // KRS zkir-krs/src/semantics/poseidon.rs: SvdwC3
+  syntax Int ::= "svdwC3" "(" ")" [symbol(svdwC3), function, total]
+  // KRS zkir-krs/src/semantics/poseidon.rs: SvdwC4
+  syntax Int ::= "svdwC4" "(" ")" [symbol(svdwC4), function, total]
+  // KRS zkir-krs/src/semantics/poseidon.rs: SvdwComputeX3
+  syntax Int ::= "svdwComputeX3" "(" Int ")" [symbol(svdwComputeX3), function, total]
+  // KRS zkir-krs/src/semantics/poseidon.rs: SvdwFinishY
+  syntax FrPair ::= "svdwFinishY" "(" Int "," Int "," Int ")" [symbol(svdwFinishY), function, total]
+  // KRS zkir-krs/src/semantics/poseidon.rs: SvdwG
+  syntax Int ::= "svdwG" "(" Int ")" [symbol(svdwG), function, total]
+  // KRS zkir-krs/src/semantics/poseidon.rs: SvdwMap
+  syntax FrPair ::= "svdwMap" "(" Int ")" [symbol(svdwMap), function, total]
+  // KRS zkir-krs/src/semantics/poseidon.rs: SvdwMap1
+  syntax FrPair ::= "svdwMap1" "(" Int "," Int ")" [symbol(svdwMap1), function, total]
+  // KRS zkir-krs/src/semantics/poseidon.rs: SvdwMap2
+  syntax FrPair ::= "svdwMap2" "(" Int "," Int "," Int ")" [symbol(svdwMap2), function, total]
+  // KRS zkir-krs/src/semantics/poseidon.rs: SvdwMap3
+  syntax FrPair ::= "svdwMap3" "(" Int "," Int "," Int "," Int ")" [symbol(svdwMap3), function, total]
+  // KRS zkir-krs/src/semantics/poseidon.rs: SvdwMap4
+  syntax FrPair ::= "svdwMap4" "(" Int "," Int "," Int "," Int ")" [symbol(svdwMap4), function, total]
+  // KRS zkir-krs/src/semantics/poseidon.rs: SvdwSelectX
+  syntax FrPair ::= "svdwSelectX" "(" Int "," Int "," Int "," Int ")" [symbol(svdwSelectX), function, total]
+  // KRS zkir-krs/src/semantics/poseidon.rs: SvdwZ
+  syntax Int ::= "svdwZ" "(" ")" [symbol(svdwZ), function, total]
   // KRS zkir-krs/src/semantics/eval.rs: TakeAndDecode
   syntax TakeRes ::= "takeAndDecode" "(" RtType "," IntList ")" [symbol(takeAndDecode), function, total]
   // KRS zkir-krs/src/semantics/bytes.rs: TakeIntList
@@ -1087,6 +1442,10 @@ module ZKIR
   syntax Int ::= "tonelliStep" "(" Int "," Int "," Int "," Int "," Int "," Int ")" [symbol(tonelliStep), function, total]
   // KRS zkir-krs/src/semantics/field.rs: TyBytesToRawStr
   syntax String ::= "tyBytesToRawStr" "(" TyBytes ")" [symbol(tyBytesToRawStr), function, total, hook(STRING.token2string)]
+  // KRS zkir-krs/src/semantics/hashes.rs: U32
+  syntax Int ::= "u32" "(" Int ")" [symbol(u32), function, total]
+  // KRS zkir-krs/src/semantics/hashes.rs: U64
+  syntax Int ::= "u64" "(" Int ")" [symbol(u64), function, total]
   // KRS zkir-krs/src/semantics/mod.rs: ValListCtor::Cons { head, tail }
   syntax ValList ::= "#" "vcons" "(" ZkirVal "," ValList ")" [symbol(valListCtorCons), group(krsgroup-ddfb270ac7064daa35f47797), format(%1%2%3%4%5 %6%7)]
   // KRS zkir-krs/src/semantics/mod.rs: ValListCtor::Nil
@@ -1111,6 +1470,8 @@ module ZKIR
   syntax ZkirVal ::= "weierstrassScalarMul" "(" RtType "," ZkirVal "," Int "," Int "," Int ")" [symbol(weierstrassScalarMul), function, total]
   // KRS zkir-krs/src/semantics/curves.rs: WeierstrassScalarMulLoop
   syntax ZkirVal ::= "weierstrassScalarMulLoop" "(" RtType "," ZkirVal "," ZkirVal "," Int "," Int "," Int ")" [symbol(weierstrassScalarMulLoop), function, total]
+  // KRS zkir-krs/src/semantics/poseidon.rs: WeierstrassToEdwards
+  syntax ZkirVal ::= "weierstrassToEdwards" "(" FrPair ")" [symbol(weierstrassToEdwards), function, total]
   // KRS zkir-krs/src/semantics/bytes.rs: WrapBytesOrErr
   syntax ValOrErr ::= "wrapBytesOrErr" "(" IntsOrErr ")" [symbol(wrapBytesOrErr), function, total]
   // KRS zkir-krs/src/semantics/eval.rs: WrapTakeDecode
@@ -1130,14 +1491,18 @@ module ZKIR
   // KRS zkir-krs/src/semantics/mod.rs: ZkirValCtor::VPointInf { ty }
   syntax ZkirVal ::= "#" "vPointInf" "(" RtType ")" [symbol(zkirValCtorVPointInf), format(%1%2%3%4%5)]
 
+  syntax KItem ::= KAlignment
   syntax KItem ::= OpLessThan
   syntax KItem ::= OpFromBytes
+  syntax KItem ::= OpKeccak256
+  syntax KItem ::= TagCompress
   syntax KItem ::= OpCondSelect
   syntax KItem ::= OpDivModPow2
   syntax KItem ::= KBindingInput
   syntax KItem ::= KInstructions
   syntax KItem ::= OpConstrainEq
   syntax KItem ::= OpFromBytes32
+  syntax KItem ::= OpHashToCurve
   syntax KItem ::= OpIntoBytes32
   syntax KItem ::= OpPublicInput
   syntax KItem ::= TyJubjubPoint
@@ -1148,9 +1513,11 @@ module ZKIR
   syntax KItem ::= TyJubjubScalar
   syntax KItem ::= OpConstrainBits
   syntax KItem ::= OpConstrainBool
+  syntax KItem ::= OpTransientHash
   syntax KItem ::= TySecp256k1Base
   syntax KItem ::= TySecp256r1Base
   syntax KItem ::= OpEcMulGenerator
+  syntax KItem ::= OpPersistentHash
   syntax KItem ::= TyCurve25519Base
   syntax KItem ::= TySecp256k1Point
   syntax KItem ::= TySecp256r1Point
@@ -1170,6 +1537,7 @@ module ZKIR
   syntax KItem ::= KOp
   syntax KItem ::= KBit
   syntax KItem ::= KLen
+  syntax KItem ::= KTag
   syntax KItem ::= KVal
   syntax KItem ::= OpOr
   syntax KItem ::= KBits
@@ -1193,6 +1561,7 @@ module ZKIR
   syntax KItem ::= KMinor
   syntax KItem ::= KPoint
   syntax KItem ::= KStart
+  syntax KItem ::= KValue
   syntax KItem ::= NatLit
   syntax KItem ::= OpCopy
   syntax KItem ::= TyBool
@@ -1200,12 +1569,14 @@ module ZKIR
   syntax KItem ::= VarStr
   syntax KItem ::= KDoComm
   syntax KItem ::= KInputs
+  syntax KItem ::= KLength
   syntax KItem ::= KNative
   syntax KItem ::= KOutput
   syntax KItem ::= KPrivTx
   syntax KItem ::= KScalar
   syntax KItem ::= OpEcMul
   syntax KItem ::= OpSlice
+  syntax KItem ::= TagAtom
   syntax KItem ::= TyBytes
   syntax KItem ::= KCircuit
   syntax KItem ::= KDivisor
@@ -1218,14 +1589,18 @@ module ZKIR
   syntax KItem ::= OpEncode
   syntax KItem ::= OpImpact
   syntax KItem ::= OpOutput
+  syntax KItem ::= OpSha512
   syntax KItem ::= OpTestEq
+  syntax KItem ::= TagField
   syntax KItem ::= TyNative
   syntax KItem ::= HexImmStr
+  syntax KItem ::= KCommComm
   syntax KItem ::= KEncoding
   syntax KItem ::= KPreimage
   syntax KItem ::= KPubTxOut
   syntax KItem ::= OpReverse
   syntax KItem ::= OpToBytes
+  syntax KItem ::= TagOption
   syntax KItem ::= ExecControl
   syntax KItem ::= EvalStep
   syntax KResult ::= HexImmList
@@ -1244,14 +1619,22 @@ module ZKIR
   syntax KResult ::= TypedInputElems
   syntax KResult ::= VarList
   syntax KResult ::= VarElems
+  syntax KResult ::= AlignmentAtom
+  syntax KResult ::= AlignmentElems
+  syntax KResult ::= AlignmentListList
+  syntax KResult ::= AlignmentListElems
+  syntax KResult ::= KAlignment
   syntax KResult ::= OpLessThan
   syntax KResult ::= OpFromBytes
+  syntax KResult ::= OpKeccak256
+  syntax KResult ::= TagCompress
   syntax KResult ::= OpCondSelect
   syntax KResult ::= OpDivModPow2
   syntax KResult ::= KBindingInput
   syntax KResult ::= KInstructions
   syntax KResult ::= OpConstrainEq
   syntax KResult ::= OpFromBytes32
+  syntax KResult ::= OpHashToCurve
   syntax KResult ::= OpIntoBytes32
   syntax KResult ::= OpPublicInput
   syntax KResult ::= TyJubjubPoint
@@ -1262,9 +1645,11 @@ module ZKIR
   syntax KResult ::= TyJubjubScalar
   syntax KResult ::= OpConstrainBits
   syntax KResult ::= OpConstrainBool
+  syntax KResult ::= OpTransientHash
   syntax KResult ::= TySecp256k1Base
   syntax KResult ::= TySecp256r1Base
   syntax KResult ::= OpEcMulGenerator
+  syntax KResult ::= OpPersistentHash
   syntax KResult ::= TyCurve25519Base
   syntax KResult ::= TySecp256k1Point
   syntax KResult ::= TySecp256r1Point
@@ -1284,6 +1669,7 @@ module ZKIR
   syntax KResult ::= KOp
   syntax KResult ::= KBit
   syntax KResult ::= KLen
+  syntax KResult ::= KTag
   syntax KResult ::= KVal
   syntax KResult ::= OpOr
   syntax KResult ::= KBits
@@ -1307,6 +1693,7 @@ module ZKIR
   syntax KResult ::= KMinor
   syntax KResult ::= KPoint
   syntax KResult ::= KStart
+  syntax KResult ::= KValue
   syntax KResult ::= NatLit
   syntax KResult ::= OpCopy
   syntax KResult ::= TyBool
@@ -1314,12 +1701,14 @@ module ZKIR
   syntax KResult ::= VarStr
   syntax KResult ::= KDoComm
   syntax KResult ::= KInputs
+  syntax KResult ::= KLength
   syntax KResult ::= KNative
   syntax KResult ::= KOutput
   syntax KResult ::= KPrivTx
   syntax KResult ::= KScalar
   syntax KResult ::= OpEcMul
   syntax KResult ::= OpSlice
+  syntax KResult ::= TagAtom
   syntax KResult ::= TyBytes
   syntax KResult ::= KCircuit
   syntax KResult ::= KDivisor
@@ -1332,14 +1721,18 @@ module ZKIR
   syntax KResult ::= OpEncode
   syntax KResult ::= OpImpact
   syntax KResult ::= OpOutput
+  syntax KResult ::= OpSha512
   syntax KResult ::= OpTestEq
+  syntax KResult ::= TagField
   syntax KResult ::= TyNative
   syntax KResult ::= HexImmStr
+  syntax KResult ::= KCommComm
   syntax KResult ::= KEncoding
   syntax KResult ::= KPreimage
   syntax KResult ::= KPubTxOut
   syntax KResult ::= OpReverse
   syntax KResult ::= OpToBytes
+  syntax KResult ::= TagOption
   syntax KResult ::= ExecStatus
   syntax KResult ::= InstrQueue
   syntax KResult ::= RtTypeList
@@ -1347,14 +1740,19 @@ module ZKIR
   syntax KResult ::= TakeRes
   syntax KResult ::= MapOrErr
   syntax KResult ::= RtType
+  syntax KResult ::= FabDecodeRes
+  syntax KResult ::= ShaState
   syntax KResult ::= IntList
   syntax KResult ::= OpQueue
+  syntax KResult ::= OptComm
   syntax KResult ::= StrList
   syntax KResult ::= ValList
   syntax KResult ::= ZkirVal
   syntax KResult ::= SkipItem
   syntax KResult ::= SkipList
   syntax KResult ::= ValOrErr
+  syntax KResult ::= PoseidonState
+  syntax KResult ::= FrPair
   syntax KResult ::= InputDecl
   syntax KResult ::= IntsOrErr
 
@@ -1368,6 +1766,8 @@ module ZKIR
     <docomm> false </docomm>
     <seenfields> 0 </seenfields>
     <rawinputs> . IntList </rawinputs>
+    <allrawinputs> . IntList </allrawinputs>
+    <commcomm> # noComm </commcomm>
     <binding> 0 </binding>
     <privtx> . IntList </privtx>
     <pubtxin> . IntList </pubtxin>
@@ -1397,9 +1797,27 @@ module ZKIR
     <k> # applyMapOrFail ( # okMap ( NewM:Map ) ) => .K ... </k>
     <mem> _:Map => NewM:Map </mem>
     <status> # running </status>
-  // KRS zkir-krs/src/semantics/eval.rs: bind_inputs_done_ok
-  rule [bind-inputs-done-ok]:
+  // KRS zkir-krs/src/semantics/eval.rs: bind_inputs_done_comm_missing
+  rule [bind-inputs-done-comm-missing]:
+    <k> # bindInputs ( . InputDeclList ) => # fail ( #token("\"expected communications commitment\"","String")::String ) ... </k>
+    <docomm> true </docomm>
+    <commcomm> # noComm </commcomm>
+    <rawinputs> . IntList </rawinputs>
+    <status> # running </status>
+  // KRS zkir-krs/src/semantics/eval.rs: bind_inputs_done_comm_ok
+  rule [bind-inputs-done-comm-ok]:
     <k> # bindInputs ( . InputDeclList ) => # runInstrs ( Qs:InstrQueue ) ~> # finishExec ... </k>
+    <docomm> true </docomm>
+    <commcomm> # someComm ( C:Int , R:Int ) </commcomm>
+    <rawinputs> . IntList </rawinputs>
+    <binding> B:Int </binding>
+    <pis> _:IntList => # icons ( B:Int , # icons ( C:Int , . IntList ) ) </pis>
+    <instrs> Qs:InstrQueue </instrs>
+    <status> # running </status>
+  // KRS zkir-krs/src/semantics/eval.rs: bind_inputs_done_nocomm
+  rule [bind-inputs-done-nocomm]:
+    <k> # bindInputs ( . InputDeclList ) => # runInstrs ( Qs:InstrQueue ) ~> # finishExec ... </k>
+    <docomm> false </docomm>
     <rawinputs> . IntList </rawinputs>
     <binding> B:Int </binding>
     <pis> _:IntList => # icons ( B:Int , . IntList ) </pis>
@@ -1456,17 +1874,21 @@ module ZKIR
   rule [check-circuit-valid-bad-type]:
     <k> # checkCircuitValid ( _:Bool , _:Bool , false ) => # fail ( #token("\"invalid type in circuit signature\"","String")::String ) ... </k>
     <status> # running </status>
-  // KRS zkir-krs/src/semantics/eval.rs: check_circuit_valid_exec_docomm_unsupported
-  rule [check-circuit-valid-exec-docomm-unsupported]:
-    <k> # checkCircuitValid ( false , true , true ) => # fail ( #token("\"communications commitment requires Poseidon (M1.4)\"","String")::String ) ... </k>
-    <status> # running </status>
   // KRS zkir-krs/src/semantics/eval.rs: check_circuit_valid_exec_ok
   rule [check-circuit-valid-exec-ok]:
-    <k> # checkCircuitValid ( false , false , true ) => .K ... </k>
+    <k> # checkCircuitValid ( false , _:Bool , true ) => .K ... </k>
     <status> # running </status>
   // KRS zkir-krs/src/semantics/eval.rs: check_circuit_valid_syntax_only
   rule [check-circuit-valid-syntax-only]:
     <k> # checkCircuitValid ( true , _:Bool , true ) => .K ... </k>
+    <status> # running => # done </status>
+  // KRS zkir-krs/src/semantics/eval.rs: check_comm_bad
+  rule [check-comm-bad]:
+    <k> # checkCommStep ( false ) => # fail ( #token("\"communications commitment mismatch\"","String")::String ) ... </k>
+    <status> # running </status>
+  // KRS zkir-krs/src/semantics/eval.rs: check_comm_ok
+  rule [check-comm-ok]:
+    <k> # checkCommStep ( true ) => .K ... </k>
     <status> # running => # done </status>
   // KRS zkir-krs/src/semantics/eval.rs: check_val_err
   rule [check-val-err]:
@@ -1652,6 +2074,11 @@ module ZKIR
     <k> # execInstr ( { _:KOp : _:OpFromCoordinates , _:KInputs : [ X:Operand , Y:Operand ] , _:KOutput : Out:VarStr } ) => # storeOrFail ( decodeVar ( Out:VarStr ) , evalFromCoordinates ( resolveOp ( M:Map , X:Operand ) , resolveOp ( M:Map , Y:Operand ) ) ) ... </k>
     <mem> M:Map </mem>
     <status> # running </status>
+  // KRS zkir-krs/src/semantics/eval.rs: exec_hash_to_curve
+  rule [exec-hash-to-curve]:
+    <k> # execInstr ( { _:KOp : _:OpHashToCurve , _:KInputs : Ins:OperandList , _:KOutput : Out:VarStr } ) => # storeOrFail ( decodeVar ( Out:VarStr ) , evalHashToCurveOp ( M:Map , lowerOperandList ( Ins:OperandList ) ) ) ... </k>
+    <mem> M:Map </mem>
+    <status> # running </status>
   // KRS zkir-krs/src/semantics/eval.rs: exec_impact
   rule [exec-impact]:
     <k> # execInstr ( { _:KOp : _:OpImpact , _:KGuard : G:Operand , _:KInputs : Ins:OperandList } ) => # execImpactStep ( checkBoolNative ( resolveOp ( M:Map , G:Operand ) ) , lowerOperandList ( Ins:OperandList ) ) ... </k>
@@ -1684,6 +2111,11 @@ module ZKIR
   // KRS zkir-krs/src/semantics/eval.rs: exec_jubjub_scalar_from_native
   rule [exec-jubjub-scalar-from-native]:
     <k> # execInstr ( { _:KOp : _:OpJubjubScalarFromNative , _:KNative : Nat:Operand , _:KOutput : Out:VarStr } ) => # storeOrFail ( decodeVar ( Out:VarStr ) , evalJubjubScalarFromNative ( resolveOp ( M:Map , Nat:Operand ) ) ) ... </k>
+    <mem> M:Map </mem>
+    <status> # running </status>
+  // KRS zkir-krs/src/semantics/eval.rs: exec_keccak256
+  rule [exec-keccak256]:
+    <k> # execInstr ( { _:KOp : _:OpKeccak256 , _:KAlignment : Align:AlignmentList , _:KInputs : Ins:OperandList , _:KOutput : Out:VarStr } ) => # storeOrFail ( decodeVar ( Out:VarStr ) , evalAlignedHash ( 1 , M:Map , Align:AlignmentList , lowerOperandList ( Ins:OperandList ) ) ) ... </k>
     <mem> M:Map </mem>
     <status> # running </status>
   // KRS zkir-krs/src/semantics/eval.rs: exec_less_than
@@ -1743,6 +2175,11 @@ module ZKIR
     <k> # execOutputVals ( # ocons ( Op:Operand , Ops:OpQueue ) , # tcons ( Ty:RtType , Tys:RtTypeList ) ) => # execOutputEmit ( resolveOp ( M:Map , Op:Operand ) , Ty:RtType ) ~> # execOutputVals ( Ops:OpQueue , Tys:RtTypeList ) ... </k>
     <mem> M:Map </mem>
     <status> # running </status>
+  // KRS zkir-krs/src/semantics/eval.rs: exec_persistent_hash
+  rule [exec-persistent-hash]:
+    <k> # execInstr ( { _:KOp : _:OpPersistentHash , _:KAlignment : Align:AlignmentList , _:KInputs : Ins:OperandList , _:KOutput : Out:VarStr } ) => # storeOrFail ( decodeVar ( Out:VarStr ) , evalAlignedHash ( 0 , M:Map , Align:AlignmentList , lowerOperandList ( Ins:OperandList ) ) ) ... </k>
+    <mem> M:Map </mem>
+    <status> # running </status>
   // KRS zkir-krs/src/semantics/eval.rs: exec_private_input_guarded
   rule [exec-private-input-guarded]:
     <k> # execInstr ( { _:KOp : _:OpPrivateInput , _:KGuard : G:OptOperand , _:KType : Ty:ZkirType , _:KOutput : Out:VarStr } ) => # execTranscriptRead ( false , checkOptGuard ( M:Map , G:OptOperand ) , lowerType ( Ty:ZkirType ) , decodeVar ( Out:VarStr ) ) ... </k>
@@ -1776,6 +2213,11 @@ module ZKIR
     <k> # execInstr ( { _:KOp : _:OpReverseBytes , _:KBytes : Bs:Operand , _:KOutput : Out:VarStr } ) => # storeOrFail ( decodeVar ( Out:VarStr ) , evalReverse ( resolveOp ( M:Map , Bs:Operand ) ) ) ... </k>
     <mem> M:Map </mem>
     <status> # running </status>
+  // KRS zkir-krs/src/semantics/eval.rs: exec_sha512
+  rule [exec-sha512]:
+    <k> # execInstr ( { _:KOp : _:OpSha512 , _:KAlignment : Align:AlignmentList , _:KInputs : Ins:OperandList , _:KOutput : Out:VarStr } ) => # storeOrFail ( decodeVar ( Out:VarStr ) , evalAlignedHash ( 2 , M:Map , Align:AlignmentList , lowerOperandList ( Ins:OperandList ) ) ) ... </k>
+    <mem> M:Map </mem>
+    <status> # running </status>
   // KRS zkir-krs/src/semantics/eval.rs: exec_slice
   rule [exec-slice]:
     <k> # execInstr ( { _:KOp : _:OpSlice , _:KBytes : Bs:Operand , _:KStart : Start:NatLit , _:KLen : Len:NatLit , _:KOutput : Out:VarStr } ) => # storeOrFail ( decodeVar ( Out:VarStr ) , evalSlice ( resolveOp ( M:Map , Bs:Operand ) , decodeNat ( Start:NatLit ) , decodeNat ( Len:NatLit ) ) ) ... </k>
@@ -1789,6 +2231,11 @@ module ZKIR
   // KRS zkir-krs/src/semantics/eval.rs: exec_to_bytes
   rule [exec-to-bytes]:
     <k> # execInstr ( { _:KOp : _:OpToBytes , _:KInput : Inp:Operand , _:KOutput : Out:VarStr } ) => # storeOrFail ( decodeVar ( Out:VarStr ) , evalToBytes ( resolveOp ( M:Map , Inp:Operand ) , false ) ) ... </k>
+    <mem> M:Map </mem>
+    <status> # running </status>
+  // KRS zkir-krs/src/semantics/eval.rs: exec_transient_hash
+  rule [exec-transient-hash]:
+    <k> # execInstr ( { _:KOp : _:OpTransientHash , _:KInputs : Ins:OperandList , _:KOutput : Out:VarStr } ) => # storeOrFail ( decodeVar ( Out:VarStr ) , evalTransientHash ( M:Map , lowerOperandList ( Ins:OperandList ) ) ) ... </k>
     <mem> M:Map </mem>
     <status> # running </status>
   // KRS zkir-krs/src/semantics/eval.rs: exec_xor
@@ -1805,9 +2252,21 @@ module ZKIR
     <k> # finishExec => # fail ( #token("\"transcripts not fully consumed\"","String")::String ) ... </k>
     <status> # running </status>
     [owise]
-  // KRS zkir-krs/src/semantics/eval.rs: finish_exec_ok
-  rule [finish-exec-ok]:
+  // KRS zkir-krs/src/semantics/eval.rs: finish_exec_ok_docomm
+  rule [finish-exec-ok-docomm]:
+    <k> # finishExec => # checkCommStep ( C:Int ==Int poseidonHash ( # icons ( R:Int , appendIntList ( Rawins:IntList , encodeValList ( Outs:ValList ) ) ) ) ) ... </k>
+    <docomm> true </docomm>
+    <commcomm> # someComm ( C:Int , R:Int ) </commcomm>
+    <allrawinputs> Rawins:IntList </allrawinputs>
+    <outputs> Outs:ValList </outputs>
+    <pubtxin> . IntList </pubtxin>
+    <pubtxout> . IntList </pubtxout>
+    <privtx> . IntList </privtx>
+    <status> # running </status>
+  // KRS zkir-krs/src/semantics/eval.rs: finish_exec_ok_nocomm
+  rule [finish-exec-ok-nocomm]:
     <k> # finishExec => .K ... </k>
+    <docomm> false </docomm>
     <pubtxin> . IntList </pubtxin>
     <pubtxout> . IntList </pubtxout>
     <privtx> . IntList </privtx>
@@ -1880,6 +2339,15 @@ module ZKIR
     <binding> _:Int => decodeHexImm ( V:HexImmStr ) </binding>
     <status> # running </status>
     requires decodeHexImm ( V:HexImmStr ) >=Int 0
+  // KRS zkir-krs/src/semantics/eval.rs: preimage_comm_null
+  rule [preimage-comm-null]:
+    <k> # loadPreimageFields ( _:KCommComm : null ) => .K ... </k>
+    <commcomm> _:OptComm => # noComm </commcomm>
+    <status> # running </status>
+  // KRS zkir-krs/src/semantics/eval.rs: preimage_comm_pair
+  rule [preimage-comm-pair]:
+    <k> # loadPreimageFields ( _:KCommComm : [ C:HexImmStr , R:HexImmStr ] ) => # setCommComm ( decodeHexImm ( C:HexImmStr ) , decodeHexImm ( R:HexImmStr ) ) ... </k>
+    <status> # running </status>
   // KRS zkir-krs/src/semantics/eval.rs: preimage_empty
   rule [preimage-empty]:
     <k> # loadPreimage ( { } ) => # bindInputs ( Decls:InputDeclList ) ... </k>
@@ -1920,6 +2388,17 @@ module ZKIR
   rule [run-instrs-step]:
     <k> # runInstrs ( # qcons ( Ins:ZkirInstr , Rest:InstrQueue ) ) => # execInstr ( Ins:ZkirInstr ) ~> # runInstrs ( Rest:InstrQueue ) ... </k>
     <status> # running </status>
+  // KRS zkir-krs/src/semantics/eval.rs: set_comm_bad
+  rule [set-comm-bad]:
+    <k> # setCommComm ( _:Int , _:Int ) => # fail ( #token("\"out of range communications_commitment\"","String")::String ) ... </k>
+    <status> # running </status>
+    [owise]
+  // KRS zkir-krs/src/semantics/eval.rs: set_comm_ok
+  rule [set-comm-ok]:
+    <k> # setCommComm ( C:Int , R:Int ) => .K ... </k>
+    <commcomm> _:OptComm => # someComm ( C:Int , R:Int ) </commcomm>
+    <status> # running </status>
+    requires (C:Int >=Int 0) andThenBool (R:Int >=Int 0)
   // KRS zkir-krs/src/semantics/eval.rs: set_preimage_err
   rule [set-preimage-err]:
     <k> # setPreimageList ( _:Int , # errInts ( Msg:String ) ) => # fail ( Msg:String ) ... </k>
@@ -1928,6 +2407,7 @@ module ZKIR
   rule [set-preimage-inputs]:
     <k> # setPreimageList ( 0 , # okInts ( Xs:IntList ) ) => .K ... </k>
     <rawinputs> _:IntList => Xs:IntList </rawinputs>
+    <allrawinputs> _:IntList => Xs:IntList </allrawinputs>
     <status> # running </status>
   // KRS zkir-krs/src/semantics/eval.rs: set_preimage_privtx
   rule [set-preimage-privtx]:
@@ -2856,6 +3336,10 @@ module ZKIR
   rule defaultValForType ( # tSecp256r1Point ) => # vPointInf ( # tSecp256r1Point ) [label(zkir--semantics--default_p256_pt)]
   // KRS zkir-krs/src/semantics/mod.rs: default_p256_s
   rule defaultValForType ( # tSecp256r1Scalar ) => # vField ( # tSecp256r1Scalar , 0 ) [label(zkir--semantics--default_p256_s)]
+  // KRS zkir-krs/src/semantics/mod.rs: enc_vl_cons
+  rule encodeValList ( # vcons ( H:ZkirVal , T:ValList ) ) => appendIntList ( encodeVal ( H:ZkirVal ) , encodeValList ( T:ValList ) ) [label(zkir--semantics--enc_vl_cons)]
+  // KRS zkir-krs/src/semantics/mod.rs: enc_vl_nil
+  rule encodeValList ( . ValList ) => . IntList [label(zkir--semantics--enc_vl_nil)]
   // KRS zkir-krs/src/semantics/eval.rs: bind_ic_25519
   rule bindIntoCoordsMap ( Mem:Map , # okVal ( # vPointAffine ( # tCurve25519Point , X:Int , Y:Int ) ) , Xn:String , Yn:String ) => # okMap ( Mem:Map [ Xn:String <- # vField ( # tCurve25519Base , X:Int ) ] [ Yn:String <- # vField ( # tCurve25519Base , Y:Int ) ] ) [label(zkir--semantics--eval--bind_ic_25519)]
   // KRS zkir-krs/src/semantics/eval.rs: bind_ic_bad
@@ -2959,6 +3443,14 @@ module ZKIR
   // KRS zkir-krs/src/semantics/eval.rs: check_og_some
   rule checkOptGuard ( Mem:Map , Op:Operand ) => checkBoolNative ( resolveOp ( Mem:Map , Op:Operand ) )
     requires isOperand(Op:Operand) [label(zkir--semantics--eval--check_og_some)]
+  // KRS zkir-krs/src/semantics/eval.rs: comb_nv_err
+  rule combineNativeVal ( # errVal ( Msg:String ) , _:IntsOrErr ) => # errInts ( Msg:String ) [label(zkir--semantics--eval--comb_nv_err)]
+  // KRS zkir-krs/src/semantics/eval.rs: comb_nv_ok
+  rule combineNativeVal ( # okVal ( # vNative ( X:Int ) ) , # okInts ( Xs:IntList ) ) => # okInts ( # icons ( X:Int , Xs:IntList ) ) [label(zkir--semantics--eval--comb_nv_ok)]
+  // KRS zkir-krs/src/semantics/eval.rs: comb_nv_rerr
+  rule combineNativeVal ( # okVal ( # vNative ( _:Int ) ) , # errInts ( Msg:String ) ) => # errInts ( Msg:String ) [label(zkir--semantics--eval--comb_nv_rerr)]
+  // KRS zkir-krs/src/semantics/eval.rs: comb_nv_type
+  rule combineNativeVal ( _:ValOrErr , _:IntsOrErr ) => # errInts ( #token("\"hash instruction expects Native inputs\"","String")::String ) [owise, label(zkir--semantics--eval--comb_nv_type)]
   // KRS zkir-krs/src/semantics/eval.rs: cs_sup_bytes
   rule condSelectSupported ( # tBytes ( _:Int ) ) => false [label(zkir--semantics--eval--cs_sup_bytes)]
   // KRS zkir-krs/src/semantics/eval.rs: cs_sup_other
@@ -2993,6 +3485,8 @@ module ZKIR
   rule evalAdd ( # okVal ( # vPointInf ( T1:RtType ) ) , # okVal ( # vPointInf ( T2:RtType ) ) ) => evalAddPoint ( T1:RtType , T2:RtType , # vPointInf ( T1:RtType ) , # vPointInf ( T2:RtType ) ) [label(zkir--semantics--eval--eval_add_pt_ii)]
   // KRS zkir-krs/src/semantics/eval.rs: eval_add_type
   rule evalAdd ( _:ValOrErr , _:ValOrErr ) => # errVal ( #token("\"unsupported add types\"","String")::String ) [owise, label(zkir--semantics--eval--eval_add_type)]
+  // KRS zkir-krs/src/semantics/eval.rs: EvalAlignedHash
+  rule evalAlignedHash ( Kind:Int , Mem:Map , Align:AlignmentList , Ops:OpQueue ) => finishAlignedHashInputs ( Kind:Int , Align:AlignmentList , resolveNativeList ( Mem:Map , Ops:OpQueue ) ) [label(zkir--semantics--eval--eval_aligned_hash)]
   // KRS zkir-krs/src/semantics/eval.rs: eval_bg_empty
   rule evalBoolGate ( _:Int , _:Map , . OpQueue ) => # errVal ( #token("\"boolean gate requires at least one input\"","String")::String ) [label(zkir--semantics--eval--eval_bg_empty)]
   // KRS zkir-krs/src/semantics/eval.rs: eval_bg_start
@@ -3064,6 +3558,8 @@ module ZKIR
   rule evalDivMod ( # errVal ( Msg:String ) , _:Int ) => # errInts ( Msg:String ) [label(zkir--semantics--eval--eval_dm_err)]
   // KRS zkir-krs/src/semantics/eval.rs: eval_dm_nat
   rule evalDivMod ( # okVal ( # vNative ( V:Int ) ) , Bits:Int ) => evalDivModNat ( V:Int , Bits:Int ) [label(zkir--semantics--eval--eval_dm_nat)]
+  // KRS zkir-krs/src/semantics/eval.rs: EvalHashToCurveOp
+  rule evalHashToCurveOp ( Mem:Map , Ops:OpQueue ) => finishHashToCurveOp ( resolveNativeList ( Mem:Map , Ops:OpQueue ) ) [label(zkir--semantics--eval--eval_hash_to_curve_op)]
   // KRS zkir-krs/src/semantics/eval.rs: eval_inv_err
   rule evalInv ( # errVal ( Msg:String ) ) => # errVal ( Msg:String ) [label(zkir--semantics--eval--eval_inv_err)]
   // KRS zkir-krs/src/semantics/eval.rs: eval_inv_field
@@ -3196,6 +3692,34 @@ module ZKIR
   // KRS zkir-krs/src/semantics/eval.rs: EvalTestEqSameTy, branch 2
   rule evalTestEqSameTy ( T1:RtType , T2:RtType , Eq:Bool ) => # errVal ( #token("\"unsupported test_eq types\"","String")::String )
     requires notBool (T1:RtType ==K T2:RtType) [label(zkir--semantics--eval--eval_test_eq_same_ty_2)]
+  // KRS zkir-krs/src/semantics/eval.rs: EvalTransientHash
+  rule evalTransientHash ( Mem:Map , Ops:OpQueue ) => finishTransientHash ( resolveNativeList ( Mem:Map , Ops:OpQueue ) ) [label(zkir--semantics--eval--eval_transient_hash)]
+  // KRS zkir-krs/src/semantics/eval.rs: fin_ahb_err
+  rule finishAlignedHashBytes ( _:Int , # errInts ( Msg:String ) ) => # errVal ( Msg:String ) [label(zkir--semantics--eval--fin_ahb_err)]
+  // KRS zkir-krs/src/semantics/eval.rs: fin_ahb_keccak
+  rule finishAlignedHashBytes ( 1 , # okInts ( Bs:IntList ) ) => # okVal ( # vBytes ( evalKeccak256 ( Bs:IntList ) ) ) [label(zkir--semantics--eval--fin_ahb_keccak)]
+  // KRS zkir-krs/src/semantics/eval.rs: fin_ahb_other
+  rule finishAlignedHashBytes ( _:Int , _:IntsOrErr ) => # errVal ( #token("\"unknown hash kind\"","String")::String ) [owise, label(zkir--semantics--eval--fin_ahb_other)]
+  // KRS zkir-krs/src/semantics/eval.rs: fin_ahb_sha256
+  rule finishAlignedHashBytes ( 0 , # okInts ( Bs:IntList ) ) => # okVal ( # vBytes ( evalSha256 ( Bs:IntList ) ) ) [label(zkir--semantics--eval--fin_ahb_sha256)]
+  // KRS zkir-krs/src/semantics/eval.rs: fin_ahb_sha512
+  rule finishAlignedHashBytes ( 2 , # okInts ( Bs:IntList ) ) => # okVal ( # vBytes ( evalSha512 ( Bs:IntList ) ) ) [label(zkir--semantics--eval--fin_ahb_sha512)]
+  // KRS zkir-krs/src/semantics/eval.rs: fin_ahi_err
+  rule finishAlignedHashInputs ( _:Int , _:AlignmentList , # errInts ( Msg:String ) ) => # errVal ( Msg:String ) [label(zkir--semantics--eval--fin_ahi_err)]
+  // KRS zkir-krs/src/semantics/eval.rs: fin_ahi_ok
+  rule finishAlignedHashInputs ( Kind:Int , Align:AlignmentList , # okInts ( Frs:IntList ) ) => finishAlignedHashBytes ( Kind:Int , fabDecodeAlignment ( Align:AlignmentList , Frs:IntList ) ) [label(zkir--semantics--eval--fin_ahi_ok)]
+  // KRS zkir-krs/src/semantics/eval.rs: fin_h2c_err
+  rule finishHashToCurveOp ( # errInts ( Msg:String ) ) => # errVal ( Msg:String ) [label(zkir--semantics--eval--fin_h2c_err)]
+  // KRS zkir-krs/src/semantics/eval.rs: fin_h2c_ok
+  rule finishHashToCurveOp ( # okInts ( Xs:IntList ) ) => # okVal ( evalHashToCurve ( Xs:IntList ) ) [label(zkir--semantics--eval--fin_h2c_ok)]
+  // KRS zkir-krs/src/semantics/eval.rs: fin_th_err
+  rule finishTransientHash ( # errInts ( Msg:String ) ) => # errVal ( Msg:String ) [label(zkir--semantics--eval--fin_th_err)]
+  // KRS zkir-krs/src/semantics/eval.rs: fin_th_ok
+  rule finishTransientHash ( # okInts ( Xs:IntList ) ) => # okVal ( # vNative ( poseidonHash ( Xs:IntList ) ) ) [label(zkir--semantics--eval--fin_th_ok)]
+  // KRS zkir-krs/src/semantics/eval.rs: res_nl_cons
+  rule resolveNativeList ( Mem:Map , # ocons ( H:Operand , T:OpQueue ) ) => combineNativeVal ( resolveOp ( Mem:Map , H:Operand ) , resolveNativeList ( Mem:Map , T:OpQueue ) ) [label(zkir--semantics--eval--res_nl_cons)]
+  // KRS zkir-krs/src/semantics/eval.rs: res_nl_nil
+  rule resolveNativeList ( _:Map , . OpQueue ) => # okInts ( . IntList ) [label(zkir--semantics--eval--res_nl_nil)]
   // KRS zkir-krs/src/semantics/eval.rs: resolve_hex
   rule resolveOp ( _:Map , H:HexImmStr ) => resolveHexInt ( decodeHexImm ( H:HexImmStr ) )
     requires isHexImmStr(H:HexImmStr) [label(zkir--semantics--eval--resolve_hex)]
@@ -3290,6 +3814,639 @@ module ZKIR
   rule endFinished ( _:GeneratedTopCell ) => false [owise, label(zkir--semantics--finished_otherwise)]
   // KRS zkir-krs/src/semantics/mod.rs: HasBit
   rule hasBit ( Mask:Int , BitVal:Int ) => ((Mask:Int divInt BitVal:Int) modInt 2) =/=Int 0 [label(zkir--semantics--has_bit)]
+  // KRS zkir-krs/src/semantics/hashes.rs: EvalKeccak256
+  rule evalKeccak256 ( Bs:IntList ) => keccakSqueeze32 ( keccakProcessBlocks ( .Map , keccakPad ( Bs:IntList ) ) ) [label(zkir--semantics--hashes--eval_keccak256)]
+  // KRS zkir-krs/src/semantics/hashes.rs: EvalSha256
+  rule evalSha256 ( Bs:IntList ) => sha256StateToBytes ( sha256ProcessBlocks ( # shaState ( 1779033703 , 3144134277 , 1013904242 , 2773480762 , 1359893119 , 2600822924 , 528734635 , 1541459225 ) , sha256Pad ( Bs:IntList ) ) ) [label(zkir--semantics--hashes--eval_sha256)]
+  // KRS zkir-krs/src/semantics/hashes.rs: EvalSha512
+  rule evalSha512 ( Bs:IntList ) => sha512StateToBytes ( sha512ProcessBlocks ( # shaState ( strToBase ( #token("\"6a09e667f3bcc908\"","String")::String , 16 ) , strToBase ( #token("\"bb67ae8584caa73b\"","String")::String , 16 ) , strToBase ( #token("\"3c6ef372fe94f82b\"","String")::String , 16 ) , strToBase ( #token("\"a54ff53a5f1d36f1\"","String")::String , 16 ) , strToBase ( #token("\"510e527fade682d1\"","String")::String , 16 ) , strToBase ( #token("\"9b05688c2b3e6c1f\"","String")::String , 16 ) , strToBase ( #token("\"1f83d9abfb41bd6b\"","String")::String , 16 ) , strToBase ( #token("\"5be0cd19137e2179\"","String")::String , 16 ) ) , sha512Pad ( Bs:IntList ) ) ) [label(zkir--semantics--hashes--eval_sha512)]
+  // KRS zkir-krs/src/semantics/hashes.rs: fab_ae_cons
+  rule fabDecodeAlignElems ( H:AlignmentSegment , T:AlignmentElems , Frs:IntList ) => fabDecodeAlignRest ( fabDecodeSeg ( H:AlignmentSegment , Frs:IntList ) , T:AlignmentElems ) [label(zkir--semantics--hashes--fab_ae_cons)]
+  // KRS zkir-krs/src/semantics/hashes.rs: fab_ae_one
+  rule fabDecodeAlignElems ( One:AlignmentSegment , Frs:IntList ) => fabDecodeSeg ( One:AlignmentSegment , Frs:IntList )
+    requires isAlignmentSegment(One:AlignmentSegment) [label(zkir--semantics--hashes--fab_ae_one)]
+  // KRS zkir-krs/src/semantics/hashes.rs: fab_al_empty
+  rule fabDecodeAlignList ( [ ] , Frs:IntList ) => # fabOk ( . IntList , Frs:IntList ) [label(zkir--semantics--hashes--fab_al_empty)]
+  // KRS zkir-krs/src/semantics/hashes.rs: fab_al_ne
+  rule fabDecodeAlignList ( [ Es:AlignmentElems ] , Frs:IntList ) => fabDecodeAlignElems ( Es:AlignmentElems , Frs:IntList ) [label(zkir--semantics--hashes--fab_al_ne)]
+  // KRS zkir-krs/src/semantics/hashes.rs: fab_ar_err
+  rule fabDecodeAlignRest ( # fabErr ( Msg:String ) , _:AlignmentElems ) => # fabErr ( Msg:String ) [label(zkir--semantics--hashes--fab_ar_err)]
+  // KRS zkir-krs/src/semantics/hashes.rs: fab_ar_ok
+  rule fabDecodeAlignRest ( # fabOk ( Bs1:IntList , Rem1:IntList ) , Rest:AlignmentElems ) => fabCombine ( Bs1:IntList , fabDecodeAlignElems ( Rest:AlignmentElems , Rem1:IntList ) ) [label(zkir--semantics--hashes--fab_ar_ok)]
+  // KRS zkir-krs/src/semantics/hashes.rs: fab_atom_bytes
+  rule fabDecodeAtom ( { _:KTag : _:KBytes , _:KLength : LenTok:NatLit } , Frs:IntList ) => fabDecodeBytesAtom ( decodeNat ( LenTok:NatLit ) , Frs:IntList ) [label(zkir--semantics--hashes--fab_atom_bytes)]
+  // KRS zkir-krs/src/semantics/hashes.rs: fab_atom_bytes_lf
+  rule fabDecodeAtom ( { _:KLength : LenTok:NatLit , _:KTag : _:KBytes } , Frs:IntList ) => fabDecodeBytesAtom ( decodeNat ( LenTok:NatLit ) , Frs:IntList ) [label(zkir--semantics--hashes--fab_atom_bytes_lf)]
+  // KRS zkir-krs/src/semantics/hashes.rs: fab_atom_comp
+  rule fabDecodeAtom ( { _:KTag : _:TagCompress } , _:IntList ) => # fabErr ( #token("\"cannot decode compressed value from field elements\"","String")::String ) [label(zkir--semantics--hashes--fab_atom_comp)]
+  // KRS zkir-krs/src/semantics/hashes.rs: fab_atom_field
+  rule fabDecodeAtom ( { _:KTag : _:TagField } , Frs:IntList ) => fabDecodeFieldAtom ( Frs:IntList ) [label(zkir--semantics--hashes--fab_atom_field)]
+  // KRS zkir-krs/src/semantics/hashes.rs: fab_bc_cons
+  rule fabDecodeBytesChunks ( # icons ( C:Int , Rest:IntList ) , StrayBytes:IntList , Rem:IntList ) => fabDecodeBytesChunkCheck ( C:Int , Rest:IntList , StrayBytes:IntList , Rem:IntList ) [label(zkir--semantics--hashes--fab_bc_cons)]
+  // KRS zkir-krs/src/semantics/hashes.rs: fab_bc_nil
+  rule fabDecodeBytesChunks ( . IntList , StrayBytes:IntList , Rem:IntList ) => # fabOk ( StrayBytes:IntList , Rem:IntList ) [label(zkir--semantics--hashes--fab_bc_nil)]
+  // KRS zkir-krs/src/semantics/hashes.rs: fab_bws_cons
+  rule fabDecodeBytesWithStray ( Chunks:Int , Stray:Int , # icons ( First:Int , Rest:IntList ) ) => fabDecodeBytesStrayCheck ( Chunks:Int , Stray:Int , First:Int , Rest:IntList ) [label(zkir--semantics--hashes--fab_bws_cons)]
+  // KRS zkir-krs/src/semantics/hashes.rs: fab_bws_nil
+  rule fabDecodeBytesWithStray ( _:Int , _:Int , . IntList ) => # fabErr ( #token("\"not enough inputs for bytes alignment\"","String")::String ) [label(zkir--semantics--hashes--fab_bws_nil)]
+  // KRS zkir-krs/src/semantics/hashes.rs: fab_comb_err
+  rule fabCombine ( _:IntList , # fabErr ( Msg:String ) ) => # fabErr ( Msg:String ) [label(zkir--semantics--hashes--fab_comb_err)]
+  // KRS zkir-krs/src/semantics/hashes.rs: fab_comb_ok
+  rule fabCombine ( Bs1:IntList , # fabOk ( Bs2:IntList , Rem:IntList ) ) => # fabOk ( appendIntList ( Bs1:IntList , Bs2:IntList ) , Rem:IntList ) [label(zkir--semantics--hashes--fab_comb_ok)]
+  // KRS zkir-krs/src/semantics/hashes.rs: FabDecodeAlignment
+  rule fabDecodeAlignment ( Align:AlignmentList , Frs:IntList ) => fabFinish ( fabDecodeAlignList ( Align:AlignmentList , Frs:IntList ) ) [label(zkir--semantics--hashes--fab_decode_alignment)]
+  // KRS zkir-krs/src/semantics/hashes.rs: FabDecodeBytesAtom
+  rule fabDecodeBytesAtom ( Len:Int , Frs:IntList ) => fabDecodeBytesSplit ( Len:Int divInt 31 , Len:Int modInt 31 , Frs:IntList ) [label(zkir--semantics--hashes--fab_decode_bytes_atom)]
+  // KRS zkir-krs/src/semantics/hashes.rs: FabDecodeBytesChunkCheck, branch 1
+  rule fabDecodeBytesChunkCheck ( C:Int , _:IntList , _:IntList , _:IntList ) => # fabErr ( #token("\"bytes alignment chunk limb out of range\"","String")::String )
+    requires C:Int >=Int pow2 ( 248 ) [label(zkir--semantics--hashes--fab_decode_bytes_chunk_check_1)]
+  // KRS zkir-krs/src/semantics/hashes.rs: FabDecodeBytesChunkCheck, branch 2
+  rule fabDecodeBytesChunkCheck ( C:Int , Rest:IntList , StrayBytes:IntList , Rem:IntList ) => fabCombine ( intToLeBytes ( C:Int , 31 ) , fabDecodeBytesChunks ( Rest:IntList , StrayBytes:IntList , Rem:IntList ) )
+    requires notBool (C:Int >=Int pow2 ( 248 )) [label(zkir--semantics--hashes--fab_decode_bytes_chunk_check_2)]
+  // KRS zkir-krs/src/semantics/hashes.rs: FabDecodeBytesSplit, branch 1.1
+  rule fabDecodeBytesSplit ( Chunks:Int , Stray:Int , Frs:IntList ) => # fabErr ( #token("\"not enough inputs for bytes alignment\"","String")::String )
+    requires (Stray:Int >Int 0) andThenBool (intListLen ( Frs:IntList ) <Int (Chunks:Int +Int 1)) [label(zkir--semantics--hashes--fab_decode_bytes_split_1_1)]
+  // KRS zkir-krs/src/semantics/hashes.rs: FabDecodeBytesSplit, branch 1.2
+  rule fabDecodeBytesSplit ( Chunks:Int , Stray:Int , Frs:IntList ) => fabDecodeBytesWithStray ( Chunks:Int , Stray:Int , Frs:IntList )
+    requires (Stray:Int >Int 0) andThenBool (notBool (intListLen ( Frs:IntList ) <Int (Chunks:Int +Int 1))) [label(zkir--semantics--hashes--fab_decode_bytes_split_1_2)]
+  // KRS zkir-krs/src/semantics/hashes.rs: FabDecodeBytesSplit, branch 2
+  rule fabDecodeBytesSplit ( Chunks:Int , Stray:Int , Frs:IntList ) => # fabErr ( #token("\"not enough inputs for bytes alignment\"","String")::String )
+    requires (notBool (Stray:Int >Int 0)) andThenBool (intListLen ( Frs:IntList ) <Int Chunks:Int) [label(zkir--semantics--hashes--fab_decode_bytes_split_2)]
+  // KRS zkir-krs/src/semantics/hashes.rs: FabDecodeBytesSplit, branch 3
+  rule fabDecodeBytesSplit ( Chunks:Int , Stray:Int , Frs:IntList ) => fabDecodeBytesChunks ( reverseIntList ( takeIntList ( Chunks:Int , Frs:IntList ) , . IntList ) , . IntList , dropIntList ( Chunks:Int , Frs:IntList ) )
+    requires (notBool (Stray:Int >Int 0)) andThenBool (notBool (intListLen ( Frs:IntList ) <Int Chunks:Int)) [label(zkir--semantics--hashes--fab_decode_bytes_split_3)]
+  // KRS zkir-krs/src/semantics/hashes.rs: FabDecodeBytesStrayCheck, branch 1
+  rule fabDecodeBytesStrayCheck ( _:Int , Stray:Int , First:Int , _:IntList ) => # fabErr ( #token("\"bytes alignment limb out of range\"","String")::String )
+    requires First:Int >=Int pow2 ( Stray:Int *Int 8 ) [label(zkir--semantics--hashes--fab_decode_bytes_stray_check_1)]
+  // KRS zkir-krs/src/semantics/hashes.rs: FabDecodeBytesStrayCheck, branch 2
+  rule fabDecodeBytesStrayCheck ( Chunks:Int , Stray:Int , First:Int , Rest:IntList ) => fabDecodeBytesChunks ( reverseIntList ( takeIntList ( Chunks:Int , Rest:IntList ) , . IntList ) , intToLeBytes ( First:Int , Stray:Int ) , dropIntList ( Chunks:Int , Rest:IntList ) )
+    requires notBool (First:Int >=Int pow2 ( Stray:Int *Int 8 )) [label(zkir--semantics--hashes--fab_decode_bytes_stray_check_2)]
+  // KRS zkir-krs/src/semantics/hashes.rs: fab_fa_cons
+  rule fabDecodeFieldAtom ( # icons ( F:Int , Rest:IntList ) ) => # fabOk ( intToLeBytes ( F:Int , 32 ) , Rest:IntList ) [label(zkir--semantics--hashes--fab_fa_cons)]
+  // KRS zkir-krs/src/semantics/hashes.rs: fab_fa_empty
+  rule fabDecodeFieldAtom ( . IntList ) => # fabErr ( #token("\"cannot decode field element from no data\"","String")::String ) [label(zkir--semantics--hashes--fab_fa_empty)]
+  // KRS zkir-krs/src/semantics/hashes.rs: fab_fin_err
+  rule fabFinish ( # fabErr ( Msg:String ) ) => # errInts ( Msg:String ) [label(zkir--semantics--hashes--fab_fin_err)]
+  // KRS zkir-krs/src/semantics/hashes.rs: fab_fin_ok
+  rule fabFinish ( # fabOk ( Bs:IntList , _:IntList ) ) => # okInts ( Bs:IntList ) [label(zkir--semantics--hashes--fab_fin_ok)]
+  // KRS zkir-krs/src/semantics/hashes.rs: fab_seg_atom
+  rule fabDecodeSeg ( { _:KTag : _:TagAtom , _:KValue : Atom:AlignmentAtom } , Frs:IntList ) => fabDecodeAtom ( Atom:AlignmentAtom , Frs:IntList ) [label(zkir--semantics--hashes--fab_seg_atom)]
+  // KRS zkir-krs/src/semantics/hashes.rs: fab_seg_option
+  rule fabDecodeSeg ( { _:KTag : _:TagOption , _:KValue : _:AlignmentListList } , _:IntList ) => # fabErr ( #token("\"alignment option is not supported in-circuit\"","String")::String ) [label(zkir--semantics--hashes--fab_seg_option)]
+  // KRS zkir-krs/src/semantics/hashes.rs: IntToBeBytes
+  rule intToBeBytes ( N:Int , Count:Int ) => reverseIntList ( intToLeBytes ( N:Int , Count:Int ) , . IntList ) [label(zkir--semantics--hashes--int_to_be_bytes)]
+  // KRS zkir-krs/src/semantics/hashes.rs: k_rc_00
+  rule keccakRc ( 0 ) => strToBase ( #token("\"0000000000000001\"","String")::String , 16 ) [label(zkir--semantics--hashes--k_rc_00)]
+  // KRS zkir-krs/src/semantics/hashes.rs: k_rc_01
+  rule keccakRc ( 1 ) => strToBase ( #token("\"0000000000008082\"","String")::String , 16 ) [label(zkir--semantics--hashes--k_rc_01)]
+  // KRS zkir-krs/src/semantics/hashes.rs: k_rc_02
+  rule keccakRc ( 2 ) => strToBase ( #token("\"800000000000808a\"","String")::String , 16 ) [label(zkir--semantics--hashes--k_rc_02)]
+  // KRS zkir-krs/src/semantics/hashes.rs: k_rc_03
+  rule keccakRc ( 3 ) => strToBase ( #token("\"8000000080008000\"","String")::String , 16 ) [label(zkir--semantics--hashes--k_rc_03)]
+  // KRS zkir-krs/src/semantics/hashes.rs: k_rc_04
+  rule keccakRc ( 4 ) => strToBase ( #token("\"000000000000808b\"","String")::String , 16 ) [label(zkir--semantics--hashes--k_rc_04)]
+  // KRS zkir-krs/src/semantics/hashes.rs: k_rc_05
+  rule keccakRc ( 5 ) => strToBase ( #token("\"0000000080000001\"","String")::String , 16 ) [label(zkir--semantics--hashes--k_rc_05)]
+  // KRS zkir-krs/src/semantics/hashes.rs: k_rc_06
+  rule keccakRc ( 6 ) => strToBase ( #token("\"8000000080008081\"","String")::String , 16 ) [label(zkir--semantics--hashes--k_rc_06)]
+  // KRS zkir-krs/src/semantics/hashes.rs: k_rc_07
+  rule keccakRc ( 7 ) => strToBase ( #token("\"8000000000008009\"","String")::String , 16 ) [label(zkir--semantics--hashes--k_rc_07)]
+  // KRS zkir-krs/src/semantics/hashes.rs: k_rc_08
+  rule keccakRc ( 8 ) => strToBase ( #token("\"000000000000008a\"","String")::String , 16 ) [label(zkir--semantics--hashes--k_rc_08)]
+  // KRS zkir-krs/src/semantics/hashes.rs: k_rc_09
+  rule keccakRc ( 9 ) => strToBase ( #token("\"0000000000000088\"","String")::String , 16 ) [label(zkir--semantics--hashes--k_rc_09)]
+  // KRS zkir-krs/src/semantics/hashes.rs: k_rc_10
+  rule keccakRc ( 10 ) => strToBase ( #token("\"0000000080008009\"","String")::String , 16 ) [label(zkir--semantics--hashes--k_rc_10)]
+  // KRS zkir-krs/src/semantics/hashes.rs: k_rc_11
+  rule keccakRc ( 11 ) => strToBase ( #token("\"000000008000000a\"","String")::String , 16 ) [label(zkir--semantics--hashes--k_rc_11)]
+  // KRS zkir-krs/src/semantics/hashes.rs: k_rc_12
+  rule keccakRc ( 12 ) => strToBase ( #token("\"000000008000808b\"","String")::String , 16 ) [label(zkir--semantics--hashes--k_rc_12)]
+  // KRS zkir-krs/src/semantics/hashes.rs: k_rc_13
+  rule keccakRc ( 13 ) => strToBase ( #token("\"800000000000008b\"","String")::String , 16 ) [label(zkir--semantics--hashes--k_rc_13)]
+  // KRS zkir-krs/src/semantics/hashes.rs: k_rc_14
+  rule keccakRc ( 14 ) => strToBase ( #token("\"8000000000008089\"","String")::String , 16 ) [label(zkir--semantics--hashes--k_rc_14)]
+  // KRS zkir-krs/src/semantics/hashes.rs: k_rc_15
+  rule keccakRc ( 15 ) => strToBase ( #token("\"8000000000008003\"","String")::String , 16 ) [label(zkir--semantics--hashes--k_rc_15)]
+  // KRS zkir-krs/src/semantics/hashes.rs: k_rc_16
+  rule keccakRc ( 16 ) => strToBase ( #token("\"8000000000008002\"","String")::String , 16 ) [label(zkir--semantics--hashes--k_rc_16)]
+  // KRS zkir-krs/src/semantics/hashes.rs: k_rc_17
+  rule keccakRc ( 17 ) => strToBase ( #token("\"8000000000000080\"","String")::String , 16 ) [label(zkir--semantics--hashes--k_rc_17)]
+  // KRS zkir-krs/src/semantics/hashes.rs: k_rc_18
+  rule keccakRc ( 18 ) => strToBase ( #token("\"000000000000800a\"","String")::String , 16 ) [label(zkir--semantics--hashes--k_rc_18)]
+  // KRS zkir-krs/src/semantics/hashes.rs: k_rc_19
+  rule keccakRc ( 19 ) => strToBase ( #token("\"800000008000000a\"","String")::String , 16 ) [label(zkir--semantics--hashes--k_rc_19)]
+  // KRS zkir-krs/src/semantics/hashes.rs: k_rc_20
+  rule keccakRc ( 20 ) => strToBase ( #token("\"8000000080008081\"","String")::String , 16 ) [label(zkir--semantics--hashes--k_rc_20)]
+  // KRS zkir-krs/src/semantics/hashes.rs: k_rc_21
+  rule keccakRc ( 21 ) => strToBase ( #token("\"8000000000008080\"","String")::String , 16 ) [label(zkir--semantics--hashes--k_rc_21)]
+  // KRS zkir-krs/src/semantics/hashes.rs: k_rc_22
+  rule keccakRc ( 22 ) => strToBase ( #token("\"0000000080000001\"","String")::String , 16 ) [label(zkir--semantics--hashes--k_rc_22)]
+  // KRS zkir-krs/src/semantics/hashes.rs: k_rc_23
+  rule keccakRc ( 23 ) => strToBase ( #token("\"8000000080008008\"","String")::String , 16 ) [label(zkir--semantics--hashes--k_rc_23)]
+  // KRS zkir-krs/src/semantics/hashes.rs: k_rc_other
+  rule keccakRc ( _:Int ) => 0 [owise, label(zkir--semantics--hashes--k_rc_other)]
+  // KRS zkir-krs/src/semantics/hashes.rs: k_rho_00
+  rule keccakRho ( 0 ) => 0 [label(zkir--semantics--hashes--k_rho_00)]
+  // KRS zkir-krs/src/semantics/hashes.rs: k_rho_01
+  rule keccakRho ( 1 ) => 1 [label(zkir--semantics--hashes--k_rho_01)]
+  // KRS zkir-krs/src/semantics/hashes.rs: k_rho_02
+  rule keccakRho ( 2 ) => 62 [label(zkir--semantics--hashes--k_rho_02)]
+  // KRS zkir-krs/src/semantics/hashes.rs: k_rho_03
+  rule keccakRho ( 3 ) => 28 [label(zkir--semantics--hashes--k_rho_03)]
+  // KRS zkir-krs/src/semantics/hashes.rs: k_rho_04
+  rule keccakRho ( 4 ) => 27 [label(zkir--semantics--hashes--k_rho_04)]
+  // KRS zkir-krs/src/semantics/hashes.rs: k_rho_05
+  rule keccakRho ( 5 ) => 36 [label(zkir--semantics--hashes--k_rho_05)]
+  // KRS zkir-krs/src/semantics/hashes.rs: k_rho_06
+  rule keccakRho ( 6 ) => 44 [label(zkir--semantics--hashes--k_rho_06)]
+  // KRS zkir-krs/src/semantics/hashes.rs: k_rho_07
+  rule keccakRho ( 7 ) => 6 [label(zkir--semantics--hashes--k_rho_07)]
+  // KRS zkir-krs/src/semantics/hashes.rs: k_rho_08
+  rule keccakRho ( 8 ) => 55 [label(zkir--semantics--hashes--k_rho_08)]
+  // KRS zkir-krs/src/semantics/hashes.rs: k_rho_09
+  rule keccakRho ( 9 ) => 20 [label(zkir--semantics--hashes--k_rho_09)]
+  // KRS zkir-krs/src/semantics/hashes.rs: k_rho_10
+  rule keccakRho ( 10 ) => 3 [label(zkir--semantics--hashes--k_rho_10)]
+  // KRS zkir-krs/src/semantics/hashes.rs: k_rho_11
+  rule keccakRho ( 11 ) => 10 [label(zkir--semantics--hashes--k_rho_11)]
+  // KRS zkir-krs/src/semantics/hashes.rs: k_rho_12
+  rule keccakRho ( 12 ) => 43 [label(zkir--semantics--hashes--k_rho_12)]
+  // KRS zkir-krs/src/semantics/hashes.rs: k_rho_13
+  rule keccakRho ( 13 ) => 25 [label(zkir--semantics--hashes--k_rho_13)]
+  // KRS zkir-krs/src/semantics/hashes.rs: k_rho_14
+  rule keccakRho ( 14 ) => 39 [label(zkir--semantics--hashes--k_rho_14)]
+  // KRS zkir-krs/src/semantics/hashes.rs: k_rho_15
+  rule keccakRho ( 15 ) => 41 [label(zkir--semantics--hashes--k_rho_15)]
+  // KRS zkir-krs/src/semantics/hashes.rs: k_rho_16
+  rule keccakRho ( 16 ) => 45 [label(zkir--semantics--hashes--k_rho_16)]
+  // KRS zkir-krs/src/semantics/hashes.rs: k_rho_17
+  rule keccakRho ( 17 ) => 15 [label(zkir--semantics--hashes--k_rho_17)]
+  // KRS zkir-krs/src/semantics/hashes.rs: k_rho_18
+  rule keccakRho ( 18 ) => 21 [label(zkir--semantics--hashes--k_rho_18)]
+  // KRS zkir-krs/src/semantics/hashes.rs: k_rho_19
+  rule keccakRho ( 19 ) => 8 [label(zkir--semantics--hashes--k_rho_19)]
+  // KRS zkir-krs/src/semantics/hashes.rs: k_rho_20
+  rule keccakRho ( 20 ) => 18 [label(zkir--semantics--hashes--k_rho_20)]
+  // KRS zkir-krs/src/semantics/hashes.rs: k_rho_21
+  rule keccakRho ( 21 ) => 2 [label(zkir--semantics--hashes--k_rho_21)]
+  // KRS zkir-krs/src/semantics/hashes.rs: k_rho_22
+  rule keccakRho ( 22 ) => 61 [label(zkir--semantics--hashes--k_rho_22)]
+  // KRS zkir-krs/src/semantics/hashes.rs: k_rho_23
+  rule keccakRho ( 23 ) => 56 [label(zkir--semantics--hashes--k_rho_23)]
+  // KRS zkir-krs/src/semantics/hashes.rs: k_rho_24
+  rule keccakRho ( 24 ) => 14 [label(zkir--semantics--hashes--k_rho_24)]
+  // KRS zkir-krs/src/semantics/hashes.rs: k_rho_other
+  rule keccakRho ( _:Int ) => 0 [owise, label(zkir--semantics--hashes--k_rho_other)]
+  // KRS zkir-krs/src/semantics/hashes.rs: KeccakAbsorbBlock, branch 1
+  rule keccakAbsorbBlock ( Lane:Int , _:IntList , St:Map ) => St:Map
+    requires Lane:Int >=Int 17 [label(zkir--semantics--hashes--keccak_absorb_block_1)]
+  // KRS zkir-krs/src/semantics/hashes.rs: KeccakAbsorbBlock, branch 2
+  rule keccakAbsorbBlock ( Lane:Int , Block:IntList , St:Map ) => keccakAbsorbBlock ( Lane:Int +Int 1 , dropIntList ( 8 , Block:IntList ) , St:Map [ Lane:Int <- mapGetInt ( St:Map , Lane:Int ) xorInt leBytesToIntRaw ( takeIntList ( 8 , Block:IntList ) , 0 , 0 ) ] )
+    requires notBool (Lane:Int >=Int 17) [label(zkir--semantics--hashes--keccak_absorb_block_2)]
+  // KRS zkir-krs/src/semantics/hashes.rs: KeccakApplyTheta, branch 1
+  rule keccakApplyTheta ( Idx:Int , _:Map , _:Map , Out:Map ) => Out:Map
+    requires Idx:Int >=Int 25 [label(zkir--semantics--hashes--keccak_apply_theta_1)]
+  // KRS zkir-krs/src/semantics/hashes.rs: KeccakApplyTheta, branch 2
+  rule keccakApplyTheta ( Idx:Int , St:Map , C:Map , Out:Map ) => keccakApplyTheta ( Idx:Int +Int 1 , St:Map , C:Map , Out:Map [ Idx:Int <- mapGetInt ( St:Map , Idx:Int ) xorInt keccakThetaD ( C:Map , Idx:Int modInt 5 ) ] )
+    requires notBool (Idx:Int >=Int 25) [label(zkir--semantics--hashes--keccak_apply_theta_2)]
+  // KRS zkir-krs/src/semantics/hashes.rs: KeccakChi, branch 1
+  rule keccakChi ( Idx:Int , _:Map , Out:Map ) => Out:Map
+    requires Idx:Int >=Int 25 [label(zkir--semantics--hashes--keccak_chi_1)]
+  // KRS zkir-krs/src/semantics/hashes.rs: KeccakChi, branch 2
+  rule keccakChi ( Idx:Int , B:Map , Out:Map ) => keccakChi ( Idx:Int +Int 1 , B:Map , keccakChiWrite ( Idx:Int , Idx:Int modInt 5 , Idx:Int divInt 5 , B:Map , Out:Map ) )
+    requires notBool (Idx:Int >=Int 25) [label(zkir--semantics--hashes--keccak_chi_2)]
+  // KRS zkir-krs/src/semantics/hashes.rs: KeccakChiWrite
+  rule keccakChiWrite ( Idx:Int , X:Int , Y:Int , B:Map , Out:Map ) => Out:Map [ Idx:Int <- mapGetInt ( B:Map , Idx:Int ) xorInt ((mapGetInt ( B:Map , ((X:Int +Int 1) modInt 5) +Int (5 *Int Y:Int) ) xorInt mask64 ( )) &Int mapGetInt ( B:Map , ((X:Int +Int 2) modInt 5) +Int (5 *Int Y:Int) )) ] [label(zkir--semantics--hashes--keccak_chi_write)]
+  // KRS zkir-krs/src/semantics/hashes.rs: KeccakColParity
+  rule keccakColParity ( St:Map , X:Int ) => (((mapGetInt ( St:Map , X:Int ) xorInt mapGetInt ( St:Map , X:Int +Int 5 )) xorInt mapGetInt ( St:Map , X:Int +Int 10 )) xorInt mapGetInt ( St:Map , X:Int +Int 15 )) xorInt mapGetInt ( St:Map , X:Int +Int 20 ) [label(zkir--semantics--hashes--keccak_col_parity)]
+  // KRS zkir-krs/src/semantics/hashes.rs: KeccakComputeC, branch 1
+  rule keccakComputeC ( X:Int , _:Map , C:Map ) => C:Map
+    requires X:Int >=Int 5 [label(zkir--semantics--hashes--keccak_compute_c_1)]
+  // KRS zkir-krs/src/semantics/hashes.rs: KeccakComputeC, branch 2
+  rule keccakComputeC ( X:Int , St:Map , C:Map ) => keccakComputeC ( X:Int +Int 1 , St:Map , C:Map [ X:Int <- keccakColParity ( St:Map , X:Int ) ] )
+    requires notBool (X:Int >=Int 5) [label(zkir--semantics--hashes--keccak_compute_c_2)]
+  // KRS zkir-krs/src/semantics/hashes.rs: KeccakIota
+  rule keccakIota ( R:Int , St:Map ) => St:Map [ 0 <- mapGetInt ( St:Map , 0 ) xorInt keccakRc ( R:Int ) ] [label(zkir--semantics--hashes--keccak_iota)]
+  // KRS zkir-krs/src/semantics/hashes.rs: KeccakPad
+  rule keccakPad ( Bs:IntList ) => keccakPadRem ( Bs:IntList , intListLen ( Bs:IntList ) modInt 136 ) [label(zkir--semantics--hashes--keccak_pad)]
+  // KRS zkir-krs/src/semantics/hashes.rs: KeccakPadRem, branch 1
+  rule keccakPadRem ( Bs:IntList , Rem:Int ) => appendIntList ( Bs:IntList , # icons ( 129 , . IntList ) )
+    requires Rem:Int ==Int 135 [label(zkir--semantics--hashes--keccak_pad_rem_1)]
+  // KRS zkir-krs/src/semantics/hashes.rs: KeccakPadRem, branch 2
+  rule keccakPadRem ( Bs:IntList , Rem:Int ) => appendIntList ( Bs:IntList , # icons ( 1 , appendIntList ( repeatZeros ( 134 -Int Rem:Int ) , # icons ( 128 , . IntList ) ) ) )
+    requires notBool (Rem:Int ==Int 135) [label(zkir--semantics--hashes--keccak_pad_rem_2)]
+  // KRS zkir-krs/src/semantics/hashes.rs: keccak_pb_nil
+  rule keccakProcessBlocks ( St:Map , . IntList ) => St:Map [label(zkir--semantics--hashes--keccak_pb_nil)]
+  // KRS zkir-krs/src/semantics/hashes.rs: keccak_pb_step
+  rule keccakProcessBlocks ( St:Map , # icons ( B:Int , T:IntList ) ) => keccakProcessBlocks ( keccakPermLoop ( 0 , keccakAbsorbBlock ( 0 , takeIntList ( 136 , # icons ( B:Int , T:IntList ) ) , St:Map ) ) , dropIntList ( 136 , # icons ( B:Int , T:IntList ) ) ) [label(zkir--semantics--hashes--keccak_pb_step)]
+  // KRS zkir-krs/src/semantics/hashes.rs: KeccakPermLoop, branch 1
+  rule keccakPermLoop ( R:Int , St:Map ) => St:Map
+    requires R:Int >=Int 24 [label(zkir--semantics--hashes--keccak_perm_loop_1)]
+  // KRS zkir-krs/src/semantics/hashes.rs: KeccakPermLoop, branch 2
+  rule keccakPermLoop ( R:Int , St:Map ) => keccakPermLoop ( R:Int +Int 1 , keccakRound ( R:Int , St:Map ) )
+    requires notBool (R:Int >=Int 24) [label(zkir--semantics--hashes--keccak_perm_loop_2)]
+  // KRS zkir-krs/src/semantics/hashes.rs: KeccakRhoPi, branch 1
+  rule keccakRhoPi ( Idx:Int , _:Map , B:Map ) => B:Map
+    requires Idx:Int >=Int 25 [label(zkir--semantics--hashes--keccak_rho_pi_1)]
+  // KRS zkir-krs/src/semantics/hashes.rs: KeccakRhoPi, branch 2
+  rule keccakRhoPi ( Idx:Int , St:Map , B:Map ) => keccakRhoPi ( Idx:Int +Int 1 , St:Map , keccakRhoPiWrite ( Idx:Int modInt 5 , Idx:Int divInt 5 , rotl64 ( mapGetInt ( St:Map , Idx:Int ) , keccakRho ( Idx:Int ) ) , B:Map ) )
+    requires notBool (Idx:Int >=Int 25) [label(zkir--semantics--hashes--keccak_rho_pi_2)]
+  // KRS zkir-krs/src/semantics/hashes.rs: KeccakRhoPiWrite
+  rule keccakRhoPiWrite ( X:Int , Y:Int , Val:Int , B:Map ) => B:Map [ Y:Int +Int (5 *Int (((2 *Int X:Int) +Int (3 *Int Y:Int)) modInt 5)) <- Val:Int ] [label(zkir--semantics--hashes--keccak_rho_pi_write)]
+  // KRS zkir-krs/src/semantics/hashes.rs: KeccakRound
+  rule keccakRound ( R:Int , St:Map ) => keccakIota ( R:Int , keccakChi ( 0 , keccakRhoPi ( 0 , keccakApplyTheta ( 0 , St:Map , keccakComputeC ( 0 , St:Map , .Map ) , .Map ) , .Map ) , .Map ) ) [label(zkir--semantics--hashes--keccak_round)]
+  // KRS zkir-krs/src/semantics/hashes.rs: KeccakSqueeze32
+  rule keccakSqueeze32 ( St:Map ) => appendIntList ( intToLeBytes ( mapGetInt ( St:Map , 0 ) , 8 ) , appendIntList ( intToLeBytes ( mapGetInt ( St:Map , 1 ) , 8 ) , appendIntList ( intToLeBytes ( mapGetInt ( St:Map , 2 ) , 8 ) , intToLeBytes ( mapGetInt ( St:Map , 3 ) , 8 ) ) ) ) [label(zkir--semantics--hashes--keccak_squeeze32)]
+  // KRS zkir-krs/src/semantics/hashes.rs: KeccakThetaD
+  rule keccakThetaD ( C:Map , X:Int ) => mapGetInt ( C:Map , (X:Int +Int 4) modInt 5 ) xorInt rotl64 ( mapGetInt ( C:Map , (X:Int +Int 1) modInt 5 ) , 1 ) [label(zkir--semantics--hashes--keccak_theta_d)]
+  // KRS zkir-krs/src/semantics/hashes.rs: le_raw_cons
+  rule leBytesToIntRaw ( # icons ( B:Int , T:IntList ) , Shift:Int , Acc:Int ) => leBytesToIntRaw ( T:IntList , Shift:Int +Int 8 , Acc:Int |Int (B:Int <<Int Shift:Int) ) [label(zkir--semantics--hashes--le_raw_cons)]
+  // KRS zkir-krs/src/semantics/hashes.rs: le_raw_nil
+  rule leBytesToIntRaw ( . IntList , _:Int , Acc:Int ) => Acc:Int [label(zkir--semantics--hashes--le_raw_nil)]
+  // KRS zkir-krs/src/semantics/hashes.rs: MapGetInt
+  rule mapGetInt ( M:Map , Idx:Int ) => {M:Map [ Idx:Int ] orDefault 0}:>Int [label(zkir--semantics--hashes--map_get_int)]
+  // KRS zkir-krs/src/semantics/hashes.rs: Mask32
+  rule mask32 ( ) => 4294967295 [label(zkir--semantics--hashes--mask32)]
+  // KRS zkir-krs/src/semantics/hashes.rs: Mask64
+  rule mask64 ( ) => strToBase ( #token("\"ffffffffffffffff\"","String")::String , 16 ) [label(zkir--semantics--hashes--mask64)]
+  // KRS zkir-krs/src/semantics/hashes.rs: Rotl64, branch 1
+  rule rotl64 ( X:Int , N:Int ) => X:Int
+    requires N:Int ==Int 0 [label(zkir--semantics--hashes--rotl64_1)]
+  // KRS zkir-krs/src/semantics/hashes.rs: Rotl64, branch 2
+  rule rotl64 ( X:Int , N:Int ) => u64 ( X:Int <<Int N:Int ) |Int (X:Int >>Int (64 -Int N:Int))
+    requires notBool (N:Int ==Int 0) [label(zkir--semantics--hashes--rotl64_2)]
+  // KRS zkir-krs/src/semantics/hashes.rs: Rotr32
+  rule rotr32 ( X:Int , N:Int ) => (X:Int >>Int N:Int) |Int u32 ( X:Int <<Int (32 -Int N:Int) ) [label(zkir--semantics--hashes--rotr32)]
+  // KRS zkir-krs/src/semantics/hashes.rs: Rotr64
+  rule rotr64 ( X:Int , N:Int ) => (X:Int >>Int N:Int) |Int u64 ( X:Int <<Int (64 -Int N:Int) ) [label(zkir--semantics--hashes--rotr64)]
+  // KRS zkir-krs/src/semantics/hashes.rs: s256_add
+  rule sha256AddState ( # shaState ( A1:Int , B1:Int , C1:Int , D1:Int , E1:Int , F1:Int , G1:Int , H1:Int ) , # shaState ( A2:Int , B2:Int , C2:Int , D2:Int , E2:Int , F2:Int , G2:Int , H2:Int ) ) => # shaState ( u32 ( A1:Int +Int A2:Int ) , u32 ( B1:Int +Int B2:Int ) , u32 ( C1:Int +Int C2:Int ) , u32 ( D1:Int +Int D2:Int ) , u32 ( E1:Int +Int E2:Int ) , u32 ( F1:Int +Int F2:Int ) , u32 ( G1:Int +Int G2:Int ) , u32 ( H1:Int +Int H2:Int ) ) [label(zkir--semantics--hashes--s256_add)]
+  // KRS zkir-krs/src/semantics/hashes.rs: s256_k_00
+  rule sha256K ( 0 ) => 1116352408 [label(zkir--semantics--hashes--s256_k_00)]
+  // KRS zkir-krs/src/semantics/hashes.rs: s256_k_01
+  rule sha256K ( 1 ) => 1899447441 [label(zkir--semantics--hashes--s256_k_01)]
+  // KRS zkir-krs/src/semantics/hashes.rs: s256_k_02
+  rule sha256K ( 2 ) => 3049323471 [label(zkir--semantics--hashes--s256_k_02)]
+  // KRS zkir-krs/src/semantics/hashes.rs: s256_k_03
+  rule sha256K ( 3 ) => 3921009573 [label(zkir--semantics--hashes--s256_k_03)]
+  // KRS zkir-krs/src/semantics/hashes.rs: s256_k_04
+  rule sha256K ( 4 ) => 961987163 [label(zkir--semantics--hashes--s256_k_04)]
+  // KRS zkir-krs/src/semantics/hashes.rs: s256_k_05
+  rule sha256K ( 5 ) => 1508970993 [label(zkir--semantics--hashes--s256_k_05)]
+  // KRS zkir-krs/src/semantics/hashes.rs: s256_k_06
+  rule sha256K ( 6 ) => 2453635748 [label(zkir--semantics--hashes--s256_k_06)]
+  // KRS zkir-krs/src/semantics/hashes.rs: s256_k_07
+  rule sha256K ( 7 ) => 2870763221 [label(zkir--semantics--hashes--s256_k_07)]
+  // KRS zkir-krs/src/semantics/hashes.rs: s256_k_08
+  rule sha256K ( 8 ) => 3624381080 [label(zkir--semantics--hashes--s256_k_08)]
+  // KRS zkir-krs/src/semantics/hashes.rs: s256_k_09
+  rule sha256K ( 9 ) => 310598401 [label(zkir--semantics--hashes--s256_k_09)]
+  // KRS zkir-krs/src/semantics/hashes.rs: s256_k_10
+  rule sha256K ( 10 ) => 607225278 [label(zkir--semantics--hashes--s256_k_10)]
+  // KRS zkir-krs/src/semantics/hashes.rs: s256_k_11
+  rule sha256K ( 11 ) => 1426881987 [label(zkir--semantics--hashes--s256_k_11)]
+  // KRS zkir-krs/src/semantics/hashes.rs: s256_k_12
+  rule sha256K ( 12 ) => 1925078388 [label(zkir--semantics--hashes--s256_k_12)]
+  // KRS zkir-krs/src/semantics/hashes.rs: s256_k_13
+  rule sha256K ( 13 ) => 2162078206 [label(zkir--semantics--hashes--s256_k_13)]
+  // KRS zkir-krs/src/semantics/hashes.rs: s256_k_14
+  rule sha256K ( 14 ) => 2614888103 [label(zkir--semantics--hashes--s256_k_14)]
+  // KRS zkir-krs/src/semantics/hashes.rs: s256_k_15
+  rule sha256K ( 15 ) => 3248222580 [label(zkir--semantics--hashes--s256_k_15)]
+  // KRS zkir-krs/src/semantics/hashes.rs: s256_k_16
+  rule sha256K ( 16 ) => 3835390401 [label(zkir--semantics--hashes--s256_k_16)]
+  // KRS zkir-krs/src/semantics/hashes.rs: s256_k_17
+  rule sha256K ( 17 ) => 4022224774 [label(zkir--semantics--hashes--s256_k_17)]
+  // KRS zkir-krs/src/semantics/hashes.rs: s256_k_18
+  rule sha256K ( 18 ) => 264347078 [label(zkir--semantics--hashes--s256_k_18)]
+  // KRS zkir-krs/src/semantics/hashes.rs: s256_k_19
+  rule sha256K ( 19 ) => 604807628 [label(zkir--semantics--hashes--s256_k_19)]
+  // KRS zkir-krs/src/semantics/hashes.rs: s256_k_20
+  rule sha256K ( 20 ) => 770255983 [label(zkir--semantics--hashes--s256_k_20)]
+  // KRS zkir-krs/src/semantics/hashes.rs: s256_k_21
+  rule sha256K ( 21 ) => 1249150122 [label(zkir--semantics--hashes--s256_k_21)]
+  // KRS zkir-krs/src/semantics/hashes.rs: s256_k_22
+  rule sha256K ( 22 ) => 1555081692 [label(zkir--semantics--hashes--s256_k_22)]
+  // KRS zkir-krs/src/semantics/hashes.rs: s256_k_23
+  rule sha256K ( 23 ) => 1996064986 [label(zkir--semantics--hashes--s256_k_23)]
+  // KRS zkir-krs/src/semantics/hashes.rs: s256_k_24
+  rule sha256K ( 24 ) => 2554220882 [label(zkir--semantics--hashes--s256_k_24)]
+  // KRS zkir-krs/src/semantics/hashes.rs: s256_k_25
+  rule sha256K ( 25 ) => 2821834349 [label(zkir--semantics--hashes--s256_k_25)]
+  // KRS zkir-krs/src/semantics/hashes.rs: s256_k_26
+  rule sha256K ( 26 ) => 2952996808 [label(zkir--semantics--hashes--s256_k_26)]
+  // KRS zkir-krs/src/semantics/hashes.rs: s256_k_27
+  rule sha256K ( 27 ) => 3210313671 [label(zkir--semantics--hashes--s256_k_27)]
+  // KRS zkir-krs/src/semantics/hashes.rs: s256_k_28
+  rule sha256K ( 28 ) => 3336571891 [label(zkir--semantics--hashes--s256_k_28)]
+  // KRS zkir-krs/src/semantics/hashes.rs: s256_k_29
+  rule sha256K ( 29 ) => 3584528711 [label(zkir--semantics--hashes--s256_k_29)]
+  // KRS zkir-krs/src/semantics/hashes.rs: s256_k_30
+  rule sha256K ( 30 ) => 113926993 [label(zkir--semantics--hashes--s256_k_30)]
+  // KRS zkir-krs/src/semantics/hashes.rs: s256_k_31
+  rule sha256K ( 31 ) => 338241895 [label(zkir--semantics--hashes--s256_k_31)]
+  // KRS zkir-krs/src/semantics/hashes.rs: s256_k_32
+  rule sha256K ( 32 ) => 666307205 [label(zkir--semantics--hashes--s256_k_32)]
+  // KRS zkir-krs/src/semantics/hashes.rs: s256_k_33
+  rule sha256K ( 33 ) => 773529912 [label(zkir--semantics--hashes--s256_k_33)]
+  // KRS zkir-krs/src/semantics/hashes.rs: s256_k_34
+  rule sha256K ( 34 ) => 1294757372 [label(zkir--semantics--hashes--s256_k_34)]
+  // KRS zkir-krs/src/semantics/hashes.rs: s256_k_35
+  rule sha256K ( 35 ) => 1396182291 [label(zkir--semantics--hashes--s256_k_35)]
+  // KRS zkir-krs/src/semantics/hashes.rs: s256_k_36
+  rule sha256K ( 36 ) => 1695183700 [label(zkir--semantics--hashes--s256_k_36)]
+  // KRS zkir-krs/src/semantics/hashes.rs: s256_k_37
+  rule sha256K ( 37 ) => 1986661051 [label(zkir--semantics--hashes--s256_k_37)]
+  // KRS zkir-krs/src/semantics/hashes.rs: s256_k_38
+  rule sha256K ( 38 ) => 2177026350 [label(zkir--semantics--hashes--s256_k_38)]
+  // KRS zkir-krs/src/semantics/hashes.rs: s256_k_39
+  rule sha256K ( 39 ) => 2456956037 [label(zkir--semantics--hashes--s256_k_39)]
+  // KRS zkir-krs/src/semantics/hashes.rs: s256_k_40
+  rule sha256K ( 40 ) => 2730485921 [label(zkir--semantics--hashes--s256_k_40)]
+  // KRS zkir-krs/src/semantics/hashes.rs: s256_k_41
+  rule sha256K ( 41 ) => 2820302411 [label(zkir--semantics--hashes--s256_k_41)]
+  // KRS zkir-krs/src/semantics/hashes.rs: s256_k_42
+  rule sha256K ( 42 ) => 3259730800 [label(zkir--semantics--hashes--s256_k_42)]
+  // KRS zkir-krs/src/semantics/hashes.rs: s256_k_43
+  rule sha256K ( 43 ) => 3345764771 [label(zkir--semantics--hashes--s256_k_43)]
+  // KRS zkir-krs/src/semantics/hashes.rs: s256_k_44
+  rule sha256K ( 44 ) => 3516065817 [label(zkir--semantics--hashes--s256_k_44)]
+  // KRS zkir-krs/src/semantics/hashes.rs: s256_k_45
+  rule sha256K ( 45 ) => 3600352804 [label(zkir--semantics--hashes--s256_k_45)]
+  // KRS zkir-krs/src/semantics/hashes.rs: s256_k_46
+  rule sha256K ( 46 ) => 4094571909 [label(zkir--semantics--hashes--s256_k_46)]
+  // KRS zkir-krs/src/semantics/hashes.rs: s256_k_47
+  rule sha256K ( 47 ) => 275423344 [label(zkir--semantics--hashes--s256_k_47)]
+  // KRS zkir-krs/src/semantics/hashes.rs: s256_k_48
+  rule sha256K ( 48 ) => 430227734 [label(zkir--semantics--hashes--s256_k_48)]
+  // KRS zkir-krs/src/semantics/hashes.rs: s256_k_49
+  rule sha256K ( 49 ) => 506948616 [label(zkir--semantics--hashes--s256_k_49)]
+  // KRS zkir-krs/src/semantics/hashes.rs: s256_k_50
+  rule sha256K ( 50 ) => 659060556 [label(zkir--semantics--hashes--s256_k_50)]
+  // KRS zkir-krs/src/semantics/hashes.rs: s256_k_51
+  rule sha256K ( 51 ) => 883997877 [label(zkir--semantics--hashes--s256_k_51)]
+  // KRS zkir-krs/src/semantics/hashes.rs: s256_k_52
+  rule sha256K ( 52 ) => 958139571 [label(zkir--semantics--hashes--s256_k_52)]
+  // KRS zkir-krs/src/semantics/hashes.rs: s256_k_53
+  rule sha256K ( 53 ) => 1322822218 [label(zkir--semantics--hashes--s256_k_53)]
+  // KRS zkir-krs/src/semantics/hashes.rs: s256_k_54
+  rule sha256K ( 54 ) => 1537002063 [label(zkir--semantics--hashes--s256_k_54)]
+  // KRS zkir-krs/src/semantics/hashes.rs: s256_k_55
+  rule sha256K ( 55 ) => 1747873779 [label(zkir--semantics--hashes--s256_k_55)]
+  // KRS zkir-krs/src/semantics/hashes.rs: s256_k_56
+  rule sha256K ( 56 ) => 1955562222 [label(zkir--semantics--hashes--s256_k_56)]
+  // KRS zkir-krs/src/semantics/hashes.rs: s256_k_57
+  rule sha256K ( 57 ) => 2024104815 [label(zkir--semantics--hashes--s256_k_57)]
+  // KRS zkir-krs/src/semantics/hashes.rs: s256_k_58
+  rule sha256K ( 58 ) => 2227730452 [label(zkir--semantics--hashes--s256_k_58)]
+  // KRS zkir-krs/src/semantics/hashes.rs: s256_k_59
+  rule sha256K ( 59 ) => 2361852424 [label(zkir--semantics--hashes--s256_k_59)]
+  // KRS zkir-krs/src/semantics/hashes.rs: s256_k_60
+  rule sha256K ( 60 ) => 2428436474 [label(zkir--semantics--hashes--s256_k_60)]
+  // KRS zkir-krs/src/semantics/hashes.rs: s256_k_61
+  rule sha256K ( 61 ) => 2756734187 [label(zkir--semantics--hashes--s256_k_61)]
+  // KRS zkir-krs/src/semantics/hashes.rs: s256_k_62
+  rule sha256K ( 62 ) => 3204031479 [label(zkir--semantics--hashes--s256_k_62)]
+  // KRS zkir-krs/src/semantics/hashes.rs: s256_k_63
+  rule sha256K ( 63 ) => 3329325298 [label(zkir--semantics--hashes--s256_k_63)]
+  // KRS zkir-krs/src/semantics/hashes.rs: s256_k_other
+  rule sha256K ( _:Int ) => 0 [owise, label(zkir--semantics--hashes--s256_k_other)]
+  // KRS zkir-krs/src/semantics/hashes.rs: s256_out
+  rule sha256StateToBytes ( # shaState ( A:Int , B:Int , C:Int , D:Int , E:Int , F:Int , G:Int , H:Int ) ) => appendIntList ( intToBeBytes ( A:Int , 4 ) , appendIntList ( intToBeBytes ( B:Int , 4 ) , appendIntList ( intToBeBytes ( C:Int , 4 ) , appendIntList ( intToBeBytes ( D:Int , 4 ) , appendIntList ( intToBeBytes ( E:Int , 4 ) , appendIntList ( intToBeBytes ( F:Int , 4 ) , appendIntList ( intToBeBytes ( G:Int , 4 ) , intToBeBytes ( H:Int , 4 ) ) ) ) ) ) ) ) [label(zkir--semantics--hashes--s256_out)]
+  // KRS zkir-krs/src/semantics/hashes.rs: s256_pb_nil
+  rule sha256ProcessBlocks ( St:ShaState , . IntList ) => St:ShaState [label(zkir--semantics--hashes--s256_pb_nil)]
+  // KRS zkir-krs/src/semantics/hashes.rs: s256_pb_step
+  rule sha256ProcessBlocks ( St:ShaState , # icons ( B:Int , T:IntList ) ) => sha256ProcessBlocks ( sha256AddState ( St:ShaState , sha256CompressLoop ( 0 , St:ShaState , sha256ExpandSchedule ( 16 , sha256LoadWords ( takeIntList ( 64 , # icons ( B:Int , T:IntList ) ) , 0 , .Map ) ) ) ) , dropIntList ( 64 , # icons ( B:Int , T:IntList ) ) ) [label(zkir--semantics--hashes--s256_pb_step)]
+  // KRS zkir-krs/src/semantics/hashes.rs: s256_round
+  rule sha256Round ( I:Int , # shaState ( A:Int , B:Int , C:Int , D:Int , E:Int , F:Int , G:Int , H:Int ) , Wi:Int ) => sha256RoundStep ( A:Int , B:Int , C:Int , D:Int , E:Int , F:Int , G:Int , u32 ( (((H:Int +Int ((rotr32 ( E:Int , 6 ) xorInt rotr32 ( E:Int , 11 )) xorInt rotr32 ( E:Int , 25 ))) +Int ((E:Int &Int F:Int) xorInt ((E:Int xorInt mask32 ( )) &Int G:Int))) +Int sha256K ( I:Int )) +Int Wi:Int ) , u32 ( ((rotr32 ( A:Int , 2 ) xorInt rotr32 ( A:Int , 13 )) xorInt rotr32 ( A:Int , 22 )) +Int (((A:Int &Int B:Int) xorInt (A:Int &Int C:Int)) xorInt (B:Int &Int C:Int)) ) ) [label(zkir--semantics--hashes--s256_round)]
+  // KRS zkir-krs/src/semantics/hashes.rs: s512_add
+  rule sha512AddState ( # shaState ( A1:Int , B1:Int , C1:Int , D1:Int , E1:Int , F1:Int , G1:Int , H1:Int ) , # shaState ( A2:Int , B2:Int , C2:Int , D2:Int , E2:Int , F2:Int , G2:Int , H2:Int ) ) => # shaState ( u64 ( A1:Int +Int A2:Int ) , u64 ( B1:Int +Int B2:Int ) , u64 ( C1:Int +Int C2:Int ) , u64 ( D1:Int +Int D2:Int ) , u64 ( E1:Int +Int E2:Int ) , u64 ( F1:Int +Int F2:Int ) , u64 ( G1:Int +Int G2:Int ) , u64 ( H1:Int +Int H2:Int ) ) [label(zkir--semantics--hashes--s512_add)]
+  // KRS zkir-krs/src/semantics/hashes.rs: s512_k_00
+  rule sha512K ( 0 ) => strToBase ( #token("\"428a2f98d728ae22\"","String")::String , 16 ) [label(zkir--semantics--hashes--s512_k_00)]
+  // KRS zkir-krs/src/semantics/hashes.rs: s512_k_01
+  rule sha512K ( 1 ) => strToBase ( #token("\"7137449123ef65cd\"","String")::String , 16 ) [label(zkir--semantics--hashes--s512_k_01)]
+  // KRS zkir-krs/src/semantics/hashes.rs: s512_k_02
+  rule sha512K ( 2 ) => strToBase ( #token("\"b5c0fbcfec4d3b2f\"","String")::String , 16 ) [label(zkir--semantics--hashes--s512_k_02)]
+  // KRS zkir-krs/src/semantics/hashes.rs: s512_k_03
+  rule sha512K ( 3 ) => strToBase ( #token("\"e9b5dba58189dbbc\"","String")::String , 16 ) [label(zkir--semantics--hashes--s512_k_03)]
+  // KRS zkir-krs/src/semantics/hashes.rs: s512_k_04
+  rule sha512K ( 4 ) => strToBase ( #token("\"3956c25bf348b538\"","String")::String , 16 ) [label(zkir--semantics--hashes--s512_k_04)]
+  // KRS zkir-krs/src/semantics/hashes.rs: s512_k_05
+  rule sha512K ( 5 ) => strToBase ( #token("\"59f111f1b605d019\"","String")::String , 16 ) [label(zkir--semantics--hashes--s512_k_05)]
+  // KRS zkir-krs/src/semantics/hashes.rs: s512_k_06
+  rule sha512K ( 6 ) => strToBase ( #token("\"923f82a4af194f9b\"","String")::String , 16 ) [label(zkir--semantics--hashes--s512_k_06)]
+  // KRS zkir-krs/src/semantics/hashes.rs: s512_k_07
+  rule sha512K ( 7 ) => strToBase ( #token("\"ab1c5ed5da6d8118\"","String")::String , 16 ) [label(zkir--semantics--hashes--s512_k_07)]
+  // KRS zkir-krs/src/semantics/hashes.rs: s512_k_08
+  rule sha512K ( 8 ) => strToBase ( #token("\"d807aa98a3030242\"","String")::String , 16 ) [label(zkir--semantics--hashes--s512_k_08)]
+  // KRS zkir-krs/src/semantics/hashes.rs: s512_k_09
+  rule sha512K ( 9 ) => strToBase ( #token("\"12835b0145706fbe\"","String")::String , 16 ) [label(zkir--semantics--hashes--s512_k_09)]
+  // KRS zkir-krs/src/semantics/hashes.rs: s512_k_10
+  rule sha512K ( 10 ) => strToBase ( #token("\"243185be4ee4b28c\"","String")::String , 16 ) [label(zkir--semantics--hashes--s512_k_10)]
+  // KRS zkir-krs/src/semantics/hashes.rs: s512_k_11
+  rule sha512K ( 11 ) => strToBase ( #token("\"550c7dc3d5ffb4e2\"","String")::String , 16 ) [label(zkir--semantics--hashes--s512_k_11)]
+  // KRS zkir-krs/src/semantics/hashes.rs: s512_k_12
+  rule sha512K ( 12 ) => strToBase ( #token("\"72be5d74f27b896f\"","String")::String , 16 ) [label(zkir--semantics--hashes--s512_k_12)]
+  // KRS zkir-krs/src/semantics/hashes.rs: s512_k_13
+  rule sha512K ( 13 ) => strToBase ( #token("\"80deb1fe3b1696b1\"","String")::String , 16 ) [label(zkir--semantics--hashes--s512_k_13)]
+  // KRS zkir-krs/src/semantics/hashes.rs: s512_k_14
+  rule sha512K ( 14 ) => strToBase ( #token("\"9bdc06a725c71235\"","String")::String , 16 ) [label(zkir--semantics--hashes--s512_k_14)]
+  // KRS zkir-krs/src/semantics/hashes.rs: s512_k_15
+  rule sha512K ( 15 ) => strToBase ( #token("\"c19bf174cf692694\"","String")::String , 16 ) [label(zkir--semantics--hashes--s512_k_15)]
+  // KRS zkir-krs/src/semantics/hashes.rs: s512_k_16
+  rule sha512K ( 16 ) => strToBase ( #token("\"e49b69c19ef14ad2\"","String")::String , 16 ) [label(zkir--semantics--hashes--s512_k_16)]
+  // KRS zkir-krs/src/semantics/hashes.rs: s512_k_17
+  rule sha512K ( 17 ) => strToBase ( #token("\"efbe4786384f25e3\"","String")::String , 16 ) [label(zkir--semantics--hashes--s512_k_17)]
+  // KRS zkir-krs/src/semantics/hashes.rs: s512_k_18
+  rule sha512K ( 18 ) => strToBase ( #token("\"0fc19dc68b8cd5b5\"","String")::String , 16 ) [label(zkir--semantics--hashes--s512_k_18)]
+  // KRS zkir-krs/src/semantics/hashes.rs: s512_k_19
+  rule sha512K ( 19 ) => strToBase ( #token("\"240ca1cc77ac9c65\"","String")::String , 16 ) [label(zkir--semantics--hashes--s512_k_19)]
+  // KRS zkir-krs/src/semantics/hashes.rs: s512_k_20
+  rule sha512K ( 20 ) => strToBase ( #token("\"2de92c6f592b0275\"","String")::String , 16 ) [label(zkir--semantics--hashes--s512_k_20)]
+  // KRS zkir-krs/src/semantics/hashes.rs: s512_k_21
+  rule sha512K ( 21 ) => strToBase ( #token("\"4a7484aa6ea6e483\"","String")::String , 16 ) [label(zkir--semantics--hashes--s512_k_21)]
+  // KRS zkir-krs/src/semantics/hashes.rs: s512_k_22
+  rule sha512K ( 22 ) => strToBase ( #token("\"5cb0a9dcbd41fbd4\"","String")::String , 16 ) [label(zkir--semantics--hashes--s512_k_22)]
+  // KRS zkir-krs/src/semantics/hashes.rs: s512_k_23
+  rule sha512K ( 23 ) => strToBase ( #token("\"76f988da831153b5\"","String")::String , 16 ) [label(zkir--semantics--hashes--s512_k_23)]
+  // KRS zkir-krs/src/semantics/hashes.rs: s512_k_24
+  rule sha512K ( 24 ) => strToBase ( #token("\"983e5152ee66dfab\"","String")::String , 16 ) [label(zkir--semantics--hashes--s512_k_24)]
+  // KRS zkir-krs/src/semantics/hashes.rs: s512_k_25
+  rule sha512K ( 25 ) => strToBase ( #token("\"a831c66d2db43210\"","String")::String , 16 ) [label(zkir--semantics--hashes--s512_k_25)]
+  // KRS zkir-krs/src/semantics/hashes.rs: s512_k_26
+  rule sha512K ( 26 ) => strToBase ( #token("\"b00327c898fb213f\"","String")::String , 16 ) [label(zkir--semantics--hashes--s512_k_26)]
+  // KRS zkir-krs/src/semantics/hashes.rs: s512_k_27
+  rule sha512K ( 27 ) => strToBase ( #token("\"bf597fc7beef0ee4\"","String")::String , 16 ) [label(zkir--semantics--hashes--s512_k_27)]
+  // KRS zkir-krs/src/semantics/hashes.rs: s512_k_28
+  rule sha512K ( 28 ) => strToBase ( #token("\"c6e00bf33da88fc2\"","String")::String , 16 ) [label(zkir--semantics--hashes--s512_k_28)]
+  // KRS zkir-krs/src/semantics/hashes.rs: s512_k_29
+  rule sha512K ( 29 ) => strToBase ( #token("\"d5a79147930aa725\"","String")::String , 16 ) [label(zkir--semantics--hashes--s512_k_29)]
+  // KRS zkir-krs/src/semantics/hashes.rs: s512_k_30
+  rule sha512K ( 30 ) => strToBase ( #token("\"06ca6351e003826f\"","String")::String , 16 ) [label(zkir--semantics--hashes--s512_k_30)]
+  // KRS zkir-krs/src/semantics/hashes.rs: s512_k_31
+  rule sha512K ( 31 ) => strToBase ( #token("\"142929670a0e6e70\"","String")::String , 16 ) [label(zkir--semantics--hashes--s512_k_31)]
+  // KRS zkir-krs/src/semantics/hashes.rs: s512_k_32
+  rule sha512K ( 32 ) => strToBase ( #token("\"27b70a8546d22ffc\"","String")::String , 16 ) [label(zkir--semantics--hashes--s512_k_32)]
+  // KRS zkir-krs/src/semantics/hashes.rs: s512_k_33
+  rule sha512K ( 33 ) => strToBase ( #token("\"2e1b21385c26c926\"","String")::String , 16 ) [label(zkir--semantics--hashes--s512_k_33)]
+  // KRS zkir-krs/src/semantics/hashes.rs: s512_k_34
+  rule sha512K ( 34 ) => strToBase ( #token("\"4d2c6dfc5ac42aed\"","String")::String , 16 ) [label(zkir--semantics--hashes--s512_k_34)]
+  // KRS zkir-krs/src/semantics/hashes.rs: s512_k_35
+  rule sha512K ( 35 ) => strToBase ( #token("\"53380d139d95b3df\"","String")::String , 16 ) [label(zkir--semantics--hashes--s512_k_35)]
+  // KRS zkir-krs/src/semantics/hashes.rs: s512_k_36
+  rule sha512K ( 36 ) => strToBase ( #token("\"650a73548baf63de\"","String")::String , 16 ) [label(zkir--semantics--hashes--s512_k_36)]
+  // KRS zkir-krs/src/semantics/hashes.rs: s512_k_37
+  rule sha512K ( 37 ) => strToBase ( #token("\"766a0abb3c77b2a8\"","String")::String , 16 ) [label(zkir--semantics--hashes--s512_k_37)]
+  // KRS zkir-krs/src/semantics/hashes.rs: s512_k_38
+  rule sha512K ( 38 ) => strToBase ( #token("\"81c2c92e47edaee6\"","String")::String , 16 ) [label(zkir--semantics--hashes--s512_k_38)]
+  // KRS zkir-krs/src/semantics/hashes.rs: s512_k_39
+  rule sha512K ( 39 ) => strToBase ( #token("\"92722c851482353b\"","String")::String , 16 ) [label(zkir--semantics--hashes--s512_k_39)]
+  // KRS zkir-krs/src/semantics/hashes.rs: s512_k_40
+  rule sha512K ( 40 ) => strToBase ( #token("\"a2bfe8a14cf10364\"","String")::String , 16 ) [label(zkir--semantics--hashes--s512_k_40)]
+  // KRS zkir-krs/src/semantics/hashes.rs: s512_k_41
+  rule sha512K ( 41 ) => strToBase ( #token("\"a81a664bbc423001\"","String")::String , 16 ) [label(zkir--semantics--hashes--s512_k_41)]
+  // KRS zkir-krs/src/semantics/hashes.rs: s512_k_42
+  rule sha512K ( 42 ) => strToBase ( #token("\"c24b8b70d0f89791\"","String")::String , 16 ) [label(zkir--semantics--hashes--s512_k_42)]
+  // KRS zkir-krs/src/semantics/hashes.rs: s512_k_43
+  rule sha512K ( 43 ) => strToBase ( #token("\"c76c51a30654be30\"","String")::String , 16 ) [label(zkir--semantics--hashes--s512_k_43)]
+  // KRS zkir-krs/src/semantics/hashes.rs: s512_k_44
+  rule sha512K ( 44 ) => strToBase ( #token("\"d192e819d6ef5218\"","String")::String , 16 ) [label(zkir--semantics--hashes--s512_k_44)]
+  // KRS zkir-krs/src/semantics/hashes.rs: s512_k_45
+  rule sha512K ( 45 ) => strToBase ( #token("\"d69906245565a910\"","String")::String , 16 ) [label(zkir--semantics--hashes--s512_k_45)]
+  // KRS zkir-krs/src/semantics/hashes.rs: s512_k_46
+  rule sha512K ( 46 ) => strToBase ( #token("\"f40e35855771202a\"","String")::String , 16 ) [label(zkir--semantics--hashes--s512_k_46)]
+  // KRS zkir-krs/src/semantics/hashes.rs: s512_k_47
+  rule sha512K ( 47 ) => strToBase ( #token("\"106aa07032bbd1b8\"","String")::String , 16 ) [label(zkir--semantics--hashes--s512_k_47)]
+  // KRS zkir-krs/src/semantics/hashes.rs: s512_k_48
+  rule sha512K ( 48 ) => strToBase ( #token("\"19a4c116b8d2d0c8\"","String")::String , 16 ) [label(zkir--semantics--hashes--s512_k_48)]
+  // KRS zkir-krs/src/semantics/hashes.rs: s512_k_49
+  rule sha512K ( 49 ) => strToBase ( #token("\"1e376c085141ab53\"","String")::String , 16 ) [label(zkir--semantics--hashes--s512_k_49)]
+  // KRS zkir-krs/src/semantics/hashes.rs: s512_k_50
+  rule sha512K ( 50 ) => strToBase ( #token("\"2748774cdf8eeb99\"","String")::String , 16 ) [label(zkir--semantics--hashes--s512_k_50)]
+  // KRS zkir-krs/src/semantics/hashes.rs: s512_k_51
+  rule sha512K ( 51 ) => strToBase ( #token("\"34b0bcb5e19b48a8\"","String")::String , 16 ) [label(zkir--semantics--hashes--s512_k_51)]
+  // KRS zkir-krs/src/semantics/hashes.rs: s512_k_52
+  rule sha512K ( 52 ) => strToBase ( #token("\"391c0cb3c5c95a63\"","String")::String , 16 ) [label(zkir--semantics--hashes--s512_k_52)]
+  // KRS zkir-krs/src/semantics/hashes.rs: s512_k_53
+  rule sha512K ( 53 ) => strToBase ( #token("\"4ed8aa4ae3418acb\"","String")::String , 16 ) [label(zkir--semantics--hashes--s512_k_53)]
+  // KRS zkir-krs/src/semantics/hashes.rs: s512_k_54
+  rule sha512K ( 54 ) => strToBase ( #token("\"5b9cca4f7763e373\"","String")::String , 16 ) [label(zkir--semantics--hashes--s512_k_54)]
+  // KRS zkir-krs/src/semantics/hashes.rs: s512_k_55
+  rule sha512K ( 55 ) => strToBase ( #token("\"682e6ff3d6b2b8a3\"","String")::String , 16 ) [label(zkir--semantics--hashes--s512_k_55)]
+  // KRS zkir-krs/src/semantics/hashes.rs: s512_k_56
+  rule sha512K ( 56 ) => strToBase ( #token("\"748f82ee5defb2fc\"","String")::String , 16 ) [label(zkir--semantics--hashes--s512_k_56)]
+  // KRS zkir-krs/src/semantics/hashes.rs: s512_k_57
+  rule sha512K ( 57 ) => strToBase ( #token("\"78a5636f43172f60\"","String")::String , 16 ) [label(zkir--semantics--hashes--s512_k_57)]
+  // KRS zkir-krs/src/semantics/hashes.rs: s512_k_58
+  rule sha512K ( 58 ) => strToBase ( #token("\"84c87814a1f0ab72\"","String")::String , 16 ) [label(zkir--semantics--hashes--s512_k_58)]
+  // KRS zkir-krs/src/semantics/hashes.rs: s512_k_59
+  rule sha512K ( 59 ) => strToBase ( #token("\"8cc702081a6439ec\"","String")::String , 16 ) [label(zkir--semantics--hashes--s512_k_59)]
+  // KRS zkir-krs/src/semantics/hashes.rs: s512_k_60
+  rule sha512K ( 60 ) => strToBase ( #token("\"90befffa23631e28\"","String")::String , 16 ) [label(zkir--semantics--hashes--s512_k_60)]
+  // KRS zkir-krs/src/semantics/hashes.rs: s512_k_61
+  rule sha512K ( 61 ) => strToBase ( #token("\"a4506cebde82bde9\"","String")::String , 16 ) [label(zkir--semantics--hashes--s512_k_61)]
+  // KRS zkir-krs/src/semantics/hashes.rs: s512_k_62
+  rule sha512K ( 62 ) => strToBase ( #token("\"bef9a3f7b2c67915\"","String")::String , 16 ) [label(zkir--semantics--hashes--s512_k_62)]
+  // KRS zkir-krs/src/semantics/hashes.rs: s512_k_63
+  rule sha512K ( 63 ) => strToBase ( #token("\"c67178f2e372532b\"","String")::String , 16 ) [label(zkir--semantics--hashes--s512_k_63)]
+  // KRS zkir-krs/src/semantics/hashes.rs: s512_k_64
+  rule sha512K ( 64 ) => strToBase ( #token("\"ca273eceea26619c\"","String")::String , 16 ) [label(zkir--semantics--hashes--s512_k_64)]
+  // KRS zkir-krs/src/semantics/hashes.rs: s512_k_65
+  rule sha512K ( 65 ) => strToBase ( #token("\"d186b8c721c0c207\"","String")::String , 16 ) [label(zkir--semantics--hashes--s512_k_65)]
+  // KRS zkir-krs/src/semantics/hashes.rs: s512_k_66
+  rule sha512K ( 66 ) => strToBase ( #token("\"eada7dd6cde0eb1e\"","String")::String , 16 ) [label(zkir--semantics--hashes--s512_k_66)]
+  // KRS zkir-krs/src/semantics/hashes.rs: s512_k_67
+  rule sha512K ( 67 ) => strToBase ( #token("\"f57d4f7fee6ed178\"","String")::String , 16 ) [label(zkir--semantics--hashes--s512_k_67)]
+  // KRS zkir-krs/src/semantics/hashes.rs: s512_k_68
+  rule sha512K ( 68 ) => strToBase ( #token("\"06f067aa72176fba\"","String")::String , 16 ) [label(zkir--semantics--hashes--s512_k_68)]
+  // KRS zkir-krs/src/semantics/hashes.rs: s512_k_69
+  rule sha512K ( 69 ) => strToBase ( #token("\"0a637dc5a2c898a6\"","String")::String , 16 ) [label(zkir--semantics--hashes--s512_k_69)]
+  // KRS zkir-krs/src/semantics/hashes.rs: s512_k_70
+  rule sha512K ( 70 ) => strToBase ( #token("\"113f9804bef90dae\"","String")::String , 16 ) [label(zkir--semantics--hashes--s512_k_70)]
+  // KRS zkir-krs/src/semantics/hashes.rs: s512_k_71
+  rule sha512K ( 71 ) => strToBase ( #token("\"1b710b35131c471b\"","String")::String , 16 ) [label(zkir--semantics--hashes--s512_k_71)]
+  // KRS zkir-krs/src/semantics/hashes.rs: s512_k_72
+  rule sha512K ( 72 ) => strToBase ( #token("\"28db77f523047d84\"","String")::String , 16 ) [label(zkir--semantics--hashes--s512_k_72)]
+  // KRS zkir-krs/src/semantics/hashes.rs: s512_k_73
+  rule sha512K ( 73 ) => strToBase ( #token("\"32caab7b40c72493\"","String")::String , 16 ) [label(zkir--semantics--hashes--s512_k_73)]
+  // KRS zkir-krs/src/semantics/hashes.rs: s512_k_74
+  rule sha512K ( 74 ) => strToBase ( #token("\"3c9ebe0a15c9bebc\"","String")::String , 16 ) [label(zkir--semantics--hashes--s512_k_74)]
+  // KRS zkir-krs/src/semantics/hashes.rs: s512_k_75
+  rule sha512K ( 75 ) => strToBase ( #token("\"431d67c49c100d4c\"","String")::String , 16 ) [label(zkir--semantics--hashes--s512_k_75)]
+  // KRS zkir-krs/src/semantics/hashes.rs: s512_k_76
+  rule sha512K ( 76 ) => strToBase ( #token("\"4cc5d4becb3e42b6\"","String")::String , 16 ) [label(zkir--semantics--hashes--s512_k_76)]
+  // KRS zkir-krs/src/semantics/hashes.rs: s512_k_77
+  rule sha512K ( 77 ) => strToBase ( #token("\"597f299cfc657e2a\"","String")::String , 16 ) [label(zkir--semantics--hashes--s512_k_77)]
+  // KRS zkir-krs/src/semantics/hashes.rs: s512_k_78
+  rule sha512K ( 78 ) => strToBase ( #token("\"5fcb6fab3ad6faec\"","String")::String , 16 ) [label(zkir--semantics--hashes--s512_k_78)]
+  // KRS zkir-krs/src/semantics/hashes.rs: s512_k_79
+  rule sha512K ( 79 ) => strToBase ( #token("\"6c44198c4a475817\"","String")::String , 16 ) [label(zkir--semantics--hashes--s512_k_79)]
+  // KRS zkir-krs/src/semantics/hashes.rs: s512_k_other
+  rule sha512K ( _:Int ) => 0 [owise, label(zkir--semantics--hashes--s512_k_other)]
+  // KRS zkir-krs/src/semantics/hashes.rs: s512_out
+  rule sha512StateToBytes ( # shaState ( A:Int , B:Int , C:Int , D:Int , E:Int , F:Int , G:Int , H:Int ) ) => appendIntList ( intToBeBytes ( A:Int , 8 ) , appendIntList ( intToBeBytes ( B:Int , 8 ) , appendIntList ( intToBeBytes ( C:Int , 8 ) , appendIntList ( intToBeBytes ( D:Int , 8 ) , appendIntList ( intToBeBytes ( E:Int , 8 ) , appendIntList ( intToBeBytes ( F:Int , 8 ) , appendIntList ( intToBeBytes ( G:Int , 8 ) , intToBeBytes ( H:Int , 8 ) ) ) ) ) ) ) ) [label(zkir--semantics--hashes--s512_out)]
+  // KRS zkir-krs/src/semantics/hashes.rs: s512_pb_nil
+  rule sha512ProcessBlocks ( St:ShaState , . IntList ) => St:ShaState [label(zkir--semantics--hashes--s512_pb_nil)]
+  // KRS zkir-krs/src/semantics/hashes.rs: s512_pb_step
+  rule sha512ProcessBlocks ( St:ShaState , # icons ( B:Int , T:IntList ) ) => sha512ProcessBlocks ( sha512AddState ( St:ShaState , sha512CompressLoop ( 0 , St:ShaState , sha512ExpandSchedule ( 16 , sha512LoadWords ( takeIntList ( 128 , # icons ( B:Int , T:IntList ) ) , 0 , .Map ) ) ) ) , dropIntList ( 128 , # icons ( B:Int , T:IntList ) ) ) [label(zkir--semantics--hashes--s512_pb_step)]
+  // KRS zkir-krs/src/semantics/hashes.rs: s512_round
+  rule sha512Round ( I:Int , # shaState ( A:Int , B:Int , C:Int , D:Int , E:Int , F:Int , G:Int , H:Int ) , Wi:Int ) => sha512RoundStep ( A:Int , B:Int , C:Int , D:Int , E:Int , F:Int , G:Int , u64 ( (((H:Int +Int ((rotr64 ( E:Int , 14 ) xorInt rotr64 ( E:Int , 18 )) xorInt rotr64 ( E:Int , 41 ))) +Int ((E:Int &Int F:Int) xorInt ((E:Int xorInt mask64 ( )) &Int G:Int))) +Int sha512K ( I:Int )) +Int Wi:Int ) , u64 ( ((rotr64 ( A:Int , 28 ) xorInt rotr64 ( A:Int , 34 )) xorInt rotr64 ( A:Int , 39 )) +Int (((A:Int &Int B:Int) xorInt (A:Int &Int C:Int)) xorInt (B:Int &Int C:Int)) ) ) [label(zkir--semantics--hashes--s512_round)]
+  // KRS zkir-krs/src/semantics/hashes.rs: Sha256CompressLoop, branch 1
+  rule sha256CompressLoop ( I:Int , St:ShaState , _:Map ) => St:ShaState
+    requires I:Int >=Int 64 [label(zkir--semantics--hashes--sha256_compress_loop_1)]
+  // KRS zkir-krs/src/semantics/hashes.rs: Sha256CompressLoop, branch 2
+  rule sha256CompressLoop ( I:Int , St:ShaState , W:Map ) => sha256CompressLoop ( I:Int +Int 1 , sha256Round ( I:Int , St:ShaState , mapGetInt ( W:Map , I:Int ) ) , W:Map )
+    requires notBool (I:Int >=Int 64) [label(zkir--semantics--hashes--sha256_compress_loop_2)]
+  // KRS zkir-krs/src/semantics/hashes.rs: Sha256ExpandSchedule, branch 1
+  rule sha256ExpandSchedule ( Idx:Int , W:Map ) => W:Map
+    requires Idx:Int >=Int 64 [label(zkir--semantics--hashes--sha256_expand_schedule_1)]
+  // KRS zkir-krs/src/semantics/hashes.rs: Sha256ExpandSchedule, branch 2
+  rule sha256ExpandSchedule ( Idx:Int , W:Map ) => sha256ExpandSchedule ( Idx:Int +Int 1 , W:Map [ Idx:Int <- sha256ScheduleWord ( mapGetInt ( W:Map , Idx:Int -Int 16 ) , mapGetInt ( W:Map , Idx:Int -Int 15 ) , mapGetInt ( W:Map , Idx:Int -Int 7 ) , mapGetInt ( W:Map , Idx:Int -Int 2 ) ) ] )
+    requires notBool (Idx:Int >=Int 64) [label(zkir--semantics--hashes--sha256_expand_schedule_2)]
+  // KRS zkir-krs/src/semantics/hashes.rs: Sha256LoadWords, branch 1
+  rule sha256LoadWords ( _:IntList , Idx:Int , W:Map ) => W:Map
+    requires Idx:Int >=Int 16 [label(zkir--semantics--hashes--sha256_load_words_1)]
+  // KRS zkir-krs/src/semantics/hashes.rs: Sha256LoadWords, branch 2
+  rule sha256LoadWords ( Block:IntList , Idx:Int , W:Map ) => sha256LoadWords ( dropIntList ( 4 , Block:IntList ) , Idx:Int +Int 1 , W:Map [ Idx:Int <- beBytesToInt ( takeIntList ( 4 , Block:IntList ) , 0 ) ] )
+    requires notBool (Idx:Int >=Int 16) [label(zkir--semantics--hashes--sha256_load_words_2)]
+  // KRS zkir-krs/src/semantics/hashes.rs: Sha256Pad
+  rule sha256Pad ( Bs:IntList ) => sha256PadWithLen ( Bs:IntList , intListLen ( Bs:IntList ) ) [label(zkir--semantics--hashes--sha256_pad)]
+  // KRS zkir-krs/src/semantics/hashes.rs: Sha256PadWithLen
+  rule sha256PadWithLen ( Bs:IntList , Len:Int ) => appendIntList ( Bs:IntList , # icons ( 128 , appendIntList ( repeatZeros ( (55 -Int (Len:Int modInt 64)) modInt 64 ) , intToBeBytes ( Len:Int *Int 8 , 8 ) ) ) ) [label(zkir--semantics--hashes--sha256_pad_with_len)]
+  // KRS zkir-krs/src/semantics/hashes.rs: Sha256RoundStep
+  rule sha256RoundStep ( A:Int , B:Int , C:Int , D:Int , E:Int , F:Int , G:Int , Temp1:Int , Temp2:Int ) => # shaState ( u32 ( Temp1:Int +Int Temp2:Int ) , A:Int , B:Int , C:Int , u32 ( D:Int +Int Temp1:Int ) , E:Int , F:Int , G:Int ) [label(zkir--semantics--hashes--sha256_round_step)]
+  // KRS zkir-krs/src/semantics/hashes.rs: Sha256ScheduleWord
+  rule sha256ScheduleWord ( W16:Int , W15:Int , W7:Int , W2:Int ) => u32 ( ((W16:Int +Int ((rotr32 ( W15:Int , 7 ) xorInt rotr32 ( W15:Int , 18 )) xorInt (W15:Int >>Int 3))) +Int W7:Int) +Int ((rotr32 ( W2:Int , 17 ) xorInt rotr32 ( W2:Int , 19 )) xorInt (W2:Int >>Int 10)) ) [label(zkir--semantics--hashes--sha256_schedule_word)]
+  // KRS zkir-krs/src/semantics/hashes.rs: Sha512CompressLoop, branch 1
+  rule sha512CompressLoop ( I:Int , St:ShaState , _:Map ) => St:ShaState
+    requires I:Int >=Int 80 [label(zkir--semantics--hashes--sha512_compress_loop_1)]
+  // KRS zkir-krs/src/semantics/hashes.rs: Sha512CompressLoop, branch 2
+  rule sha512CompressLoop ( I:Int , St:ShaState , W:Map ) => sha512CompressLoop ( I:Int +Int 1 , sha512Round ( I:Int , St:ShaState , mapGetInt ( W:Map , I:Int ) ) , W:Map )
+    requires notBool (I:Int >=Int 80) [label(zkir--semantics--hashes--sha512_compress_loop_2)]
+  // KRS zkir-krs/src/semantics/hashes.rs: Sha512ExpandSchedule, branch 1
+  rule sha512ExpandSchedule ( Idx:Int , W:Map ) => W:Map
+    requires Idx:Int >=Int 80 [label(zkir--semantics--hashes--sha512_expand_schedule_1)]
+  // KRS zkir-krs/src/semantics/hashes.rs: Sha512ExpandSchedule, branch 2
+  rule sha512ExpandSchedule ( Idx:Int , W:Map ) => sha512ExpandSchedule ( Idx:Int +Int 1 , W:Map [ Idx:Int <- sha512ScheduleWord ( mapGetInt ( W:Map , Idx:Int -Int 16 ) , mapGetInt ( W:Map , Idx:Int -Int 15 ) , mapGetInt ( W:Map , Idx:Int -Int 7 ) , mapGetInt ( W:Map , Idx:Int -Int 2 ) ) ] )
+    requires notBool (Idx:Int >=Int 80) [label(zkir--semantics--hashes--sha512_expand_schedule_2)]
+  // KRS zkir-krs/src/semantics/hashes.rs: Sha512LoadWords, branch 1
+  rule sha512LoadWords ( _:IntList , Idx:Int , W:Map ) => W:Map
+    requires Idx:Int >=Int 16 [label(zkir--semantics--hashes--sha512_load_words_1)]
+  // KRS zkir-krs/src/semantics/hashes.rs: Sha512LoadWords, branch 2
+  rule sha512LoadWords ( Block:IntList , Idx:Int , W:Map ) => sha512LoadWords ( dropIntList ( 8 , Block:IntList ) , Idx:Int +Int 1 , W:Map [ Idx:Int <- beBytesToInt ( takeIntList ( 8 , Block:IntList ) , 0 ) ] )
+    requires notBool (Idx:Int >=Int 16) [label(zkir--semantics--hashes--sha512_load_words_2)]
+  // KRS zkir-krs/src/semantics/hashes.rs: Sha512Pad
+  rule sha512Pad ( Bs:IntList ) => sha512PadWithLen ( Bs:IntList , intListLen ( Bs:IntList ) ) [label(zkir--semantics--hashes--sha512_pad)]
+  // KRS zkir-krs/src/semantics/hashes.rs: Sha512PadWithLen
+  rule sha512PadWithLen ( Bs:IntList , Len:Int ) => appendIntList ( Bs:IntList , # icons ( 128 , appendIntList ( repeatZeros ( (111 -Int (Len:Int modInt 128)) modInt 128 ) , intToBeBytes ( Len:Int *Int 8 , 16 ) ) ) ) [label(zkir--semantics--hashes--sha512_pad_with_len)]
+  // KRS zkir-krs/src/semantics/hashes.rs: Sha512RoundStep
+  rule sha512RoundStep ( A:Int , B:Int , C:Int , D:Int , E:Int , F:Int , G:Int , Temp1:Int , Temp2:Int ) => # shaState ( u64 ( Temp1:Int +Int Temp2:Int ) , A:Int , B:Int , C:Int , u64 ( D:Int +Int Temp1:Int ) , E:Int , F:Int , G:Int ) [label(zkir--semantics--hashes--sha512_round_step)]
+  // KRS zkir-krs/src/semantics/hashes.rs: Sha512ScheduleWord
+  rule sha512ScheduleWord ( W16:Int , W15:Int , W7:Int , W2:Int ) => u64 ( ((W16:Int +Int ((rotr64 ( W15:Int , 1 ) xorInt rotr64 ( W15:Int , 8 )) xorInt (W15:Int >>Int 7))) +Int W7:Int) +Int ((rotr64 ( W2:Int , 19 ) xorInt rotr64 ( W2:Int , 61 )) xorInt (W2:Int >>Int 6)) ) [label(zkir--semantics--hashes--sha512_schedule_word)]
+  // KRS zkir-krs/src/semantics/hashes.rs: U32
+  rule u32 ( X:Int ) => X:Int &Int mask32 ( ) [label(zkir--semantics--hashes--u32)]
+  // KRS zkir-krs/src/semantics/hashes.rs: U64
+  rule u64 ( X:Int ) => X:Int &Int mask64 ( ) [label(zkir--semantics--hashes--u64)]
   // KRS zkir-krs/src/semantics/mod.rs: lower_ie_cons
   rule lowerInputElems ( { _:KName : Name:VarStr , _:KType : Ty:ZkirType } , T:TypedInputElems ) => # dcons ( # inputDecl ( decodeVar ( Name:VarStr ) , lowerType ( Ty:ZkirType ) ) , lowerInputElems ( T:TypedInputElems ) ) [label(zkir--semantics--lower_ie_cons)]
   // KRS zkir-krs/src/semantics/mod.rs: lower_ie_one
@@ -3383,6 +4540,257 @@ module ZKIR
   rule opQueueLen ( # ocons ( _:Operand , T:OpQueue ) ) => 1 +Int opQueueLen ( T:OpQueue ) [label(zkir--semantics--oq_len_cons)]
   // KRS zkir-krs/src/semantics/mod.rs: oq_len_nil
   rule opQueueLen ( . OpQueue ) => 0 [label(zkir--semantics--oq_len_nil)]
+  // KRS zkir-krs/src/semantics/poseidon.rs: ClearCofactorJubjub
+  rule clearCofactorJubjub ( P:ZkirVal ) => clearCofactorStep2 ( curveAddPoints ( # tJubjubPoint , P:ZkirVal , P:ZkirVal ) ) [label(zkir--semantics--poseidon--clear_cofactor_jubjub)]
+  // KRS zkir-krs/src/semantics/poseidon.rs: ClearCofactorStep2
+  rule clearCofactorStep2 ( P2:ZkirVal ) => clearCofactorStep4 ( curveAddPoints ( # tJubjubPoint , P2:ZkirVal , P2:ZkirVal ) ) [label(zkir--semantics--poseidon--clear_cofactor_step2)]
+  // KRS zkir-krs/src/semantics/poseidon.rs: ClearCofactorStep4
+  rule clearCofactorStep4 ( P4:ZkirVal ) => curveAddPoints ( # tJubjubPoint , P4:ZkirVal , P4:ZkirVal ) [label(zkir--semantics--poseidon--clear_cofactor_step4)]
+  // KRS zkir-krs/src/semantics/poseidon.rs: EvalHashToCurve
+  rule evalHashToCurve ( Xs:IntList ) => hashToCurveFromState ( poseidonSqueeze2 ( Xs:IntList ) ) [label(zkir--semantics--poseidon--eval_hash_to_curve)]
+  // KRS zkir-krs/src/semantics/poseidon.rs: FrInv0, branch 1
+  rule frInv0 ( X:Int ) => 0
+    requires X:Int ==Int 0 [label(zkir--semantics--poseidon--fr_inv0_1)]
+  // KRS zkir-krs/src/semantics/poseidon.rs: FrInv0, branch 2
+  rule frInv0 ( X:Int ) => frInv ( X:Int )
+    requires notBool (X:Int ==Int 0) [label(zkir--semantics--poseidon--fr_inv0_2)]
+  // KRS zkir-krs/src/semantics/poseidon.rs: FrPow5
+  rule frPow5 ( X:Int ) => frPow5FromSq ( X:Int , frMul ( X:Int , X:Int ) ) [label(zkir--semantics--poseidon--fr_pow5)]
+  // KRS zkir-krs/src/semantics/poseidon.rs: FrPow5FromSq
+  rule frPow5FromSq ( X:Int , X2:Int ) => frMul ( frMul ( X2:Int , X2:Int ) , X:Int ) [label(zkir--semantics--poseidon--fr_pow5_from_sq)]
+  // KRS zkir-krs/src/semantics/poseidon.rs: FrSub
+  rule frSub ( A:Int , B:Int ) => modSub ( A:Int , B:Int , frModulus ( ) ) [label(zkir--semantics--poseidon--fr_sub)]
+  // KRS zkir-krs/src/semantics/poseidon.rs: h2c_state
+  rule hashToCurveFromState ( # pState ( X1:Int , X2:Int , _:Int ) ) => curveAddPoints ( # tJubjubPoint , mapToJubjub ( X1:Int ) , mapToJubjub ( X2:Int ) ) [label(zkir--semantics--poseidon--h2c_state)]
+  // KRS zkir-krs/src/semantics/poseidon.rs: IsFrSquare
+  rule isFrSquare ( X:Int ) => (X:Int ==Int 0) orElseBool (powMod ( X:Int , (frModulus ( ) -Int 1) divInt 2 , frModulus ( ) ) ==Int 1) [label(zkir--semantics--poseidon--is_fr_square)]
+  // KRS zkir-krs/src/semantics/poseidon.rs: MapToJubjub
+  rule mapToJubjub ( U:Int ) => clearCofactorJubjub ( weierstrassToEdwards ( svdwMap ( U:Int ) ) ) [label(zkir--semantics--poseidon--map_to_jubjub)]
+  // KRS zkir-krs/src/semantics/poseidon.rs: MontK
+  rule montK ( ) => strToBase ( #token("\"73eda753299d7d483339d80809a1d80553bda402fffe5bfefffffffeffff5ffd\"","String")::String , 16 ) [label(zkir--semantics--poseidon--mont_k)]
+  // KRS zkir-krs/src/semantics/poseidon.rs: MontgomeryToEdwards
+  rule montgomeryToEdwards ( Mx:Int , My:Int ) => montgomeryToEdwardsStep ( Mx:Int , My:Int , frAdd ( Mx:Int , 1 ) , frMul ( frAdd ( Mx:Int , 1 ) , My:Int ) ) [label(zkir--semantics--poseidon--montgomery_to_edwards)]
+  // KRS zkir-krs/src/semantics/poseidon.rs: MontgomeryToEdwardsFinish, branch 1
+  rule montgomeryToEdwardsFinish ( Mx:Int , _:Int , Tv1:Int , Tv2:Int , InvTv2:Int ) => # vPointAffine ( # tJubjubPoint , frMul ( frMul ( InvTv2:Int , Tv1:Int ) , Mx:Int ) , 1 )
+    requires Tv2:Int ==Int 0 [label(zkir--semantics--poseidon--montgomery_to_edwards_finish_1)]
+  // KRS zkir-krs/src/semantics/poseidon.rs: MontgomeryToEdwardsFinish, branch 2
+  rule montgomeryToEdwardsFinish ( Mx:Int , My:Int , Tv1:Int , Tv2:Int , InvTv2:Int ) => # vPointAffine ( # tJubjubPoint , frMul ( frMul ( InvTv2:Int , Tv1:Int ) , Mx:Int ) , frMul ( frMul ( InvTv2:Int , My:Int ) , frSub ( Mx:Int , 1 ) ) )
+    requires notBool (Tv2:Int ==Int 0) [label(zkir--semantics--poseidon--montgomery_to_edwards_finish_2)]
+  // KRS zkir-krs/src/semantics/poseidon.rs: MontgomeryToEdwardsStep
+  rule montgomeryToEdwardsStep ( Mx:Int , My:Int , Tv1:Int , Tv2:Int ) => montgomeryToEdwardsFinish ( Mx:Int , My:Int , Tv1:Int , Tv2:Int , frInv0 ( Tv2:Int ) ) [label(zkir--semantics--poseidon--montgomery_to_edwards_step)]
+  // KRS zkir-krs/src/semantics/poseidon.rs: p_abs_nil
+  rule poseidonAbsorb ( St:PoseidonState , . IntList ) => St:PoseidonState [label(zkir--semantics--poseidon--p_abs_nil)]
+  // KRS zkir-krs/src/semantics/poseidon.rs: p_abs_one
+  rule poseidonAbsorb ( # pState ( S0:Int , S1:Int , S2:Int ) , # icons ( A:Int , . IntList ) ) => poseidonPerm ( # pState ( frAdd ( S0:Int , A:Int ) , S1:Int , S2:Int ) ) [label(zkir--semantics--poseidon--p_abs_one)]
+  // KRS zkir-krs/src/semantics/poseidon.rs: p_abs_two
+  rule poseidonAbsorb ( # pState ( S0:Int , S1:Int , S2:Int ) , # icons ( A:Int , # icons ( B:Int , Rest:IntList ) ) ) => poseidonAbsorb ( poseidonPerm ( # pState ( frAdd ( S0:Int , A:Int ) , frAdd ( S1:Int , B:Int ) , S2:Int ) ) , Rest:IntList ) [label(zkir--semantics--poseidon--p_abs_two)]
+  // KRS zkir-krs/src/semantics/poseidon.rs: p_add_rc
+  rule poseidonAddRc ( # pState ( S0:Int , S1:Int , S2:Int ) , # pState ( C0:Int , C1:Int , C2:Int ) ) => # pState ( frAdd ( S0:Int , C0:Int ) , frAdd ( S1:Int , C1:Int ) , frAdd ( S2:Int , C2:Int ) ) [label(zkir--semantics--poseidon--p_add_rc)]
+  // KRS zkir-krs/src/semantics/poseidon.rs: p_round
+  rule poseidonApplyRound ( R:Int , # pState ( A0:Int , A1:Int , A2:Int ) ) => poseidonApplyRoundStep ( R:Int , A0:Int , A1:Int , A2:Int ) [label(zkir--semantics--poseidon--p_round)]
+  // KRS zkir-krs/src/semantics/poseidon.rs: p_s0
+  rule poseidonStateS0 ( # pState ( S0:Int , _:Int , _:Int ) ) => S0:Int [label(zkir--semantics--poseidon--p_s0)]
+  // KRS zkir-krs/src/semantics/poseidon.rs: PoseidonApplyRoundStep, branch 1
+  rule poseidonApplyRoundStep ( R:Int , A0:Int , A1:Int , A2:Int ) => poseidonMds ( frPow5 ( A0:Int ) , frPow5 ( A1:Int ) , frPow5 ( A2:Int ) )
+    requires (R:Int <Int 4) orElseBool (R:Int >=Int 64) [label(zkir--semantics--poseidon--poseidon_apply_round_step_1)]
+  // KRS zkir-krs/src/semantics/poseidon.rs: PoseidonApplyRoundStep, branch 2
+  rule poseidonApplyRoundStep ( R:Int , A0:Int , A1:Int , A2:Int ) => poseidonMds ( A0:Int , A1:Int , frPow5 ( A2:Int ) )
+    requires notBool ((R:Int <Int 4) orElseBool (R:Int >=Int 64)) [label(zkir--semantics--poseidon--poseidon_apply_round_step_2)]
+  // KRS zkir-krs/src/semantics/poseidon.rs: PoseidonHash
+  rule poseidonHash ( Xs:IntList ) => poseidonStateS0 ( poseidonAbsorb ( # pState ( 0 , 0 , intListLen ( Xs:IntList ) ) , Xs:IntList ) ) [label(zkir--semantics--poseidon--poseidon_hash)]
+  // KRS zkir-krs/src/semantics/poseidon.rs: PoseidonMds
+  rule poseidonMds ( S0:Int , S1:Int , S2:Int ) => # pState ( frAdd ( frAdd ( frMul ( strToBase ( #token("\"1b8114c381b922fd5d6d241210e2d8a68ad5744053ba9e776118de4107b51ace\"","String")::String , 16 ) , S0:Int ) , frMul ( strToBase ( #token("\"3df32e4cc4cb2ed20e5d21899cf5331775990ccaec4c09b4e3717213fcc0d763\"","String")::String , 16 ) , S1:Int ) ) , frMul ( strToBase ( #token("\"3f05c4df7a6664dabe258779bf548eb4007f33601591080b3ecd34aea0e1edc1\"","String")::String , 16 ) , S2:Int ) ) , frAdd ( frAdd ( frMul ( strToBase ( #token("\"404d21073985d14e432a4ad76d3fae06ca74314b950fe7b1d7f501cd31a8b374\"","String")::String , 16 ) , S0:Int ) , frMul ( strToBase ( #token("\"0b2cc8704264c6bd81bc620e9e524d4b73e9b2317679422ff7fa1603955649f1\"","String")::String , 16 ) , S1:Int ) ) , frMul ( strToBase ( #token("\"0fdf664da55059fa5a9388c641035d496d0bb519834348b4e2a8fc8c637f1a1f\"","String")::String , 16 ) , S2:Int ) ) , frAdd ( frAdd ( frMul ( strToBase ( #token("\"5e1d3dbecda6214343e24a47f45c5d033197ad01b65a730af95dc57e90c49140\"","String")::String , 16 ) , S0:Int ) , frMul ( strToBase ( #token("\"6bd72f9cfc53af9d931896e77ea5c61244cb6d5fae8954f37dc7b9002f5aa78a\"","String")::String , 16 ) , S1:Int ) ) , frMul ( strToBase ( #token("\"4997c5aa3a5fa07bcaf880a9054bef831effbd9cd58e46d9bb4fb88ef99de0db\"","String")::String , 16 ) , S2:Int ) ) ) [label(zkir--semantics--poseidon--poseidon_mds)]
+  // KRS zkir-krs/src/semantics/poseidon.rs: PoseidonPerm
+  rule poseidonPerm ( St:PoseidonState ) => poseidonPermLoop ( 0 , St:PoseidonState ) [label(zkir--semantics--poseidon--poseidon_perm)]
+  // KRS zkir-krs/src/semantics/poseidon.rs: PoseidonPermLoop, branch 1
+  rule poseidonPermLoop ( Round:Int , St:PoseidonState ) => St:PoseidonState
+    requires Round:Int >=Int 68 [label(zkir--semantics--poseidon--poseidon_perm_loop_1)]
+  // KRS zkir-krs/src/semantics/poseidon.rs: PoseidonPermLoop, branch 2
+  rule poseidonPermLoop ( Round:Int , St:PoseidonState ) => poseidonPermLoop ( Round:Int +Int 1 , poseidonApplyRound ( Round:Int , poseidonAddRc ( St:PoseidonState , poseidonRc ( Round:Int ) ) ) )
+    requires notBool (Round:Int >=Int 68) [label(zkir--semantics--poseidon--poseidon_perm_loop_2)]
+  // KRS zkir-krs/src/semantics/poseidon.rs: PoseidonSqueeze2
+  rule poseidonSqueeze2 ( Xs:IntList ) => poseidonAbsorb ( # pState ( 0 , 0 , pow2 ( 64 ) ) , appendIntList ( Xs:IntList , # icons ( intListLen ( Xs:IntList ) , . IntList ) ) ) [label(zkir--semantics--poseidon--poseidon_squeeze2)]
+  // KRS zkir-krs/src/semantics/poseidon.rs: rc_00
+  rule poseidonRc ( 0 ) => # pState ( strToBase ( #token("\"0a59176c702e80bde6789030868b74da429eb1495835f5d0118a2e2f65548257\"","String")::String , 16 ) , strToBase ( #token("\"1f04ee09b99d7d10cd8e8a5a5bab4bf2d304dbbf24127d23933a2a02fe51cfbd\"","String")::String , 16 ) , strToBase ( #token("\"053b0aee6a9e41f529188d639e301a4c9f1a2e780aa10c20af5280f50adc5473\"","String")::String , 16 ) ) [label(zkir--semantics--poseidon--rc_00)]
+  // KRS zkir-krs/src/semantics/poseidon.rs: rc_01
+  rule poseidonRc ( 1 ) => # pState ( strToBase ( #token("\"607fc613870d7f56e456a0c7f190fb8167eaba96e2391951aef7d48879bf3f9c\"","String")::String , 16 ) , strToBase ( #token("\"65934d47f091e18113f99939a0e34559a697ec84b5de486eb5a4cb05daa7f2fb\"","String")::String , 16 ) , strToBase ( #token("\"18e896fa20c621a98efaf9a4eed147894fec13728d5acad5a853bcd1196b63f9\"","String")::String , 16 ) ) [label(zkir--semantics--poseidon--rc_01)]
+  // KRS zkir-krs/src/semantics/poseidon.rs: rc_02
+  rule poseidonRc ( 2 ) => # pState ( strToBase ( #token("\"69fa9afcf3c3ad0017c4ed67263148c9e47a7c26814796d2e336be30a84fd950\"","String")::String , 16 ) , strToBase ( #token("\"7176d3b8287939b95c976e456bfb407b1247d3bcf972cbd78e58cfb641a9262d\"","String")::String , 16 ) , strToBase ( #token("\"036d041c5ebefe99ffc05e3b37ba7f8b41f202d7ef0b284a63e66973ddc39a01\"","String")::String , 16 ) ) [label(zkir--semantics--poseidon--rc_02)]
+  // KRS zkir-krs/src/semantics/poseidon.rs: rc_03
+  rule poseidonRc ( 3 ) => # pState ( strToBase ( #token("\"5d0542cc31de7433013b15aeb4c20921505716329ffbe5a2732d042edf0a816f\"","String")::String , 16 ) , strToBase ( #token("\"2665fb26ccc68131b804665d8913be00f2fa23b37fdeb25f42f909f2538a8c12\"","String")::String , 16 ) , strToBase ( #token("\"3ce3705a685c5889e7bb046e5c800ecb69773c31bb4d95af9d083d3c6f9a8ba7\"","String")::String , 16 ) ) [label(zkir--semantics--poseidon--rc_03)]
+  // KRS zkir-krs/src/semantics/poseidon.rs: rc_04
+  rule poseidonRc ( 4 ) => # pState ( strToBase ( #token("\"4ec6ec86094aa88efa9125e2d77416e3d4fdb7fd68c02865af1e7963d544963d\"","String")::String , 16 ) , strToBase ( #token("\"04c0b32aaec6f011dcceadee1debedf9a2abda9e84060420c2fddb51c3d7fb35\"","String")::String , 16 ) , strToBase ( #token("\"16275c9229fa151e6a220541769c55e1024d20b043ff21f84f78b4997d6afe55\"","String")::String , 16 ) ) [label(zkir--semantics--poseidon--rc_04)]
+  // KRS zkir-krs/src/semantics/poseidon.rs: rc_05
+  rule poseidonRc ( 5 ) => # pState ( strToBase ( #token("\"150813e5512f10efaf94baf57d0f8b00b4f7a93140b437b8c10327cca38b8745\"","String")::String , 16 ) , strToBase ( #token("\"5f066147b29db1e24363df569ee360ec36923304dd5df570fefd9fdbef6343c2\"","String")::String , 16 ) , strToBase ( #token("\"115ae3a31ce245ba3fcf9218725a5b20c4fb015de0ef9f5d8f7a2080716660d5\"","String")::String , 16 ) ) [label(zkir--semantics--poseidon--rc_05)]
+  // KRS zkir-krs/src/semantics/poseidon.rs: rc_06
+  rule poseidonRc ( 6 ) => # pState ( strToBase ( #token("\"3276de65c29a45f3038950c0fd5d79e3937bb2dbf2f93d69e5e14b22a414394e\"","String")::String , 16 ) , strToBase ( #token("\"4c5049800cebeb0b35f477af6855cca6133ee041cc42b62d92f8ad5ad2b548bf\"","String")::String , 16 ) , strToBase ( #token("\"252e1b549c72eaf34196c8aec67a4bba2d0f8b3d41c93057b21cdb491fae2b78\"","String")::String , 16 ) ) [label(zkir--semantics--poseidon--rc_06)]
+  // KRS zkir-krs/src/semantics/poseidon.rs: rc_07
+  rule poseidonRc ( 7 ) => # pState ( strToBase ( #token("\"5a0a0f27cfbcfe7f34695560858c35d6be3f87e74ae1c0a0edadc78379d22a7c\"","String")::String , 16 ) , strToBase ( #token("\"5aef41fe39ffbd0bfd334689e12aebf20ac198dcb30364d8b551ed86d4e01199\"","String")::String , 16 ) , strToBase ( #token("\"2ff7ee574d7a9680d4cd5d839e7fce4fbdc6693387a4566a538aeb0616da4db9\"","String")::String , 16 ) ) [label(zkir--semantics--poseidon--rc_07)]
+  // KRS zkir-krs/src/semantics/poseidon.rs: rc_08
+  rule poseidonRc ( 8 ) => # pState ( strToBase ( #token("\"599530bbbca9c7913fdedf2e426982ce05bafbb61e57b5fe4252d5a560fb7c44\"","String")::String , 16 ) , strToBase ( #token("\"594afd99c63e07410bb9a8bc21a256d4a88df20cee4568860436dd18bc6b3086\"","String")::String , 16 ) , strToBase ( #token("\"561bc2bc056a1ddbab6acf327ffcb56ac7c9b266eeb91eb48cbcbe421122bf2c\"","String")::String , 16 ) ) [label(zkir--semantics--poseidon--rc_08)]
+  // KRS zkir-krs/src/semantics/poseidon.rs: rc_09
+  rule poseidonRc ( 9 ) => # pState ( strToBase ( #token("\"44b0f629fee30f4a697371a15b9f311095f890288588a97b185053e39b03e4c0\"","String")::String , 16 ) , strToBase ( #token("\"6666bc362a7600c81b78e5d597624815e90813d942f6e4829b13ecce3f00a744\"","String")::String , 16 ) , strToBase ( #token("\"39491594d7ad80492debb00212d21c6ad3fa35f5bfe28c4a2020eb7365b77289\"","String")::String , 16 ) ) [label(zkir--semantics--poseidon--rc_09)]
+  // KRS zkir-krs/src/semantics/poseidon.rs: rc_10
+  rule poseidonRc ( 10 ) => # pState ( strToBase ( #token("\"687abaf484907604abebc0ead0263afa38ab73133269c2a856383a59fba6582c\"","String")::String , 16 ) , strToBase ( #token("\"31a920a0d66d0d377a294f24d0ffb8863773b560616a25cc6a4e6b1e7b1516ce\"","String")::String , 16 ) , strToBase ( #token("\"43d0f81a73aadd11c628f5fc5c7b67b4f844de5b3cedfedf3103a411a5884a28\"","String")::String , 16 ) ) [label(zkir--semantics--poseidon--rc_10)]
+  // KRS zkir-krs/src/semantics/poseidon.rs: rc_11
+  rule poseidonRc ( 11 ) => # pState ( strToBase ( #token("\"3eb3c82baba6cffa1871a5a4ed874d585c457a53f502e257289dd9440136b819\"","String")::String , 16 ) , strToBase ( #token("\"33196eded0bad8749bed66b6b26f69c8d75e5a257ba153ae797c6d0b50577e09\"","String")::String , 16 ) , strToBase ( #token("\"43d26aaf7d308dd37bc0731ab785e50e7a183c0ae3c6c806cad29b7a3a549811\"","String")::String , 16 ) ) [label(zkir--semantics--poseidon--rc_11)]
+  // KRS zkir-krs/src/semantics/poseidon.rs: rc_12
+  rule poseidonRc ( 12 ) => # pState ( strToBase ( #token("\"53cad4124a934629053d44d34d5f0a8c25e54c55c39f4333c2f6f15337eda387\"","String")::String , 16 ) , strToBase ( #token("\"3eafd6b777c1020af707e4f26f512bb4cc885e01e325f8c5793e1f4cd575f356\"","String")::String , 16 ) , strToBase ( #token("\"5320202ec4306a0e195bafc2e7b8e3b0669389e8ec353453b7be9040ab9f0930\"","String")::String , 16 ) ) [label(zkir--semantics--poseidon--rc_12)]
+  // KRS zkir-krs/src/semantics/poseidon.rs: rc_13
+  rule poseidonRc ( 13 ) => # pState ( strToBase ( #token("\"587b91df800f3b96b03d4e4aa99d28d6a984e31926da934d0888ad8e0d0b26b0\"","String")::String , 16 ) , strToBase ( #token("\"2bfccc7eb78758470367bba616b6f15e2553aa69e1650b001bdb88d1f3f98f82\"","String")::String , 16 ) , strToBase ( #token("\"1422f2e0c54874cf6d17b675d5ab9c20db3ce9b7d78e7f5ee12dbb3f43819d4a\"","String")::String , 16 ) ) [label(zkir--semantics--poseidon--rc_13)]
+  // KRS zkir-krs/src/semantics/poseidon.rs: rc_14
+  rule poseidonRc ( 14 ) => # pState ( strToBase ( #token("\"28fd84a2ea3a1a2f063d9fcf254042dd7183fc00c7e603cbf7152a0eb0b49c4c\"","String")::String , 16 ) , strToBase ( #token("\"28bfcd29b81c11eb13daf41fff095dfe391acf13f9d2133c238125d544114b57\"","String")::String , 16 ) , strToBase ( #token("\"5586c4c0ed8eb5ea35038bab8fa67760c98826b5090503fdcc54df70f7abff3f\"","String")::String , 16 ) ) [label(zkir--semantics--poseidon--rc_14)]
+  // KRS zkir-krs/src/semantics/poseidon.rs: rc_15
+  rule poseidonRc ( 15 ) => # pState ( strToBase ( #token("\"1209367f03ec621673155b2c65e8f34387425d23bf73e9edfa498415a68bab26\"","String")::String , 16 ) , strToBase ( #token("\"22356b2d3215f6d37dee00fd7eb23b5e7b3e8a417376bef1df790964b607b733\"","String")::String , 16 ) , strToBase ( #token("\"6c163cb4eb4d8c5fc4808135d3da4a6a09c8c0c1f2684a7f3befb040fd226672\"","String")::String , 16 ) ) [label(zkir--semantics--poseidon--rc_15)]
+  // KRS zkir-krs/src/semantics/poseidon.rs: rc_16
+  rule poseidonRc ( 16 ) => # pState ( strToBase ( #token("\"4dc3c04e25fd48f7bd3e5e4c78b495a46a6c81f295164f5d6759a09c9e48c33a\"","String")::String , 16 ) , strToBase ( #token("\"590d9df429eb3511a7196e06f669ba8836651145e9bcbaf2ada0faf9dd9ae7fb\"","String")::String , 16 ) , strToBase ( #token("\"2ff2936810a3df287b47055486d6811d13d1ff2ac6c24257b8ed94c2dbca098a\"","String")::String , 16 ) ) [label(zkir--semantics--poseidon--rc_16)]
+  // KRS zkir-krs/src/semantics/poseidon.rs: rc_17
+  rule poseidonRc ( 17 ) => # pState ( strToBase ( #token("\"5f5249a771d9e4b1c4bc95b4e2ad56e740b52f60797e3e32d178be886991fa0c\"","String")::String , 16 ) , strToBase ( #token("\"67f78e07cf6ebbee0ec4e3167db3da0e2d988d1b18e9bb54e1ba7cc34e02fb27\"","String")::String , 16 ) , strToBase ( #token("\"2b9ea3bd9788c6aa63a16b72d95e2b0061f9be1c5583d9fea0b4e9fb1bb7a762\"","String")::String , 16 ) ) [label(zkir--semantics--poseidon--rc_17)]
+  // KRS zkir-krs/src/semantics/poseidon.rs: rc_18
+  rule poseidonRc ( 18 ) => # pState ( strToBase ( #token("\"0a1baf17cbed21ccf0415f5e01d433bbbd8f0407342a67fe4a4373ebf0ee59d2\"","String")::String , 16 ) , strToBase ( #token("\"1cbfcea2eb30561de620a26b7a5e3074f856d3c90b04ee14784962efb0de7977\"","String")::String , 16 ) , strToBase ( #token("\"39c9cb51d25806804afef26848cdce06e7fc90a225c1ce9fc86fd84b8a51045f\"","String")::String , 16 ) ) [label(zkir--semantics--poseidon--rc_18)]
+  // KRS zkir-krs/src/semantics/poseidon.rs: rc_19
+  rule poseidonRc ( 19 ) => # pState ( strToBase ( #token("\"424d5e34e4c177e2899a7c2c2e7ef0432165dadca284ac55c0bfcb7288a4d9e9\"","String")::String , 16 ) , strToBase ( #token("\"3387e8c65f283718d2ba7618e01144293dd96b9fafd350bad7923e77a03c082c\"","String")::String , 16 ) , strToBase ( #token("\"6526f1247e745f8003b2121d350dd4c450bf20b7a3bfd8e627e1fd2a26c6e775\"","String")::String , 16 ) ) [label(zkir--semantics--poseidon--rc_19)]
+  // KRS zkir-krs/src/semantics/poseidon.rs: rc_20
+  rule poseidonRc ( 20 ) => # pState ( strToBase ( #token("\"22c7394ddf7126e54b7bfbefc8e99ebb18d160d0faf5cbbc5f219a4281d69dd3\"","String")::String , 16 ) , strToBase ( #token("\"2ef6ac9be994b37b69b78b0accae10921403b73366381dcb4cfd81fe2ae754a1\"","String")::String , 16 ) , strToBase ( #token("\"4be6a5c7d2f3dd4484247e7fb84e11547fd8222c3e3bed2502693c4c3175d977\"","String")::String , 16 ) ) [label(zkir--semantics--poseidon--rc_20)]
+  // KRS zkir-krs/src/semantics/poseidon.rs: rc_21
+  rule poseidonRc ( 21 ) => # pState ( strToBase ( #token("\"273aca31807ed5dc4b5bc325e153609ce7e3e070e6bb88fa29185e69288509d2\"","String")::String , 16 ) , strToBase ( #token("\"2db321cae3a1aeb323b6f5057c3a1bf9f0edcc30ab79e42ead224692567a0137\"","String")::String , 16 ) , strToBase ( #token("\"45974424f4c12e52353301a448e030ab30363687091184b970991fb1a95a88cf\"","String")::String , 16 ) ) [label(zkir--semantics--poseidon--rc_21)]
+  // KRS zkir-krs/src/semantics/poseidon.rs: rc_22
+  rule poseidonRc ( 22 ) => # pState ( strToBase ( #token("\"4dbc8f3094c0b370bfe58c8e4eb3973928d75a683adc61b364f1399d2ebe30c8\"","String")::String , 16 ) , strToBase ( #token("\"1b1c10f0e13f3c0f91a7410e1926b577905da077fb2bf95dc4ba12cc2eb5c170\"","String")::String , 16 ) , strToBase ( #token("\"1abba6997ed71e4e369be5d60ead765e73a1056ddaac586b160cab9bf172c001\"","String")::String , 16 ) ) [label(zkir--semantics--poseidon--rc_22)]
+  // KRS zkir-krs/src/semantics/poseidon.rs: rc_23
+  rule poseidonRc ( 23 ) => # pState ( strToBase ( #token("\"3ffa9ffce044d6ed784f66e27846140a5e406373b0702df67cec7e37a606146b\"","String")::String , 16 ) , strToBase ( #token("\"172d1efbd333e2e3f2ba11f51954b80f20681c9873e8a6bbfb64a2cd7cde1f3c\"","String")::String , 16 ) , strToBase ( #token("\"2544491582a91b8031491dedbaaf880b8e249c510f305766bd9c09b893d26e7e\"","String")::String , 16 ) ) [label(zkir--semantics--poseidon--rc_23)]
+  // KRS zkir-krs/src/semantics/poseidon.rs: rc_24
+  rule poseidonRc ( 24 ) => # pState ( strToBase ( #token("\"598ea1d2111de9b952a00a5ce7291a5cf39e54b1ce603d0f8134aa241672ba80\"","String")::String , 16 ) , strToBase ( #token("\"30d01564a8f6e2c8c18f31a9956bd45fab4b4cb938ed769eb32f3aef037d58e5\"","String")::String , 16 ) , strToBase ( #token("\"58e0de1ffa9f39d54f9cc5e844bb2af3c16d26ce4cd2f348076ca06f98c93ef9\"","String")::String , 16 ) ) [label(zkir--semantics--poseidon--rc_24)]
+  // KRS zkir-krs/src/semantics/poseidon.rs: rc_25
+  rule poseidonRc ( 25 ) => # pState ( strToBase ( #token("\"45b892043e1e1258e264673ea5fcf9ff49d8570c351d6cf8a488fe7f7f058bab\"","String")::String , 16 ) , strToBase ( #token("\"2b80d5a4800ede3eaff5d3fecc451b7320d22d5a211e162cac90de860b794521\"","String")::String , 16 ) , strToBase ( #token("\"419d06202b190907411d441c46ebb46405f35e4f26e9ef7458359366dfb7da17\"","String")::String , 16 ) ) [label(zkir--semantics--poseidon--rc_25)]
+  // KRS zkir-krs/src/semantics/poseidon.rs: rc_26
+  rule poseidonRc ( 26 ) => # pState ( strToBase ( #token("\"3d0755343ed409e224e18f11b7276d17373bcf0d9b949e163ab54a62d2d82d42\"","String")::String , 16 ) , strToBase ( #token("\"53cb0d8f5428a5dcaac8dbba1b9d9558c6bb7933ee656745d5ce8fd413ed1b84\"","String")::String , 16 ) , strToBase ( #token("\"0b07c5e935d3cd60cd2e366778c3fcdab47617d63649e1b8f189c94ac782d122\"","String")::String , 16 ) ) [label(zkir--semantics--poseidon--rc_26)]
+  // KRS zkir-krs/src/semantics/poseidon.rs: rc_27
+  rule poseidonRc ( 27 ) => # pState ( strToBase ( #token("\"2e5e97fa75da2aaa046697b1dd6d31c4f97aab56f5d03db898a8f2394624e738\"","String")::String , 16 ) , strToBase ( #token("\"0a048ff94cd9e028511c620e69dcf4c1ab07290eb1e7278137f086140354cafa\"","String")::String , 16 ) , strToBase ( #token("\"1743436832d1570b5282ce32c734068b8e96693f8e3537fc556b37306cb7147c\"","String")::String , 16 ) ) [label(zkir--semantics--poseidon--rc_27)]
+  // KRS zkir-krs/src/semantics/poseidon.rs: rc_28
+  rule poseidonRc ( 28 ) => # pState ( strToBase ( #token("\"28f3ea486b86e75b3c04b8cfb889e8bb688b24f29140490b295f63951707cba9\"","String")::String , 16 ) , strToBase ( #token("\"150dbfb69d9fcdf913928401b81de81c91e61be6f4cdacd7b8431e2a7d6d2eac\"","String")::String , 16 ) , strToBase ( #token("\"29ca3439450da375a0d5de427b2213742db5e0eabd2bf735243fa1295cea4402\"","String")::String , 16 ) ) [label(zkir--semantics--poseidon--rc_28)]
+  // KRS zkir-krs/src/semantics/poseidon.rs: rc_29
+  rule poseidonRc ( 29 ) => # pState ( strToBase ( #token("\"48a1b62b76a65fcbfbc8c210d7b27bf286b6cdde0cb950da215608937a664dcb\"","String")::String , 16 ) , strToBase ( #token("\"0218eb6af24341ecd69c266e697c027b4d0ae206ec6a690aa562ce223e9f38ed\"","String")::String , 16 ) , strToBase ( #token("\"09a3b38ef1e13493507815d55883ca475124a9f82bce00ede4091ddb34f3d8bc\"","String")::String , 16 ) ) [label(zkir--semantics--poseidon--rc_29)]
+  // KRS zkir-krs/src/semantics/poseidon.rs: rc_30
+  rule poseidonRc ( 30 ) => # pState ( strToBase ( #token("\"174086a2d1896a822d659c85dacfe7f85dbad9b32a8485876d6cb7f20f63881b\"","String")::String , 16 ) , strToBase ( #token("\"23fd11b6eefbf7653e1fefb8196eaa6f1d32f285241a7e351a353ba6f85ff3cf\"","String")::String , 16 ) , strToBase ( #token("\"492818ba02401999004383ccd61a90599e5e1b7703c1cc2f4dc9831405a3333b\"","String")::String , 16 ) ) [label(zkir--semantics--poseidon--rc_30)]
+  // KRS zkir-krs/src/semantics/poseidon.rs: rc_31
+  rule poseidonRc ( 31 ) => # pState ( strToBase ( #token("\"0173b8905492a145a31885b01843abf568ea3272531b097fb2bb26a8e035e725\"","String")::String , 16 ) , strToBase ( #token("\"43d57042f3bbc227af5c9bdbeef0a4d4da2f294779df27e040deb8d09888e12c\"","String")::String , 16 ) , strToBase ( #token("\"17efe956b72eec83babafac166eb141085a8b3ff611cd0d2a8136fdf837ed979\"","String")::String , 16 ) ) [label(zkir--semantics--poseidon--rc_31)]
+  // KRS zkir-krs/src/semantics/poseidon.rs: rc_32
+  rule poseidonRc ( 32 ) => # pState ( strToBase ( #token("\"026999862ad401ae317b45c227c1554ef86e5510b5092fd883d8f04aa042cf9a\"","String")::String , 16 ) , strToBase ( #token("\"07781051841804341e05dd239aaae3fb91801d1ac15655ef88e48d34bb69b85b\"","String")::String , 16 ) , strToBase ( #token("\"69461896429e17f3fa483b5bf6b000e90ecbffd7d2e082ee13d17ad81b96abc5\"","String")::String , 16 ) ) [label(zkir--semantics--poseidon--rc_32)]
+  // KRS zkir-krs/src/semantics/poseidon.rs: rc_33
+  rule poseidonRc ( 33 ) => # pState ( strToBase ( #token("\"0318eb690fbaa314b0f168ee033b365a197d89280f16bd6d4fec48b88341dd4a\"","String")::String , 16 ) , strToBase ( #token("\"23ee6efbf70b755ed68077fa25b76d560ac014d178f2d32c397af4b70433d509\"","String")::String , 16 ) , strToBase ( #token("\"6029a2c1fc7af40de77595585d4a2b2e8442455a6605e05439d1b1f5091eb0f4\"","String")::String , 16 ) ) [label(zkir--semantics--poseidon--rc_33)]
+  // KRS zkir-krs/src/semantics/poseidon.rs: rc_34
+  rule poseidonRc ( 34 ) => # pState ( strToBase ( #token("\"6585fcc2a5d8911de79473afca0a254d4e209344021cd7e0b5a5f74ec6bab5ed\"","String")::String , 16 ) , strToBase ( #token("\"6ec3a9edafd98f358ee976c1f8b72dc706db76c721119e4ab1681f7a565c241a\"","String")::String , 16 ) , strToBase ( #token("\"2c9c92022887a2eb6dcaa9c50bdbbc3d7c74fc8301b013aca8cb7d6f3a4b6fbd\"","String")::String , 16 ) ) [label(zkir--semantics--poseidon--rc_34)]
+  // KRS zkir-krs/src/semantics/poseidon.rs: rc_35
+  rule poseidonRc ( 35 ) => # pState ( strToBase ( #token("\"087fdbf07402d34f8e5e0029a10e5f838d4790775a12ce8be4b786bfd6db1b7e\"","String")::String , 16 ) , strToBase ( #token("\"05a833fddca878175baf0e07b102b45e6152ac3ac547d85e3a8d88e01b9e7400\"","String")::String , 16 ) , strToBase ( #token("\"6de15cd7bd3e51f52d023f3b9fc0ffc69ff5fcba82032eef52dc6334f7acd315\"","String")::String , 16 ) ) [label(zkir--semantics--poseidon--rc_35)]
+  // KRS zkir-krs/src/semantics/poseidon.rs: rc_36
+  rule poseidonRc ( 36 ) => # pState ( strToBase ( #token("\"2e4e3978e7aa100b0360bea6b324b1896c12b3b12b70f319d389dbd166adee91\"","String")::String , 16 ) , strToBase ( #token("\"59d46aa16cc7b82bf202f74b70d017254335b58527d8ff6a601f620eecdd6ea5\"","String")::String , 16 ) , strToBase ( #token("\"47b04fb83795a3ad5dd5ae1487feb5dc352b0b9552d7cc42e90c3ff58f2e3186\"","String")::String , 16 ) ) [label(zkir--semantics--poseidon--rc_36)]
+  // KRS zkir-krs/src/semantics/poseidon.rs: rc_37
+  rule poseidonRc ( 37 ) => # pState ( strToBase ( #token("\"72eb9aab40a2d32fa89f435af48bab23e68574d9806e339e51b0f50ea729062e\"","String")::String , 16 ) , strToBase ( #token("\"52b5ba581b504f06a6f01a1216b44d4612f266a8a7594acebe97290f563fc237\"","String")::String , 16 ) , strToBase ( #token("\"2092ffa4f7908df306f038ac0bf6a36e6ec2ae832c8513de0c870a17e0bc0960\"","String")::String , 16 ) ) [label(zkir--semantics--poseidon--rc_37)]
+  // KRS zkir-krs/src/semantics/poseidon.rs: rc_38
+  rule poseidonRc ( 38 ) => # pState ( strToBase ( #token("\"29fe3fb0741e8e21515acac5052d3e1deb6bd985d87407ab4244f2b44cde4d4d\"","String")::String , 16 ) , strToBase ( #token("\"47d889a4289ef4a67890654d3115ccac5fd67b54fdb5c38f3645ed787d1ad236\"","String")::String , 16 ) , strToBase ( #token("\"40e5e4942cebc127a0fece1450b0a5b6004b84db2f2df5edeb39d01ceb65595c\"","String")::String , 16 ) ) [label(zkir--semantics--poseidon--rc_38)]
+  // KRS zkir-krs/src/semantics/poseidon.rs: rc_39
+  rule poseidonRc ( 39 ) => # pState ( strToBase ( #token("\"56035841aac5c65986712c50b1ea963e2309d0c4c1fb80d87c3fcf3af6f4b389\"","String")::String , 16 ) , strToBase ( #token("\"261e6f4975a712e907f602b324f92b3e921f4f6d3b1c0e0b442451897806d131\"","String")::String , 16 ) , strToBase ( #token("\"18bd7110cfebbef4a49c63f1dff149dab7177d488031ac1ee46f6eda2eda4a56\"","String")::String , 16 ) ) [label(zkir--semantics--poseidon--rc_39)]
+  // KRS zkir-krs/src/semantics/poseidon.rs: rc_40
+  rule poseidonRc ( 40 ) => # pState ( strToBase ( #token("\"6c06ac407bee2048e6511c03bba020a2e0e481d324d2056b48f68eed1d604a85\"","String")::String , 16 ) , strToBase ( #token("\"4eec84a86e66bc096b39fc3b05b0cfb5cee4012adc69abafc9203b16fd56092f\"","String")::String , 16 ) , strToBase ( #token("\"70e69933021aed26a65b8082c7382d7386825e2bc42ec161aee93d10f362a1e7\"","String")::String , 16 ) ) [label(zkir--semantics--poseidon--rc_40)]
+  // KRS zkir-krs/src/semantics/poseidon.rs: rc_41
+  rule poseidonRc ( 41 ) => # pState ( strToBase ( #token("\"66636fdf9c4445eac58fa9e2711bea36cb03527358f6b730087e6fcb651350d4\"","String")::String , 16 ) , strToBase ( #token("\"4585347a49f6d01d14557ca129ceae003e3cdbb76d723e535dba9774ab09bc2c\"","String")::String , 16 ) , strToBase ( #token("\"1858cf26643ea1b60e58a69359324501ddaedf7ae41b7e2625d1b3d70abcb9fd\"","String")::String , 16 ) ) [label(zkir--semantics--poseidon--rc_41)]
+  // KRS zkir-krs/src/semantics/poseidon.rs: rc_42
+  rule poseidonRc ( 42 ) => # pState ( strToBase ( #token("\"678f451dc9831f6dcd8108aedcfb530e47eac18f226869a4adcc991136bd8afc\"","String")::String , 16 ) , strToBase ( #token("\"0e77c6cdc6c06d5d6c67646ec528589185a80566dc3f6f97accebf1a6089d552\"","String")::String , 16 ) , strToBase ( #token("\"136f33c72bbcc8b0a2d32916fc45227aacef8af8ac7dacccb37384a880fb6cb1\"","String")::String , 16 ) ) [label(zkir--semantics--poseidon--rc_42)]
+  // KRS zkir-krs/src/semantics/poseidon.rs: rc_43
+  rule poseidonRc ( 43 ) => # pState ( strToBase ( #token("\"02cafabf1acc2e27503d9a550e3a9e63a1786f0ffd7d09ac78453c722025930c\"","String")::String , 16 ) , strToBase ( #token("\"13c505ee9b01a5de1c481caa15d90621709bc6671ac0e3c5f28dd69419cc0258\"","String")::String , 16 ) , strToBase ( #token("\"633be5c877b5df79d9f9633c9f828b207d1529834dc9baa4051dcc916c640c54\"","String")::String , 16 ) ) [label(zkir--semantics--poseidon--rc_43)]
+  // KRS zkir-krs/src/semantics/poseidon.rs: rc_44
+  rule poseidonRc ( 44 ) => # pState ( strToBase ( #token("\"2910a5368e54f10a87893b684732b3f7280e97eb2cf2a32d607f932b132c86c3\"","String")::String , 16 ) , strToBase ( #token("\"5cb6ad2f1e64242ee4b3dd2816b3d02b4cdd8ded9d4e97407f4bc322a0e96559\"","String")::String , 16 ) , strToBase ( #token("\"3ef03ac708687736dd5995ef99ede54febd9085946d64024bbbb2a0f08030b0a\"","String")::String , 16 ) ) [label(zkir--semantics--poseidon--rc_44)]
+  // KRS zkir-krs/src/semantics/poseidon.rs: rc_45
+  rule poseidonRc ( 45 ) => # pState ( strToBase ( #token("\"32c2f6f28415ba957ce7737889e42cdca175c7c8e7576f660ed9b34b932c9110\"","String")::String , 16 ) , strToBase ( #token("\"2c189965a7cfdf221a8daddafeb8e875711664a9dcff920f0817973b2d1bfc54\"","String")::String , 16 ) , strToBase ( #token("\"61549e7076bc0ec827c1bc735ae788a318ee100a9d5c3a7ccb3e5d9f7f5c8cbb\"","String")::String , 16 ) ) [label(zkir--semantics--poseidon--rc_45)]
+  // KRS zkir-krs/src/semantics/poseidon.rs: rc_46
+  rule poseidonRc ( 46 ) => # pState ( strToBase ( #token("\"25d4de96dc1fb7489f81d2f3ec2c75c30a43db78940719a98c8d287112ded73c\"","String")::String , 16 ) , strToBase ( #token("\"660b191498f98f6d2d22bf5fca5a898d64575b514200b70108231132de503a87\"","String")::String , 16 ) , strToBase ( #token("\"1cc527b5ad13ce381dc3c4c568a857e345e8d1ce6a67b6b2902565cf298cbdee\"","String")::String , 16 ) ) [label(zkir--semantics--poseidon--rc_46)]
+  // KRS zkir-krs/src/semantics/poseidon.rs: rc_47
+  rule poseidonRc ( 47 ) => # pState ( strToBase ( #token("\"321ff3c8d2e92d6b1e1c2b9e79d691d604a34ad3f42a6c128df3d7f77ada1c1b\"","String")::String , 16 ) , strToBase ( #token("\"1d8f004234f9f2c1e357ac34363c594e313e5c31aa32d76fd91df895d330781f\"","String")::String , 16 ) , strToBase ( #token("\"4544d6c8fd4c78760446287d24d238ffcfc00a2896c967ee3585becfc3dcfcb7\"","String")::String , 16 ) ) [label(zkir--semantics--poseidon--rc_47)]
+  // KRS zkir-krs/src/semantics/poseidon.rs: rc_48
+  rule poseidonRc ( 48 ) => # pState ( strToBase ( #token("\"20a08d0a53248fb2bcb00e5faf8f4b4fe46d8b80253790e957204bc1fdbee339\"","String")::String , 16 ) , strToBase ( #token("\"36b5c2157325963c5e0453639ad0b521666c4722ed13bdc1e3e305cd94d76d8f\"","String")::String , 16 ) , strToBase ( #token("\"43b12f2b4650dcf172a7fde90260833a4ff3b60f8528fbd1bb6d545b49376a47\"","String")::String , 16 ) ) [label(zkir--semantics--poseidon--rc_48)]
+  // KRS zkir-krs/src/semantics/poseidon.rs: rc_49
+  rule poseidonRc ( 49 ) => # pState ( strToBase ( #token("\"01958c4c97a4591e3f3cd7f88337202b2642839d25d3847a320c3448eb45ed06\"","String")::String , 16 ) , strToBase ( #token("\"53c464393bb50b0bcbd3257a17775b5c32963af1044162db6edab928444b3e7e\"","String")::String , 16 ) , strToBase ( #token("\"483f8c118f74a356521d2b9739df85d86b65ec6aa08be9081738552ff7384841\"","String")::String , 16 ) ) [label(zkir--semantics--poseidon--rc_49)]
+  // KRS zkir-krs/src/semantics/poseidon.rs: rc_50
+  rule poseidonRc ( 50 ) => # pState ( strToBase ( #token("\"3663c6a81bd88affa99e39bda4305282fe74399d501e034a40f135eb397b7ec6\"","String")::String , 16 ) , strToBase ( #token("\"1b9fba695a3d96ba9abb42a1414e53c95e1e184b3cc26a9466f71916c8d35cab\"","String")::String , 16 ) , strToBase ( #token("\"6bb3e27e0010b3fa24a32f4f86c692b950e50ce53ed8c5efd905b9d02e6588fb\"","String")::String , 16 ) ) [label(zkir--semantics--poseidon--rc_50)]
+  // KRS zkir-krs/src/semantics/poseidon.rs: rc_51
+  rule poseidonRc ( 51 ) => # pState ( strToBase ( #token("\"53811e5c719949320ce246da6fbd361500a235d00fbf4aa0313a0c5b67b58178\"","String")::String , 16 ) , strToBase ( #token("\"593355b80017775f8041d0855320d5c416d2513e975ee91a4dab78e754968366\"","String")::String , 16 ) , strToBase ( #token("\"0b210ab63ae1ef1733f2c514891a6b805286193b33a64fa4fa6e496c38df5908\"","String")::String , 16 ) ) [label(zkir--semantics--poseidon--rc_51)]
+  // KRS zkir-krs/src/semantics/poseidon.rs: rc_52
+  rule poseidonRc ( 52 ) => # pState ( strToBase ( #token("\"26f1380e7749597603f85e7b8274358b07f11774903002a44188a810d03e27a1\"","String")::String , 16 ) , strToBase ( #token("\"0351d89c1323633277edc64f72fafc3bc70fb3bdb2a8a94df4caa6b4495775ac\"","String")::String , 16 ) , strToBase ( #token("\"39a779414a823f70b80296066480671e9d37d70623ab6c5caf04eaa971b35cef\"","String")::String , 16 ) ) [label(zkir--semantics--poseidon--rc_52)]
+  // KRS zkir-krs/src/semantics/poseidon.rs: rc_53
+  rule poseidonRc ( 53 ) => # pState ( strToBase ( #token("\"33f8e6941a0b05b77d3fc14a0952e330357851790c21f2e4bab98527f60e1dd5\"","String")::String , 16 ) , strToBase ( #token("\"3936d272db72a892f2a570f87857377a955e3cb28fe44d5f3f97eddc2d38f4dc\"","String")::String , 16 ) , strToBase ( #token("\"258483d9d19d0c37c428242a7866385923bc6365cbab50508c33154f3259e6c9\"","String")::String , 16 ) ) [label(zkir--semantics--poseidon--rc_53)]
+  // KRS zkir-krs/src/semantics/poseidon.rs: rc_54
+  rule poseidonRc ( 54 ) => # pState ( strToBase ( #token("\"7306e10dbdde898545e136808feee64d8c0749038bfa99de95479a059076fcee\"","String")::String , 16 ) , strToBase ( #token("\"3a0a3284577a03ced48b8b392feafbc57c4b5119d9efc7d1840639e74ed07fb1\"","String")::String , 16 ) , strToBase ( #token("\"4d883dca911102d3dd796b7d976be2eb9298076d925db5ed2b16b05acd01f76a\"","String")::String , 16 ) ) [label(zkir--semantics--poseidon--rc_54)]
+  // KRS zkir-krs/src/semantics/poseidon.rs: rc_55
+  rule poseidonRc ( 55 ) => # pState ( strToBase ( #token("\"27fb982b0401726a916e3b79474cf2f52c7071a7e4a71ded11d1c7547016db87\"","String")::String , 16 ) , strToBase ( #token("\"72bb4b20ab85f6fd89ed68eda04d6b90fa8ae8385e37fbba24eaa276c65ec2e6\"","String")::String , 16 ) , strToBase ( #token("\"2376bf81cbffac7a23ddf59da272d1c3c81a18eab76ceebc4d0597fb566790f2\"","String")::String , 16 ) ) [label(zkir--semantics--poseidon--rc_55)]
+  // KRS zkir-krs/src/semantics/poseidon.rs: rc_56
+  rule poseidonRc ( 56 ) => # pState ( strToBase ( #token("\"09fb7dcaa11f71989614b4dffab857fc1f3c8e92e8635f7b4ecfab3867efbcd5\"","String")::String , 16 ) , strToBase ( #token("\"37d7a76844848c0513baef999cf1e919e410bff73f017e5b3dd309afc72dd3f4\"","String")::String , 16 ) , strToBase ( #token("\"6c28ac72a608db7cb08aaa900cc863b1cf0f921f7ac10ca0a84326df8777ea61\"","String")::String , 16 ) ) [label(zkir--semantics--poseidon--rc_56)]
+  // KRS zkir-krs/src/semantics/poseidon.rs: rc_57
+  rule poseidonRc ( 57 ) => # pState ( strToBase ( #token("\"6ac30872fb7aaee2013eac3bab7a93070d40fb8a8512d534464d14ec76b59fbf\"","String")::String , 16 ) , strToBase ( #token("\"1588e343d1f27071a97f6f3c3ba966c2a7fa51e7cbafb0d4202d520359796171\"","String")::String , 16 ) , strToBase ( #token("\"11dc280ab49a87372f252972bbd5776174e8ceb031755422553af379cd3cab09\"","String")::String , 16 ) ) [label(zkir--semantics--poseidon--rc_57)]
+  // KRS zkir-krs/src/semantics/poseidon.rs: rc_58
+  rule poseidonRc ( 58 ) => # pState ( strToBase ( #token("\"41fac88d976838fd9b4b3ce58861c713de83000e588a7845dcb48f0538b347ba\"","String")::String , 16 ) , strToBase ( #token("\"10b270ab826cc8a6af0e362006f1deda44fba7619d2475e78b55784dba75b3a1\"","String")::String , 16 ) , strToBase ( #token("\"357d03d499c5b0bcd9b504d041a049334014f66c4f7de094fa6a928e390ee657\"","String")::String , 16 ) ) [label(zkir--semantics--poseidon--rc_58)]
+  // KRS zkir-krs/src/semantics/poseidon.rs: rc_59
+  rule poseidonRc ( 59 ) => # pState ( strToBase ( #token("\"2b56bb5fcde025a8d8e5b912fdba2ab4c4fc22f8ff0f5868d4d1bcad440fa453\"","String")::String , 16 ) , strToBase ( #token("\"37b4060a506b89de55d375f0bb19efda08e5c84a24c48f369b4b3212efbfd684\"","String")::String , 16 ) , strToBase ( #token("\"6b16708ac85ad545f6348a0fefc48ac043925004d2e5ccfff3029bbd4aa3e834\"","String")::String , 16 ) ) [label(zkir--semantics--poseidon--rc_59)]
+  // KRS zkir-krs/src/semantics/poseidon.rs: rc_60
+  rule poseidonRc ( 60 ) => # pState ( strToBase ( #token("\"040e07363e32d188498b22658e8ab19c20163ef6981ce0a61ee705df4d63dd2e\"","String")::String , 16 ) , strToBase ( #token("\"01f70819c5672b60a753e090bd9946d36d6d4d9fb29b3b4209dcc60d605712ca\"","String")::String , 16 ) , strToBase ( #token("\"49f401e019b5dfae8c27c96cf1d4edc7d47ec2412eb1a648da932c87ac1afa27\"","String")::String , 16 ) ) [label(zkir--semantics--poseidon--rc_60)]
+  // KRS zkir-krs/src/semantics/poseidon.rs: rc_61
+  rule poseidonRc ( 61 ) => # pState ( strToBase ( #token("\"6cda350dbb4c836aec1cb87ffe25a5ca0eff83e4d07b5daa680555a6657568c8\"","String")::String , 16 ) , strToBase ( #token("\"5e9b6c888742774381eba9c12cb18ce1e94c34fc7cc8546e0e509f26a38b2eb1\"","String")::String , 16 ) , strToBase ( #token("\"64e4b6b6c69c55d71974b72f8e070b9cc958b01a974cfc81f6757e2c0db986c2\"","String")::String , 16 ) ) [label(zkir--semantics--poseidon--rc_61)]
+  // KRS zkir-krs/src/semantics/poseidon.rs: rc_62
+  rule poseidonRc ( 62 ) => # pState ( strToBase ( #token("\"5e70bb0b914984885bc4cad7c234fb3c25983357d70ce29b3084add544027211\"","String")::String , 16 ) , strToBase ( #token("\"04d5a142a22a8104e2c1b3707b4717540fda6002abba22f767e749a812a50492\"","String")::String , 16 ) , strToBase ( #token("\"432d2c0a5d1aca3490af53ad97808dceecbba1bc2d0d6c4e1350b3c4d1349d0b\"","String")::String , 16 ) ) [label(zkir--semantics--poseidon--rc_62)]
+  // KRS zkir-krs/src/semantics/poseidon.rs: rc_63
+  rule poseidonRc ( 63 ) => # pState ( strToBase ( #token("\"47d4be891ce2eac00dc15d103038792be65a376f204ef21142b52b6b85a95adb\"","String")::String , 16 ) , strToBase ( #token("\"6a58dff965c936f7d7b1ff1c33dfae8da08725bdfdf977adafe49f2b748b15df\"","String")::String , 16 ) , strToBase ( #token("\"0ca63d92e3a6ab1192956418c5db8fd0ea16016aa11e04a8cda2906b9bde9033\"","String")::String , 16 ) ) [label(zkir--semantics--poseidon--rc_63)]
+  // KRS zkir-krs/src/semantics/poseidon.rs: rc_64
+  rule poseidonRc ( 64 ) => # pState ( strToBase ( #token("\"3860771205e0b4dad8d6b2350a2b957df6297809ede7870982b9848fdfda72d2\"","String")::String , 16 ) , strToBase ( #token("\"3b1ddca57831b77fc2b4cebf388ee56412f9997b38f97dd8c4437b4d86469281\"","String")::String , 16 ) , strToBase ( #token("\"28930fbc794ccfa414982c23568b1a2cb120292bf198fc89f601a0591f2526a6\"","String")::String , 16 ) ) [label(zkir--semantics--poseidon--rc_64)]
+  // KRS zkir-krs/src/semantics/poseidon.rs: rc_65
+  rule poseidonRc ( 65 ) => # pState ( strToBase ( #token("\"0525502d91adc7315d35c74baebc1cc81d707b8ad7407ada2aabec122b3bfbc1\"","String")::String , 16 ) , strToBase ( #token("\"38d5f07361b5153604bbfb3d55e8cfe5c9c6f9ec10a352e0280209e63f700a87\"","String")::String , 16 ) , strToBase ( #token("\"29096840d2d9661a5a26aff1bab07f5042b5e2d7828719c15a1dc88cb0527837\"","String")::String , 16 ) ) [label(zkir--semantics--poseidon--rc_65)]
+  // KRS zkir-krs/src/semantics/poseidon.rs: rc_66
+  rule poseidonRc ( 66 ) => # pState ( strToBase ( #token("\"5288306aeaf63127f55e9cf680b3687132ed663eeca4cd346ff9f8885e4399e2\"","String")::String , 16 ) , strToBase ( #token("\"5b76b9deabc355b3a16664c2f7aaec2e70638c1a79b92d0584bd2ac8620b1590\"","String")::String , 16 ) , strToBase ( #token("\"5765c36ec0815219d5921194bd4772e44e4b16437d9867e4576de696122a21d0\"","String")::String , 16 ) ) [label(zkir--semantics--poseidon--rc_66)]
+  // KRS zkir-krs/src/semantics/poseidon.rs: rc_67
+  rule poseidonRc ( 67 ) => # pState ( strToBase ( #token("\"63bd27f4167361b76fee7c5eab52bbe28e54aee2cb9aeb3dceab1a0f2ed22c92\"","String")::String , 16 ) , strToBase ( #token("\"025e8ea5007238576c9fcb5c8ddc8a5c6c78c753af39cbe93c113f681e5cc463\"","String")::String , 16 ) , strToBase ( #token("\"276a44612816867d3444e04b93103593c1ff831f5fff2c1cb5efab3c32c8b4a0\"","String")::String , 16 ) ) [label(zkir--semantics--poseidon--rc_67)]
+  // KRS zkir-krs/src/semantics/poseidon.rs: rc_other
+  rule poseidonRc ( _:Int ) => # pState ( 0 , 0 , 0 ) [owise, label(zkir--semantics--poseidon--rc_other)]
+  // KRS zkir-krs/src/semantics/poseidon.rs: SvdwA
+  rule svdwA ( ) => strToBase ( #token("\"739e8acf6e7266e8976220a0378a232820535e745e639334c50d34dcd4c20942\"","String")::String , 16 ) [label(zkir--semantics--poseidon--svdw_a)]
+  // KRS zkir-krs/src/semantics/poseidon.rs: SvdwB
+  rule svdwB ( ) => strToBase ( #token("\"6ae5ca3c3f667667f4c60001b55614b0bbf51483ff8366ac7120c33b4c6628e1\"","String")::String , 16 ) [label(zkir--semantics--poseidon--svdw_b)]
+  // KRS zkir-krs/src/semantics/poseidon.rs: SvdwC1
+  rule svdwC1 ( ) => strToBase ( #token("\"6b840343b5bca3272c756ed159857e6b22c99fa142b8f840e706597fa2e21657\"","String")::String , 16 ) [label(zkir--semantics--poseidon--svdw_c1)]
+  // KRS zkir-krs/src/semantics/poseidon.rs: SvdwC3
+  rule svdwC3 ( ) => strToBase ( #token("\"356272486674e678c23fac41a8fbb93e7ed19bc2683e94e2e8234bcc15d97c46\"","String")::String , 16 ) [label(zkir--semantics--poseidon--svdw_c3)]
+  // KRS zkir-krs/src/semantics/poseidon.rs: SvdwC4
+  rule svdwC4 ( ) => strToBase ( #token("\"4609e385fe143298fe4f6e0560447972187ff4006c31abc7b7ef0902ed83d997\"","String")::String , 16 ) [label(zkir--semantics--poseidon--svdw_c4)]
+  // KRS zkir-krs/src/semantics/poseidon.rs: SvdwComputeX3
+  rule svdwComputeX3 ( Tmp:Int ) => frAdd ( frMul ( frMul ( Tmp:Int , Tmp:Int ) , svdwC4 ( ) ) , svdwZ ( ) ) [label(zkir--semantics--poseidon--svdw_compute_x3)]
+  // KRS zkir-krs/src/semantics/poseidon.rs: SvdwFinishY, branch 1
+  rule svdwFinishY ( U:Int , X:Int , Y0:Int ) => # frPair ( X:Int , Y0:Int )
+    requires (U:Int modInt 2) ==Int (Y0:Int modInt 2) [label(zkir--semantics--poseidon--svdw_finish_y_1)]
+  // KRS zkir-krs/src/semantics/poseidon.rs: SvdwFinishY, branch 2
+  rule svdwFinishY ( U:Int , X:Int , Y0:Int ) => # frPair ( X:Int , frNeg ( Y0:Int ) )
+    requires notBool ((U:Int modInt 2) ==Int (Y0:Int modInt 2)) [label(zkir--semantics--poseidon--svdw_finish_y_2)]
+  // KRS zkir-krs/src/semantics/poseidon.rs: SvdwG
+  rule svdwG ( X:Int ) => frAdd ( frMul ( frAdd ( frMul ( X:Int , X:Int ) , svdwA ( ) ) , X:Int ) , svdwB ( ) ) [label(zkir--semantics--poseidon--svdw_g)]
+  // KRS zkir-krs/src/semantics/poseidon.rs: SvdwMap
+  rule svdwMap ( U:Int ) => svdwMap1 ( U:Int , frMul ( frMul ( U:Int , U:Int ) , svdwC1 ( ) ) ) [label(zkir--semantics--poseidon--svdw_map)]
+  // KRS zkir-krs/src/semantics/poseidon.rs: SvdwMap1
+  rule svdwMap1 ( U:Int , Tv1:Int ) => svdwMap2 ( U:Int , frSub ( 1 , Tv1:Int ) , frAdd ( 1 , Tv1:Int ) ) [label(zkir--semantics--poseidon--svdw_map1)]
+  // KRS zkir-krs/src/semantics/poseidon.rs: SvdwMap2
+  rule svdwMap2 ( U:Int , Tv1:Int , Tv2:Int ) => svdwMap3 ( U:Int , Tv1:Int , Tv2:Int , frInv0 ( frMul ( Tv1:Int , Tv2:Int ) ) ) [label(zkir--semantics--poseidon--svdw_map2)]
+  // KRS zkir-krs/src/semantics/poseidon.rs: SvdwMap3
+  rule svdwMap3 ( U:Int , Tv1:Int , Tv2:Int , Tv3:Int ) => svdwMap4 ( U:Int , Tv2:Int , Tv3:Int , frMul ( frMul ( frMul ( U:Int , Tv1:Int ) , Tv3:Int ) , svdwC3 ( ) ) ) [label(zkir--semantics--poseidon--svdw_map3)]
+  // KRS zkir-krs/src/semantics/poseidon.rs: SvdwMap4
+  rule svdwMap4 ( U:Int , Tv2:Int , Tv3:Int , Tv4:Int ) => svdwSelectX ( U:Int , frSub ( 1 , Tv4:Int ) , frAdd ( 1 , Tv4:Int ) , svdwComputeX3 ( frMul ( frMul ( Tv2:Int , Tv2:Int ) , Tv3:Int ) ) ) [label(zkir--semantics--poseidon--svdw_map4)]
+  // KRS zkir-krs/src/semantics/poseidon.rs: SvdwSelectX, branch 1
+  rule svdwSelectX ( U:Int , X1:Int , _:Int , _:Int ) => svdwFinishY ( U:Int , X1:Int , sqrtFr ( svdwG ( X1:Int ) ) )
+    requires isFrSquare ( svdwG ( X1:Int ) ) [label(zkir--semantics--poseidon--svdw_select_x_1)]
+  // KRS zkir-krs/src/semantics/poseidon.rs: SvdwSelectX, branch 2
+  rule svdwSelectX ( U:Int , X1:Int , X2:Int , _:Int ) => svdwFinishY ( U:Int , X2:Int , sqrtFr ( svdwG ( X2:Int ) ) )
+    requires (notBool isFrSquare ( svdwG ( X1:Int ) )) andThenBool isFrSquare ( svdwG ( X2:Int ) ) [label(zkir--semantics--poseidon--svdw_select_x_2)]
+  // KRS zkir-krs/src/semantics/poseidon.rs: SvdwSelectX, branch 3
+  rule svdwSelectX ( U:Int , X1:Int , X2:Int , X3:Int ) => svdwFinishY ( U:Int , X3:Int , sqrtFr ( svdwG ( X3:Int ) ) )
+    requires (notBool isFrSquare ( svdwG ( X1:Int ) )) andThenBool (notBool isFrSquare ( svdwG ( X2:Int ) )) [label(zkir--semantics--poseidon--svdw_select_x_3)]
+  // KRS zkir-krs/src/semantics/poseidon.rs: SvdwZ
+  rule svdwZ ( ) => strToBase ( #token("\"73eda753299d7d483339d80809a1d80553bda402fffe5bfefffffffeffffffff\"","String")::String , 16 ) [label(zkir--semantics--poseidon--svdw_z)]
+  // KRS zkir-krs/src/semantics/poseidon.rs: w2e
+  rule weierstrassToEdwards ( # frPair ( Wx:Int , Wy:Int ) ) => montgomeryToEdwards ( frSub ( frMul ( Wx:Int , montK ( ) ) , 13654 ) , frMul ( Wy:Int , montK ( ) ) ) [label(zkir--semantics--poseidon--w2e)]
   // KRS zkir-krs/src/semantics/mod.rs: refused
   rule endRefused ( <generatedTop>
     <status> # refused ( Msg:String ) </status>

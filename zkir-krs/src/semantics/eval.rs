@@ -17,18 +17,21 @@ use crate::semantics::field::{
     DecodeHexImm, DecodeNat, DecodeVar, FR_BITS, FR_STORED_BITS, FrAdd, FrInv, FrModulus, FrMul,
     FrNeg, Pow2,
 };
+use crate::semantics::hashes::{EvalKeccak256, EvalSha256, EvalSha512, FabDecodeAlignment};
+use crate::semantics::poseidon::{EvalHashToCurve, PoseidonHash};
 use crate::semantics::{
     AllInputTypesValid, AllOutputTypesValid, AppendIntList, AppendSkipList, AppendValList,
-    DecodeHexImmList, DefaultValForType, ExecControlCtor, ExecStatusCtor, HasBit, InputDeclCtor,
-    InputDeclListCtor, InstrQueueCtor, IntList, IntListCtor, IntsOrErr, IntsOrErrCtor, IsTypeValid,
-    LowerInputList, LowerInstrList, LowerOperandList, LowerType, LowerTypeList, LowerVarList,
-    OpQueue, OpQueueCtor, OpQueueLen, RepeatZeros, RtType, RtTypeCtor, RtTypeListCtor, RtTypeOfVal,
-    SkipItemCtor, SkipListCtor, StrList, StrListCtor, ValListCtor, ValOrErr, ValOrErrCtor,
-    ZkirMachine, ZkirVal, ZkirValCtor,
+    DecodeHexImmList, DefaultValForType, EncodeValList, ExecControlCtor, ExecStatusCtor, HasBit,
+    InputDeclCtor, InputDeclListCtor, InstrQueueCtor, IntList, IntListCtor, IntsOrErr,
+    IntsOrErrCtor, IsTypeValid, LowerInputList, LowerInstrList, LowerOperandList, LowerType,
+    LowerTypeList, LowerVarList, OpQueue, OpQueueCtor, OpQueueLen, OptCommCtor, RepeatZeros,
+    RtType, RtTypeCtor, RtTypeListCtor, RtTypeOfVal, SkipItemCtor, SkipListCtor, StrList,
+    StrListCtor, ValListCtor, ValOrErr, ValOrErrCtor, ZkirMachine, ZkirVal, ZkirValCtor,
 };
 use crate::syntax::byte_ops::ByteInstrSyntax;
 use crate::syntax::core_ops::CoreInstrSyntax;
 use crate::syntax::curve_ops::CurveInstrSyntax;
+use crate::syntax::hash_ops::{AlignmentList, HashInstrSyntax};
 use crate::syntax::{
     CircuitFieldSyntax, CircuitFieldsSeq, Operand, OptOperand, OptOperandSyntax,
     PreimageFieldSyntax, PreimageFieldsSeq, ZkirCircuitSyntax, ZkirPreimageSyntax, ZkirTestSyntax,
@@ -641,6 +644,128 @@ k::equations! {
 }
 
 // ---------------------------------------------------------------------------
+// Hash instruction pure evaluators (M1.4)
+// ---------------------------------------------------------------------------
+
+#[k::function(total, internal)]
+pub fn ResolveNativeList(
+    mem: Term<Map<string::String, ZkirVal>>,
+    ops: Term<OpQueue>,
+) -> Term<IntsOrErr>;
+
+k::equations! {
+    for ResolveNativeList;
+    use IntsOrErrCtor::*;
+
+    res_nl_nil:  (_, OpQueueCtor::Nil()) => OkInts(IntListCtor::Nil());
+    res_nl_cons: (mem, OpQueueCtor::Cons(h, t)) => CombineNativeVal(ResolveOp(mem, h), ResolveNativeList(mem, t));
+}
+
+#[k::function(total, internal)]
+pub fn CombineNativeVal(v: Term<ValOrErr>, rest: Term<IntsOrErr>) -> Term<IntsOrErr>;
+
+k::equations! {
+    for CombineNativeVal;
+    use IntsOrErrCtor::*;
+    use ValOrErrCtor::*;
+    use ZkirValCtor::*;
+
+    comb_nv_err:  (ErrVal(msg), _) => ErrInts(msg);
+    comb_nv_ok:   (OkVal(VNative(x)), OkInts(xs)) => OkInts(IntListCtor::Cons(x, xs));
+    comb_nv_rerr: (OkVal(VNative(_)), ErrInts(msg)) => ErrInts(msg);
+
+    #[k::equation(owise)]
+    comb_nv_type: (_, _) => ErrInts("hash instruction expects Native inputs");
+}
+
+#[k::function(total, internal)]
+pub fn EvalTransientHash(
+    mem: Term<Map<string::String, ZkirVal>>,
+    ops: Term<OpQueue>,
+) -> Term<ValOrErr> {
+    FinishTransientHash(ResolveNativeList(mem, ops))
+}
+
+#[k::function(total, internal)]
+pub fn FinishTransientHash(res: Term<IntsOrErr>) -> Term<ValOrErr>;
+
+k::equations! {
+    for FinishTransientHash;
+    use IntsOrErrCtor::*;
+    use ValOrErrCtor::*;
+    use ZkirValCtor::*;
+
+    fin_th_ok:  OkInts(xs) => OkVal(VNative(PoseidonHash(xs)));
+    fin_th_err: ErrInts(msg) => ErrVal(msg);
+}
+
+#[k::function(total, internal)]
+pub fn EvalHashToCurveOp(
+    mem: Term<Map<string::String, ZkirVal>>,
+    ops: Term<OpQueue>,
+) -> Term<ValOrErr> {
+    FinishHashToCurveOp(ResolveNativeList(mem, ops))
+}
+
+#[k::function(total, internal)]
+pub fn FinishHashToCurveOp(res: Term<IntsOrErr>) -> Term<ValOrErr>;
+
+k::equations! {
+    for FinishHashToCurveOp;
+    use IntsOrErrCtor::*;
+    use ValOrErrCtor::*;
+
+    fin_h2c_ok:  OkInts(xs) => OkVal(EvalHashToCurve(xs));
+    fin_h2c_err: ErrInts(msg) => ErrVal(msg);
+}
+
+/// Evaluate aligned byte hash: `kind = 0` (`persistent_hash` / SHA-256),
+/// `kind = 1` (`keccak256`), `kind = 2` (`sha512`).
+#[k::function(total, internal)]
+pub fn EvalAlignedHash(
+    kind: Term<Int>,
+    mem: Term<Map<string::String, ZkirVal>>,
+    align: Term<AlignmentList>,
+    ops: Term<OpQueue>,
+) -> Term<ValOrErr> {
+    FinishAlignedHashInputs(kind, align, ResolveNativeList(mem, ops))
+}
+
+#[k::function(total, internal)]
+pub fn FinishAlignedHashInputs(
+    kind: Term<Int>,
+    align: Term<AlignmentList>,
+    res: Term<IntsOrErr>,
+) -> Term<ValOrErr>;
+
+k::equations! {
+    for FinishAlignedHashInputs;
+    use IntsOrErrCtor::*;
+    use ValOrErrCtor::*;
+
+    fin_ahi_err: (_, _, ErrInts(msg)) => ErrVal(msg);
+    fin_ahi_ok:  (kind, align, OkInts(frs)) => FinishAlignedHashBytes(kind, FabDecodeAlignment(align, frs));
+}
+
+#[k::function(total, internal)]
+pub fn FinishAlignedHashBytes(kind: Term<Int>, res: Term<IntsOrErr>) -> Term<ValOrErr>;
+
+k::equations! {
+    for FinishAlignedHashBytes;
+    use IntsOrErrCtor::*;
+    use ValOrErrCtor::*;
+    use ZkirValCtor::*;
+
+    fin_ahb_err:   (_, ErrInts(msg)) => ErrVal(msg);
+    fin_ahb_sha256: (0, OkInts(bs)) => OkVal(VBytes(EvalSha256(bs)));
+    fin_ahb_keccak: (1, OkInts(bs)) => OkVal(VBytes(EvalKeccak256(bs)));
+    fin_ahb_sha512: (2, OkInts(bs)) => OkVal(VBytes(EvalSha512(bs)));
+
+    #[k::equation(owise)]
+    fin_ahb_other: (_, _) => ErrVal("unknown hash kind");
+}
+
+// ---------------------------------------------------------------------------
 // Rewrite rules: elaboration & execution
 // ---------------------------------------------------------------------------
 
@@ -650,6 +775,7 @@ k::rules! {
     use ByteInstrSyntax::*;
     use CoreInstrSyntax::*;
     use CurveInstrSyntax::*;
+    use HashInstrSyntax::*;
     use CircuitFieldSyntax::*;
     use EvalStepCtor::*;
     use ExecControlCtor::*;
@@ -659,6 +785,7 @@ k::rules! {
     use InstrQueueCtor::*;
     use IntListCtor::*;
     use IntsOrErrCtor::*;
+    use OptCommCtor::*;
     use PreimageFieldSyntax::*;
     use RtTypeListCtor::*;
     use SkipItemCtor::*;
@@ -950,9 +1077,28 @@ k::rules! {
         status: Running(),
     };
 
+    preimage_comm_null: {
+        k: [LoadPreimageFields(CommunicationsCommitmentNull(_)), ..],
+        commcomm: _,
+        status: Running(),
+    } => {
+        k: [..],
+        commcomm: NoComm(),
+        status: Running(),
+    };
+
+    preimage_comm_pair: {
+        k: [LoadPreimageFields(CommunicationsCommitmentPair(_, c, r)), ..],
+        status: Running(),
+    } => {
+        k: [SetCommComm(DecodeHexImm(c), DecodeHexImm(r)), ..],
+        status: Running(),
+    };
+
     // -- Input decoding & binding --
-    bind_inputs_done_ok: {
+    bind_inputs_done_nocomm: {
         k: [BindInputs(InputDeclListCtor::Nil()), ..],
+        docomm: false,
         rawinputs: IntListCtor::Nil(),
         binding: b,
         pis: _,
@@ -960,10 +1106,45 @@ k::rules! {
         status: Running(),
     } => {
         k: [RunInstrs(qs), FinishExec(), ..],
+        docomm: false,
         rawinputs: IntListCtor::Nil(),
         binding: b,
         pis: IntListCtor::Cons(b, IntListCtor::Nil()),
         instrs: qs,
+        status: Running(),
+    };
+
+    bind_inputs_done_comm_ok: {
+        k: [BindInputs(InputDeclListCtor::Nil()), ..],
+        docomm: true,
+        commcomm: SomeComm(c, r),
+        rawinputs: IntListCtor::Nil(),
+        binding: b,
+        pis: _,
+        instrs: qs,
+        status: Running(),
+    } => {
+        k: [RunInstrs(qs), FinishExec(), ..],
+        docomm: true,
+        commcomm: SomeComm(c, r),
+        rawinputs: IntListCtor::Nil(),
+        binding: b,
+        pis: IntListCtor::Cons(b, IntListCtor::Cons(c, IntListCtor::Nil())),
+        instrs: qs,
+        status: Running(),
+    };
+
+    bind_inputs_done_comm_missing: {
+        k: [BindInputs(InputDeclListCtor::Nil()), ..],
+        docomm: true,
+        commcomm: NoComm(),
+        rawinputs: IntListCtor::Nil(),
+        status: Running(),
+    } => {
+        k: [Fail("expected communications commitment"), ..],
+        docomm: true,
+        commcomm: NoComm(),
+        rawinputs: IntListCtor::Nil(),
         status: Running(),
     };
 
@@ -1548,6 +1729,57 @@ k::rules! {
         status: Running(),
     };
 
+    // -- Hash instructions (M1.4) --
+    exec_transient_hash: {
+        k: [ExecInstr(TransientHash(_, _, _, ins, _, out)), ..],
+        mem: m,
+        status: Running(),
+    } => {
+        k: [StoreOrFail(DecodeVar(out), EvalTransientHash(m, LowerOperandList(ins))), ..],
+        mem: m,
+        status: Running(),
+    };
+
+    exec_hash_to_curve: {
+        k: [ExecInstr(HashToCurve(_, _, _, ins, _, out)), ..],
+        mem: m,
+        status: Running(),
+    } => {
+        k: [StoreOrFail(DecodeVar(out), EvalHashToCurveOp(m, LowerOperandList(ins))), ..],
+        mem: m,
+        status: Running(),
+    };
+
+    exec_persistent_hash: {
+        k: [ExecInstr(PersistentHash(_, _, _, align, _, ins, _, out)), ..],
+        mem: m,
+        status: Running(),
+    } => {
+        k: [StoreOrFail(DecodeVar(out), EvalAlignedHash(0, m, align, LowerOperandList(ins))), ..],
+        mem: m,
+        status: Running(),
+    };
+
+    exec_keccak256: {
+        k: [ExecInstr(Keccak256(_, _, _, align, _, ins, _, out)), ..],
+        mem: m,
+        status: Running(),
+    } => {
+        k: [StoreOrFail(DecodeVar(out), EvalAlignedHash(1, m, align, LowerOperandList(ins))), ..],
+        mem: m,
+        status: Running(),
+    };
+
+    exec_sha512: {
+        k: [ExecInstr(Sha512(_, _, _, align, _, ins, _, out)), ..],
+        mem: m,
+        status: Running(),
+    } => {
+        k: [StoreOrFail(DecodeVar(out), EvalAlignedHash(2, m, align, LowerOperandList(ins))), ..],
+        mem: m,
+        status: Running(),
+    };
+
     // -- Output terminator --
     exec_output: {
         k: [ExecInstr(Output(_, _, _, vals)), ..],
@@ -1594,18 +1826,47 @@ k::rules! {
     };
 
     // -- Finalization: transcripts must be completely consumed --
-    finish_exec_ok: {
+    finish_exec_ok_nocomm: {
         k: [FinishExec(), ..],
+        docomm: false,
         pubtxin: IntListCtor::Nil(),
         pubtxout: IntListCtor::Nil(),
         privtx: IntListCtor::Nil(),
         status: Running(),
     } => {
         k: [..],
+        docomm: false,
         pubtxin: IntListCtor::Nil(),
         pubtxout: IntListCtor::Nil(),
         privtx: IntListCtor::Nil(),
         status: Done(),
+    };
+
+    finish_exec_ok_docomm: {
+        k: [FinishExec(), ..],
+        docomm: true,
+        commcomm: SomeComm(c, r),
+        allrawinputs: rawins,
+        outputs: outs,
+        pubtxin: IntListCtor::Nil(),
+        pubtxout: IntListCtor::Nil(),
+        privtx: IntListCtor::Nil(),
+        status: Running(),
+    } => {
+        k: [
+            CheckCommStep(
+                c == PoseidonHash(IntListCtor::Cons(r, AppendIntList(rawins, EncodeValList(outs)))),
+            ),
+            ..
+        ],
+        docomm: true,
+        commcomm: SomeComm(c, r),
+        allrawinputs: rawins,
+        outputs: outs,
+        pubtxin: IntListCtor::Nil(),
+        pubtxout: IntListCtor::Nil(),
+        privtx: IntListCtor::Nil(),
+        status: Running(),
     };
 
     #[k::rule(owise)]
@@ -1766,6 +2027,10 @@ pub enum EvalStepCtor {
     ApplyTxDefault { valid: Bool, ty: RtType, out: string::String },
     #[k::syntax("#setPreimageList({slot}, {res})")]
     SetPreimageList { slot: Int, res: IntsOrErr },
+    #[k::syntax("#setCommComm({comm}, {rand})")]
+    SetCommComm { comm: Int, rand: Int },
+    #[k::syntax("#checkCommStep({ok})")]
+    CheckCommStep { ok: Bool },
     #[k::syntax("#storeOrFail({name}, {res})")]
     StoreOrFail { name: string::String, res: ValOrErr },
     #[k::syntax("#applyMapOrFail({res})")]
@@ -1798,6 +2063,7 @@ k::rules! {
     use IntListCtor::*;
     use IntsOrErrCtor::*;
     use MapOrErrCtor::*;
+    use OptCommCtor::*;
     use SkipItemCtor::*;
     use SkipListCtor::*;
     use TakeResCtor::*;
@@ -1823,18 +2089,10 @@ k::rules! {
     };
 
     check_circuit_valid_exec_ok: {
-        k: [CheckCircuitValid(false, false, true), ..],
+        k: [CheckCircuitValid(false, _, true), ..],
         status: Running(),
     } => {
         k: [..],
-        status: Running(),
-    };
-
-    check_circuit_valid_exec_docomm_unsupported: {
-        k: [CheckCircuitValid(false, true, true), ..],
-        status: Running(),
-    } => {
-        k: [Fail("communications commitment requires Poseidon (M1.4)"), ..],
         status: Running(),
     };
 
@@ -1890,10 +2148,12 @@ k::rules! {
     set_preimage_inputs: {
         k: [SetPreimageList(0, OkInts(xs)), ..],
         rawinputs: _,
+        allrawinputs: _,
         status: Running(),
     } => {
         k: [..],
         rawinputs: xs,
+        allrawinputs: xs,
         status: Running(),
     };
 
@@ -1924,6 +2184,43 @@ k::rules! {
     } => {
         k: [..],
         pubtxout: xs,
+        status: Running(),
+    };
+
+    // -- SetCommComm & CheckCommStep --
+    #[k::requires(c >= 0 && r >= 0)]
+    set_comm_ok: {
+        k: [SetCommComm(c, r), ..],
+        commcomm: _,
+        status: Running(),
+    } => {
+        k: [..],
+        commcomm: SomeComm(c, r),
+        status: Running(),
+    };
+
+    #[k::rule(owise)]
+    set_comm_bad: {
+        k: [SetCommComm(_, _), ..],
+        status: Running(),
+    } => {
+        k: [Fail("out of range communications_commitment"), ..],
+        status: Running(),
+    };
+
+    check_comm_ok: {
+        k: [CheckCommStep(true), ..],
+        status: Running(),
+    } => {
+        k: [..],
+        status: Done(),
+    };
+
+    check_comm_bad: {
+        k: [CheckCommStep(false), ..],
+        status: Running(),
+    } => {
+        k: [Fail("communications commitment mismatch"), ..],
         status: Running(),
     };
 

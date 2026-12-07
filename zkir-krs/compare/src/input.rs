@@ -102,6 +102,38 @@ pub fn parse_document(text: &str) -> std::result::Result<ParsedDoc, (bool, Strin
             "public_transcript_outputs",
         )
         .map_err(|e| (false, e.to_string()))?;
+        let communications_commitment = match pre_obj.get("communications_commitment") {
+            None | Some(Value::Null) => None,
+            Some(v) => {
+                let arr = v.as_array().ok_or_else(|| {
+                    (
+                        true,
+                        "expected 2-element array or null for communications_commitment".to_owned(),
+                    )
+                })?;
+                if arr.len() != 2 {
+                    return Err((
+                        true,
+                        "expected 2-element array for communications_commitment".to_owned(),
+                    ));
+                }
+                let comm_s = arr[0].as_str().ok_or_else(|| {
+                    (
+                        true,
+                        "expected hex string for communications_commitment[0]".to_owned(),
+                    )
+                })?;
+                let rand_s = arr[1].as_str().ok_or_else(|| {
+                    (
+                        true,
+                        "expected hex string for communications_commitment[1]".to_owned(),
+                    )
+                })?;
+                let comm = parse_hex_fr(comm_s).map_err(|e| (false, e.to_string()))?;
+                let rand = parse_hex_fr(rand_s).map_err(|e| (false, e.to_string()))?;
+                Some((comm, rand))
+            }
+        };
 
         let preimage = ProofPreimage {
             inputs,
@@ -109,7 +141,7 @@ pub fn parse_document(text: &str) -> std::result::Result<ParsedDoc, (bool, Strin
             public_transcript_inputs,
             public_transcript_outputs,
             binding_input,
-            communications_commitment: None,
+            communications_commitment,
             key_location: KeyLocation(Cow::Borrowed("zkir-krs-compare")),
         };
 

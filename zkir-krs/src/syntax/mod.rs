@@ -3,14 +3,15 @@
 pub mod byte_ops;
 pub mod core_ops;
 pub mod curve_ops;
+pub mod hash_ops;
 
 use k::KResult;
 use k::builtin::Bool;
 
 use crate::lexical::{
-    HexImmStr, KBindingInput, KCircuit, KDoComm, KInputs, KInstructions, KMajor, KMinor, KName,
-    KOutputs, KPreimage, KPrivTx, KPubTxIn, KPubTxOut, KType, KVersion, NatLit, TyBool, TyByte,
-    TyBytes, TyCurve25519Base, TyCurve25519Point, TyCurve25519Scalar, TyJubjubPoint,
+    HexImmStr, KBindingInput, KCircuit, KCommComm, KDoComm, KInputs, KInstructions, KMajor, KMinor,
+    KName, KOutputs, KPreimage, KPrivTx, KPubTxIn, KPubTxOut, KType, KVersion, NatLit, TyBool,
+    TyByte, TyBytes, TyCurve25519Base, TyCurve25519Point, TyCurve25519Scalar, TyJubjubPoint,
     TyJubjubScalar, TyNative, TySecp256k1Base, TySecp256k1Point, TySecp256k1Scalar,
     TySecp256r1Base, TySecp256r1Point, TySecp256r1Scalar, VarStr,
 };
@@ -147,6 +148,10 @@ pub enum PreimageFieldSyntax {
     PublicTranscriptInputs { kpi: KPubTxIn, vals: HexImmList },
     #[k::syntax("{kpo} : {vals}")]
     PublicTranscriptOutputs { kpo: KPubTxOut, vals: HexImmList },
+    #[k::syntax("{kcc} : null")]
+    CommunicationsCommitmentNull { kcc: KCommComm },
+    #[k::syntax("{kcc} : [ {comm} , {rand} ]")]
+    CommunicationsCommitmentPair { kcc: KCommComm, comm: HexImmStr, rand: HexImmStr },
 }
 
 // ---------------------------------------------------------------------------
