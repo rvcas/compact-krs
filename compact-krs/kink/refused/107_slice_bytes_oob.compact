@@ -1,0 +1,4 @@
+pragma language_version >= 0.16;
+export circuit f(b: Bytes<2>): Bytes<3> {
+  return slice<3>(b, 0);
+}

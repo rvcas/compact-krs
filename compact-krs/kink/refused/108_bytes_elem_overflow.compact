@@ -1,0 +1,4 @@
+pragma language_version >= 0.16;
+export circuit f(): Bytes<1> {
+  return Bytes[300];
+}

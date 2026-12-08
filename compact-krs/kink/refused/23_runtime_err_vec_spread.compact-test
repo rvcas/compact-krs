@@ -1,0 +1,10 @@
+@run f(0) @contract
+pragma language_version >= 0.16;
+circuit fail_vec(x: Field): Vector<2, Field> {
+  assert(x == 1, "boom");
+  return [1 as Field, 2 as Field];
+}
+export circuit f(x: Field): Field {
+  const v: Vector<3, Field> = [0 as Field, ...fail_vec(x)];
+  return v[0];
+}

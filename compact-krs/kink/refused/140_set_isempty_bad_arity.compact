@@ -1,0 +1,3 @@
+pragma language_version >= 0.16;
+ledger s: Set<Field>;
+export circuit f(): Boolean { return s.isEmpty(1); }

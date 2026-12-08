@@ -1,0 +1,3 @@
+pragma language_version >= 0.16;
+witness secret(): Field;
+export circuit f(): Field { return secret(); }

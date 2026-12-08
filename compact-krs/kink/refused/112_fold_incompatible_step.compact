@@ -1,0 +1,4 @@
+pragma language_version >= 0.16;
+export circuit f(): Field {
+  return fold((acc: Field, x: Field): Boolean => true, 0, [1, 2]);
+}

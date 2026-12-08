@@ -1,0 +1,31 @@
+@run go([], @bytes[], EmptyStruct {}) @contract
+pragma language_version >= 0.16;
+
+struct EmptyStruct {}
+struct GenEmpty<T> {}
+struct GenBox<T> { v: T }
+
+circuit add3(a: Field, b: Field, c: Field): Field {
+  return a + b + c;
+}
+
+export circuit go(u: [], b0: Bytes<0>, es: EmptyStruct): Field {
+  if (true) {} else {}
+  const t0: [] = [];
+  const t1: [Field] = [7 as Field];
+  const bs0: Bytes<0> = Bytes[];
+  const bs1: Bytes<1> = Bytes[65];
+  const ge = GenEmpty<Field> {};
+  const gb = GenBox<Field> { v: 3 as Field };
+  const v1: Vector<2, Field> = [1 as Field, 2 as Field];
+  const v2: Vector<2, Field> = [3 as Field, 4 as Field];
+  const v3: Vector<2, Field> = [5 as Field, 6 as Field];
+  const mapped_blk = map((x) => { return x + 1; }, v1);
+  const mapped_typed = map((x: Field): Field => x + 2, v2);
+  const mapped2 = map((a: Field, b: Field): Field => a + b, v1, v2);
+  const folded3 = fold((acc: Field, a: Field, b: Field, c: Field): Field => acc + a + b + c, 0 as Field, v1, v2, v3);
+  const tup: [Field, Boolean, Uint<8>] = [10 as Field, true, 7 as Uint<8>];
+  const sl = slice<2>(tup, 1);
+  assert(t0 == u && bs0 == b0 && es == EmptyStruct {} && ge == GenEmpty<Field> {} && sl[0], "ok");
+  return add3(t1[0], gb.v, mapped_blk[0] + mapped_typed[1] + mapped2[1] + folded3 + (sl[1] as Field) + ((bs1 as [Uint<8>])[0] as Field));
+}

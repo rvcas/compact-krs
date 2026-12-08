@@ -1,0 +1,4 @@
+pragma language_version >= 0.16;
+export circuit f(): Vector<2, Boolean> {
+  return map((x: Field): Boolean => x, [1, 2]);
+}

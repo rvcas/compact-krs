@@ -1,0 +1,5 @@
+@run f(0) @contract
+pragma language_version >= 0.16;
+ledger s: Set<Field>;
+circuit fail_f(x: Field): Field { assert(x == 1, "b"); return x; }
+export circuit f(x: Field): Field { s.insert(disclose(fail_f(x))); return 0; }

@@ -1,0 +1,3 @@
+pragma language_version >= 0.16;
+ledger c: Counter;
+export pure circuit f(): Field { c.increment(1); return 0; }

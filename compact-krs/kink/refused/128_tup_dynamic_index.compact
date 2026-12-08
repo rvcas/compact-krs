@@ -1,0 +1,2 @@
+pragma language_version >= 0.16;
+export circuit f(t: [Field, Boolean], i: Uint<1>): Field { return t[i]; }

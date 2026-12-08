@@ -1,0 +1,3 @@
+pragma language_version >= 0.16;
+struct S { a: Field }
+export circuit f(): Field { const x = S { ...1, a: 2 }; return 0; }

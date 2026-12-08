@@ -1,0 +1,5 @@
+pragma language_version >= 0.16;
+export circuit f(x: Field): Field {
+  const y = slice<1>(x, 0);
+  return 0;
+}

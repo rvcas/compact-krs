@@ -1,0 +1,5 @@
+@run f(300) @contract
+pragma language_version >= 0.16;
+export circuit f(x: Field): Bytes<1> {
+  return x as Bytes<1>;
+}

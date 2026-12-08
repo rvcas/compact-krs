@@ -1,0 +1,4 @@
+pragma language_version >= 0.16;
+export circuit f(c: Boolean): Field {
+  if (c) { return 1 as Field; } else { return missing_var; }
+}

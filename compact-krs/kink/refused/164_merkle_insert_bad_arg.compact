@@ -1,0 +1,3 @@
+pragma language_version >= 0.16;
+ledger mt: MerkleTree<4, Field>;
+export circuit f(): Field { mt.insert(true); return 0; }

@@ -1,0 +1,2 @@
+pragma language_version >= 0.16;
+export circuit f(x: Uint<10..5>): Field { return 0; }

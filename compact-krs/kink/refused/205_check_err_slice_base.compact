@@ -1,0 +1,2 @@
+pragma language_version >= 0.16;
+export circuit f(): Vector<1, Field> { return slice<1>(missing_var, 0); }

@@ -1,0 +1,2 @@
+pragma language_version >= 0.16;
+export circuit f(c: Boolean): Boolean { return c && missing_var; }

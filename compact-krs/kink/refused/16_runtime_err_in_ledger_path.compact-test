@@ -1,0 +1,11 @@
+@run f(0) @contract
+pragma language_version >= 0.16;
+ledger m: Map<Field, Counter>;
+circuit fail_fn(x: Field): Field {
+  assert(x == 1, "boom");
+  return x;
+}
+export circuit f(x: Field): Field {
+  m.lookup(disclose(fail_fn(x))).increment(1);
+  return 0;
+}

@@ -1,0 +1,6 @@
+pragma language_version >= 0.16;
+struct P { a: Field, b: Field }
+witness s(): Field;
+export circuit f(): P {
+  return P { a: 1 as Field, b: s() };
+}

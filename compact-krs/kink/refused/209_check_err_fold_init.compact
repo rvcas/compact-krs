@@ -1,0 +1,2 @@
+pragma language_version >= 0.16;
+export circuit f(): Field { return fold((a, x) => a + x, missing_var, [1, 2]); }

@@ -1,0 +1,4 @@
+@run f(Color.Yellow) @contract
+pragma language_version >= 0.16;
+enum Color { Red, Green }
+export circuit f(c: Color): Field { return c as Field; }

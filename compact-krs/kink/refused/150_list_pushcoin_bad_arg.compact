@@ -1,0 +1,4 @@
+pragma language_version >= 0.16;
+import CompactStandardLibrary;
+ledger xs: List<QualifiedShieldedCoinInfo>;
+export circuit f(): Field { xs.pushFrontCoin(1); return 0; }

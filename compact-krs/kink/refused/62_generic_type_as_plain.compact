@@ -1,0 +1,3 @@
+pragma language_version >= 0.16;
+struct Box<T> { v: T }
+export circuit f(x: Box): Field { return 0; }

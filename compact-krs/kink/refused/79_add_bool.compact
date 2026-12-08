@@ -1,0 +1,4 @@
+pragma language_version >= 0.16;
+export circuit f(a: Boolean, b: Boolean): Field {
+  return a + b;
+}

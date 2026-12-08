@@ -1,0 +1,4 @@
+@run f(0) @contract
+pragma language_version >= 0.16;
+circuit fail_b(x: Field): Boolean { assert(x == 1, "b"); return true; }
+export circuit f(x: Field): Field { return fail_b(x) ? (1 as Field) : (2 as Field); }

@@ -1,0 +1,2 @@
+pragma language_version >= 0.16;
+export circuit f(): Field { kernel.mintUnshielded(true, 1); return 0; }

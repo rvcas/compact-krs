@@ -1,0 +1,2 @@
+pragma language_version >= 0.16;
+export circuit f(): Field { assert(missing_var, "m"); return 0; }

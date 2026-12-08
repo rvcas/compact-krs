@@ -1,0 +1,8 @@
+@run go() @contract
+pragma language_version >= 0.16;
+export circuit go(): Field {
+  const o: Opaque<"string"> = default<Opaque<"string">>;
+  const o2: Opaque<"string"> = o as Opaque<"string">;
+  assert(o == o2, "ok");
+  return 1 as Field;
+}

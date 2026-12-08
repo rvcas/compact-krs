@@ -1,0 +1,7 @@
+pragma language_version >= 0.16;
+witness s(): Field;
+ledger m: Map<Field, Field>;
+export circuit f(): Field {
+  m.insert(s(), 1 as Field);
+  return 0;
+}

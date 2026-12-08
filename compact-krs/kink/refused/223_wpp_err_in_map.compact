@@ -1,0 +1,5 @@
+pragma language_version >= 0.16;
+witness s(): Field;
+export circuit f(): Vector<2, Field> {
+  return map((x: Field): Field => x + 1, [1 as Field, s()]);
+}

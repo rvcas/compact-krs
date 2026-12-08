@@ -1,0 +1,64 @@
+pragma language_version > 0.14;
+
+export module EmptyExpMod {}
+module EmptyMod {}
+
+export module ExpGenMod<#N> {
+  export circuit id(x: Uint<N>): Uint<N> {
+    return x;
+  }
+}
+
+export module ExpPlainMod {
+  export witness egw<T>(): T;
+  export circuit inc(x: Field): Field {
+    return x + 1;
+  }
+}
+
+import { inc } from ExpPlainMod prefix p_;
+import { id } from ExpGenMod<8> prefix gp_;
+
+export struct ExpGenStruct<T> {
+  a: T;
+  b: T
+}
+
+struct CommaPairStruct {
+  x: Field,
+  y: Field
+}
+
+enum SingleEnum { Only }
+
+export type ExpAlias = Field;
+export type ExpGenAlias<T> = T;
+export new type ExpNewType = Field;
+export new type ExpGenNewType<T> = T;
+export sealed ledger esl: Counter;
+
+circuit gen_id<#N>(x: Uint<N>): Uint<N> {
+  return x;
+}
+
+circuit helper_a(x: Field): Field {
+  return p_inc(x);
+}
+
+circuit helper_b(x: Uint<8>): Uint<8> {
+  return gp_id(gen_id<8>(x));
+}
+
+export circuit use_all(a: ExpAlias, b: Uint<8>): Field {
+  const s = ExpGenStruct<Field> { a: a, b: helper_a(a) };
+  const p = CommaPairStruct { x: s.a, y: s.b };
+  const e = SingleEnum.Only;
+  const nt = a as ExpNewType;
+  const gnt = a as ExpGenNewType<Field>;
+  const ga: ExpGenAlias<Field> = p.x;
+  const u = helper_b(b);
+  assert(e == SingleEnum.Only && nt == (a as ExpNewType) && gnt == (a as ExpGenNewType<Field>) && u == b, "ok");
+  return ga + p.y;
+}
+
+export { helper_a, helper_b }

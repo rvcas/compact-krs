@@ -1,0 +1,4 @@
+pragma language_version >= 0.16;
+export circuit f(x: Field): Field {
+  return x ? 1 : 2;
+}

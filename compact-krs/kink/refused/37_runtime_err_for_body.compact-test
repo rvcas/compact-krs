@@ -1,0 +1,8 @@
+@run f(0) @contract
+pragma language_version >= 0.16;
+export circuit f(x: Field): Field {
+  for (const i of 0..2) {
+    assert(x == 1, "b");
+  }
+  return x;
+}

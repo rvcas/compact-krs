@@ -1,0 +1,46 @@
+@run go(5) @contract
+pragma language_version >= 0.16;
+
+import CompactStandardLibrary;
+
+ledger cell: Field;
+ledger cnt: Counter;
+ledger seen: Set<Field>;
+ledger items: List<Field>;
+ledger mp: Map<Field, Field>;
+ledger mt: MerkleTree<4, Field>;
+ledger hmt: HistoricMerkleTree<4, Field>;
+
+export circuit go(k: Field): Field {
+  cell = disclose(k);
+  cell.write(disclose(k));
+  cell.resetToDefault();
+  cnt.increment(3);
+  cnt += 2;
+  cnt.decrement(1);
+  cnt -= 1;
+  cnt.resetToDefault();
+  seen.insert(disclose(k));
+  seen.insert(disclose(k));
+  seen.insert(99 as Field);
+  seen.remove(disclose(k));
+  seen.remove(12345 as Field);
+  seen.resetToDefault();
+  items.pushFront(disclose(k));
+  items.popFront();
+  items.resetToDefault();
+  mp.insert(disclose(k), 9 as Field);
+  mp.insert(disclose(k), 10 as Field);
+  mp.insert(77 as Field, 88 as Field);
+  mp.insertDefault(55 as Field);
+  mp.remove(disclose(k));
+  mp.remove(12345 as Field);
+  mp.resetToDefault();
+  mt.insertHash(default<Bytes<32>>);
+  mt.insertHashIndex(default<Bytes<32>>, 1);
+  mt.resetToDefault();
+  hmt.resetHistory();
+  hmt.resetToDefault();
+  kernel.checkpoint();
+  return k;
+}

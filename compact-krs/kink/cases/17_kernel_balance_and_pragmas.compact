@@ -1,0 +1,14 @@
+pragma language_version >= 0.14.0 && <= 1.0.0;
+pragma language_version !0.14.1;
+pragma language_version >= 0.15.0 || <= 0.14.0;
+
+import CompactStandardLibrary;
+
+export circuit check_kernel_extra(tok: Bytes<32>): Boolean {
+  const tok_e = left<Bytes<32>, Bytes<32>>(disclose(tok));
+  const bal = kernel.balance(tok_e);
+  const blt = kernel.balanceLessThan(tok_e, 100);
+  const bgt = kernel.balanceGreaterThan(tok_e, 0);
+  const cr = kernel.caller();
+  return bal == 0 || blt || bgt || cr.is_some;
+}

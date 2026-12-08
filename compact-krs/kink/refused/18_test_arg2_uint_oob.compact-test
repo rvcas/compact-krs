@@ -1,0 +1,3 @@
+@run f(1, 300) @contract
+pragma language_version >= 0.16;
+export circuit f(a: Field, b: Uint<8>): Field { return a + (b as Field); }

@@ -1,0 +1,6 @@
+pragma language_version >= 0.16;
+ledger m: Map<Field, Field>;
+export circuit f(): Field {
+  m.insert(true, 1);
+  return 0;
+}

@@ -1,0 +1,3 @@
+pragma language_version >= 0.16;
+ledger xs: List<Field>;
+export circuit f(): Field { xs.bogus(); return 0; }

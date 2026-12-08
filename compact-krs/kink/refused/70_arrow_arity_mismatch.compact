@@ -1,0 +1,4 @@
+pragma language_version >= 0.16;
+export circuit f(): Vector<2, Field> {
+  return map((a, b) => a + b, [1, 2]);
+}

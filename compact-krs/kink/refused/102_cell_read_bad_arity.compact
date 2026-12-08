@@ -1,0 +1,5 @@
+pragma language_version >= 0.16;
+ledger c: Field;
+export circuit f(): Field {
+  return c.read(1);
+}

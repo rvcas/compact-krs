@@ -1,0 +1,57 @@
+@run test_casts(true, false, 5, 0) @contract
+pragma language_version >= 0.16;
+
+enum Color { Red, Green, Blue }
+struct Pair { a: Field, b: Uint<8> }
+new type Wrapped = Field;
+
+export circuit test_casts(t: Boolean, f: Boolean, u: Uint<8>, z: Uint<8>): Field {
+  // Bool <-> Uint & Field & Bool
+  const bu1: Uint<8> = t as Uint<8>;
+  const bu0: Uint<8> = f as Uint<8>;
+  const bf1: Field = t as Field;
+  const bf0: Field = f as Field;
+  const ub1: Boolean = u as Boolean;
+  const ub0: Boolean = z as Boolean;
+  const bb: Boolean = t as Boolean;
+
+  // Enum <-> Field & Enum
+  const ef: Field = Color.Green as Field;
+  const fe: Color = ef as Color;
+  const ee: Color = Color.Blue as Color;
+
+  // Bytes <-> Field, Bytes, Tuple, Vector
+  const fb: Bytes<4> = (258 as Field) as Bytes<4>;
+  const bf_rt: Field = fb as Field;
+  const bb_rt: Bytes<4> = fb as Bytes<4>;
+  const b2: Bytes<2> = Bytes[3, 4];
+  const bt: [Uint<8>, Uint<8>] = b2 as [Uint<8>, Uint<8>];
+  const tb: Bytes<2> = bt as Bytes<2>;
+  const tv: Vector<2, Uint<8>> = [1 as Uint<8>, 2 as Uint<8>] as Vector<2, Uint<8>>;
+
+  // Defaults for all compound types
+  const d_bytes = default<Bytes<4>>;
+  const d_enum = default<Color>;
+  const d_struct = default<Pair>;
+  const d_vec = default<Vector<2, Field>>;
+  const d_nt = default<Wrapped>;
+
+  // Equalities & inequalities (including Uint/Field, Struct, Bytes, Enum, Tuple)
+  const eq_s1 = Pair { a: 1, b: 2 } == Pair { a: 1, b: 2 };
+  const eq_s2 = Pair { a: 1, b: 2 } != Pair { a: 1, b: 3 };
+  const eq_b = tb == b2 && fb != d_bytes;
+  const eq_e = fe == Color.Green && ee != d_enum;
+  const eq_t = [1, 2] == [1, 2] && [1, 2] != [1, 3];
+  const eq_uf = (u as Field) == 5 && u != z;
+  const eq_d = d_struct.a == 0 && d_vec[0] == 0 && d_nt == (0 as Wrapped);
+
+  const joined: Uint<16> = ((u as Uint<16>) + 300) as Uint<16>;
+
+  assert(
+    bu1 == 1 && bu0 == 0 && bf1 == 1 && bf0 == 0 && ub1 && !ub0 && bb
+    && bf_rt == 258 && bb_rt == fb && tv[1] == 2
+    && eq_s1 && eq_s2 && eq_b && eq_e && eq_t && eq_uf && eq_d,
+    "casts ok"
+  );
+  return (joined as Field) + bf_rt + ef;
+}

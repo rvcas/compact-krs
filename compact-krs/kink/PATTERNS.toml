@@ -17,6 +17,9 @@ programs = [
   "cases/12_generics.compact",
   "cases/13_modules_and_exports.compact",
   "cases/14_ledger_adts_and_constructor.compact",
+  "cases/15_all_decl_forms.compact",
+  "cases/16_pragma_ver1_and_adts.compact",
+  "cases/17_kernel_balance_and_pragmas.compact",
 ]
 pattern = '''
 <status> # done </status>
@@ -256,4 +259,36 @@ programs = ["exec/22_ledger_adts_writes.compact-test"]
 pattern = '''
 <status> # done </status>
 <result> # vField ( 6 ) </result>
+'''
+
+[[pattern]]
+id = "exec-23-aggregates-arrows-and-escapes"
+programs = ["exec/23_aggregates_arrows_and_escapes.compact-test"]
+pattern = '''
+<status> # done </status>
+<result> # vField ( 113 ) </result>
+'''
+
+[[pattern]]
+id = "exec-24-casts-defaults-and-eq"
+programs = ["exec/24_casts_defaults_and_eq.compact-test"]
+pattern = '''
+<status> # done </status>
+<result> # vField ( 564 ) </result>
+'''
+
+[[pattern]]
+id = "exec-25-ledger-adts-full-writes"
+programs = ["exec/25_ledger_adts_full_writes.compact-test"]
+pattern = '''
+<status> # done </status>
+<result> # vField ( 5 ) </result>
+'''
+
+[[pattern]]
+id = "exec-26-opaque-and-tuple-slice"
+programs = ["exec/26_opaque_and_tuple_slice.compact-test"]
+pattern = '''
+<status> # done </status>
+<result> # vField ( 7 ) </result>
 '''

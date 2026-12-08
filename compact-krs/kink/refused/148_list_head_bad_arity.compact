@@ -1,0 +1,4 @@
+pragma language_version >= 0.16;
+import CompactStandardLibrary;
+ledger xs: List<Field>;
+export circuit f(): Maybe<Field> { return xs.head(1); }

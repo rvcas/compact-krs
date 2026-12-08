@@ -1,0 +1,5 @@
+pragma language_version >= 0.16;
+witness s(): Field;
+export circuit f(): Field {
+  return fold((a: Field, x: Field): Field => a + x, s(), [1 as Field, 2 as Field]);
+}

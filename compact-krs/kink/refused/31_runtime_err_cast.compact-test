@@ -1,0 +1,4 @@
+@run f(0) @contract
+pragma language_version >= 0.16;
+circuit fail_f(x: Field): Field { assert(x == 1, "b"); return x; }
+export circuit f(x: Field): Uint<8> { return fail_f(x) as Uint<8>; }

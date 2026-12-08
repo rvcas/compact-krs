@@ -1,0 +1,3 @@
+pragma language_version >= 0.16;
+ledger c: Counter;
+export circuit f(): Field { c = 1; return 0; }

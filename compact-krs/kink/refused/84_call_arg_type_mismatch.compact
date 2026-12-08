@@ -1,0 +1,3 @@
+pragma language_version >= 0.16;
+circuit g(x: Field): Field { return x; }
+export circuit f(): Field { return g(true); }

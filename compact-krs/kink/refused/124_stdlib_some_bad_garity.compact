@@ -1,0 +1,3 @@
+pragma language_version >= 0.16;
+import CompactStandardLibrary;
+export circuit f(): Maybe<Field> { return some<Field, Field>(1 as Field); }

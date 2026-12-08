@@ -1,0 +1,7 @@
+pragma language_version >= 0.16;
+ledger m: Map<Field, Field>;
+witness secret(): Field;
+export circuit f(): Field {
+  m.insert(1 as Field, secret());
+  return 0;
+}

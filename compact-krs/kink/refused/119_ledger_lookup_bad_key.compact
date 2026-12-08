@@ -1,0 +1,3 @@
+pragma language_version >= 0.16;
+ledger m: Map<Field, Counter>;
+export circuit f(): Field { m.lookup(true).increment(1); return 0; }

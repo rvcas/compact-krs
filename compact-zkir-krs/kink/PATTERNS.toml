@@ -30,6 +30,12 @@ programs = [
   "exec/24_guarded_uint_sub_and_casts.compact-test",
   "exec/25_dynamic_index_and_early_return.compact-test",
   "exec/26_uint_ge_and_field_enum.compact-test",
+  "exec/27_compound_witnesses_and_guards.compact-test",
+  "exec/28_all_casts_and_hex_digits.compact-test",
+  "exec/29_aggregates_arrows_fold_many.compact-test",
+  "exec/30_ledger_assign_and_vec_slice.compact-test",
+  "exec/31_empty_unit_circuit.compact-test",
+  "exec/32_opaque_default_and_cast.compact-test",
 ]
 pattern = '''
 <status> # done </status>
@@ -50,6 +56,11 @@ programs = [
   "refused/08_field_to_bytes_overflow.compact-test",
   "refused/09_guarded_assert_taken.compact-test",
   "refused/10_field_to_enum_boundary.compact-test",
+  "refused/01_collect_err_dup_circuit.compact",
+  "refused/02_rec_err_recursive.compact",
+  "refused/03_purity_err_pure_witness.compact",
+  "refused/04_typecheck_err_return_mismatch.compact",
+  "refused/05_wpp_err_witness_return.compact",
 ]
 pattern = '''
 <status> # refused ( _:String ) </status>
@@ -149,4 +160,47 @@ programs = ["exec/26_uint_ge_and_field_enum.compact-test"]
 pattern = '''
 <status> # done </status>
 <result> # vTuple ( # valCons ( # vBool ( true ) , # valCons ( # vBool ( false ) , # valCons ( # vEnum ( 1 ) , # valNil ) ) ) ) </result>
+'''
+
+[[pattern]]
+id = "cases-check-only-done"
+programs = [
+  "cases/01_all_decl_forms.compact",
+  "cases/02_pragma_ver1_and_adts.compact",
+  "cases/03_kernel_balance_and_pragmas.compact",
+]
+pattern = '''
+<status> # done </status>
+'''
+
+[[pattern]]
+id = "exec-27-compound-witnesses-and-guards"
+programs = ["exec/27_compound_witnesses_and_guards.compact-test"]
+pattern = '''
+<status> # done </status>
+<result> # vField ( 155 ) </result>
+'''
+
+[[pattern]]
+id = "exec-28-all-casts-and-hex-digits"
+programs = ["exec/28_all_casts_and_hex_digits.compact-test"]
+pattern = '''
+<status> # done </status>
+<result> # vField ( 507150 ) </result>
+'''
+
+[[pattern]]
+id = "exec-30-ledger-assign-and-vec-slice"
+programs = ["exec/30_ledger_assign_and_vec_slice.compact-test"]
+pattern = '''
+<status> # done </status>
+<result> # vField ( 55 ) </result>
+'''
+
+[[pattern]]
+id = "exec-31-empty-unit-circuit"
+programs = ["exec/31_empty_unit_circuit.compact-test"]
+pattern = '''
+<status> # done </status>
+<result> # vTuple ( # valNil ) </result>
 '''

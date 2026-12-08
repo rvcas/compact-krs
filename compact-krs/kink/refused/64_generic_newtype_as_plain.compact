@@ -1,0 +1,3 @@
+pragma language_version >= 0.16;
+new type Wrap<T> = T;
+export circuit f(x: Wrap): Field { return 0; }

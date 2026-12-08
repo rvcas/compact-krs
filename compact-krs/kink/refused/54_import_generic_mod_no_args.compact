@@ -1,0 +1,3 @@
+pragma language_version >= 0.16;
+module M<T> { export circuit f(x: T): T { return x; } }
+import M;

@@ -1,0 +1,3 @@
+pragma language_version >= 0.16;
+ledger h: HistoricMerkleTree<4, Field>;
+export circuit f(): Field { h.resetHistory(1); return 0; }

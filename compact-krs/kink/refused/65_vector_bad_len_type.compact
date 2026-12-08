@@ -1,0 +1,3 @@
+pragma language_version >= 0.16;
+struct S<T> { v: Vector<T, Field> }
+export circuit f(s: S<Field>): Field { return 0; }

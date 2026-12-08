@@ -1,0 +1,3 @@
+pragma language_version >= 0.16;
+ledger m: Map<Field, Field>;
+export circuit f(): Uint<64> { return m.size(1); }

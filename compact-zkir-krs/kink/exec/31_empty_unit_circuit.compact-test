@@ -1,0 +1,5 @@
+@run noop() @contract
+pragma language_version >= 0.16;
+export circuit noop(): [] {
+  return [];
+}

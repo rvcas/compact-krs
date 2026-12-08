@@ -1,0 +1,8 @@
+@run f(0) @contract
+pragma language_version >= 0.16;
+circuit fail_fn(x: Field): Field {
+  assert(x == 1, "boom");
+  return x;
+}
+circuit add2(a: Field, b: Field): Field { return a + b; }
+export circuit f(x: Field): Field { return add2(fail_fn(x), 2 as Field); }

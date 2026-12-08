@@ -1,0 +1,5 @@
+pragma language_version >= 0.16;
+import CompactStandardLibrary;
+export circuit f(): Either<Field, Boolean> {
+  return left<Field, Boolean>(true);
+}

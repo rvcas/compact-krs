@@ -1,0 +1,4 @@
+@run f(P {}) @contract
+pragma language_version >= 0.16;
+struct P { a: Field }
+export circuit f(p: P): Field { return p.a; }

@@ -1,0 +1,2 @@
+pragma language_version >= 0.16;
+export circuit f(): [Field, Field] { return [1 as Field, missing_var]; }

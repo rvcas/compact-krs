@@ -1,0 +1,2 @@
+pragma language_version >= 0.16;
+export circuit f(): Bytes<2> { return Bytes[1, missing_var]; }

@@ -1,0 +1,7 @@
+pragma language_version >= 0.16;
+witness s(): Field;
+ledger x: Vector<2, Field>;
+export circuit f(): Field {
+  x = [1 as Field, s()];
+  return 0;
+}

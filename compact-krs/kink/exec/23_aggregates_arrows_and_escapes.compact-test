@@ -1,0 +1,20 @@
+@run test_agg([], @bytes[], EmptyStruct {}) @contract
+pragma language_version >= 0.16;
+
+struct EmptyStruct {}
+struct GenEmpty<T> {}
+
+export circuit test_agg(u: [], b0: Bytes<0>, es: EmptyStruct): Field {
+  if (true) {} else {}
+  const t0: [] = [];
+  const t1: [Field] = [7 as Field];
+  const bs0: Bytes<0> = Bytes[];
+  const bs1: Bytes<1> = Bytes[65];
+  const ge = GenEmpty<Field> {};
+  const mapped_blk = map((x) => { return x + 1; }, [1, 2]);
+  const mapped_typed = map((x: Field): Field => x + 2, [3 as Field, 4 as Field]);
+  const folded = fold((acc, a, b) => acc + a + b, 0, [1, 2], [10, 20]);
+  assert(t0 == u && bs0 == b0 && es == EmptyStruct {} && ge == GenEmpty<Field> {}, "a\nb\tc\\d\"e\rf");
+  const b1_val = (bs1 as [Uint<8>])[0];
+  return t1[0] + mapped_blk[0] + mapped_typed[1] + folded + (b1_val as Field);
+}

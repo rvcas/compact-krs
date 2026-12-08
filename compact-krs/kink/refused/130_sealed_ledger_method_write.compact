@@ -1,0 +1,3 @@
+pragma language_version >= 0.16;
+sealed ledger c: Counter;
+export circuit f(): Field { c.increment(1); return 0; }

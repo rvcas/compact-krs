@@ -1,0 +1,2 @@
+pragma language_version >= 0.16;
+export circuit f(x: Uint<8>): Boolean { return x < missing_var; }

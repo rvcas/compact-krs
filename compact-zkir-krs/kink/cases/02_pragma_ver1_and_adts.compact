@@ -1,0 +1,103 @@
+pragma language_version >= 0;
+
+import CompactStandardLibrary;
+
+ledger cell: Field;
+ledger qcoin: QualifiedShieldedCoinInfo;
+ledger cnt: Counter;
+ledger seen: Set<Field>;
+ledger coin_set: Set<QualifiedShieldedCoinInfo>;
+ledger items: List<Field>;
+ledger coin_list: List<QualifiedShieldedCoinInfo>;
+ledger mp: Map<Field, Field>;
+ledger coin_map: Map<Field, QualifiedShieldedCoinInfo>;
+ledger mt: MerkleTree<4, Field>;
+ledger hmt: HistoricMerkleTree<4, Field>;
+
+witness get_opaque(): Opaque<"string">;
+
+export circuit exercise_all_adts(
+  k: Field,
+  h: Bytes<32>,
+  coin: ShieldedCoinInfo,
+  recip: Either<ZswapCoinPublicKey, ContractAddress>,
+  pk: ZswapCoinPublicKey,
+  ua: UserAddress,
+  mpe: MerkleTreePathEntry,
+  mpth: MerkleTreePath<4, Field>,
+  tok: Bytes<32>
+): Field {
+  const c0 = cell.read();
+  cell.write(disclose(k));
+  cell.resetToDefault();
+  qcoin.writeCoin(disclose(coin), disclose(recip));
+
+  const n0 = cnt.read();
+  const lt0 = cnt.lessThan(10);
+  cnt.increment(2);
+  cnt.decrement(1);
+  cnt.resetToDefault();
+
+  const se = seen.isEmpty();
+  const ssz = seen.size();
+  const sm = seen.member(disclose(k));
+  seen.insert(disclose(k));
+  seen.remove(disclose(k));
+  seen.resetToDefault();
+  coin_set.insertCoin(disclose(coin), disclose(recip));
+
+  const le = items.isEmpty();
+  const ll = items.length();
+  const lh = items.head();
+  items.pushFront(disclose(k));
+  items.popFront();
+  items.resetToDefault();
+  coin_list.pushFrontCoin(disclose(coin), disclose(recip));
+
+  const me = mp.isEmpty();
+  const msz = mp.size();
+  const mm = mp.member(disclose(k));
+  const mv = mp.lookup(disclose(k));
+  mp.insert(disclose(k), 7 as Field);
+  mp.insertDefault(disclose(k));
+  mp.remove(disclose(k));
+  mp.resetToDefault();
+  coin_map.insertCoin(disclose(k), disclose(coin), disclose(recip));
+
+  const mf = mt.isFull();
+  const mr = mt.checkRoot(default<MerkleTreeDigest>);
+  mt.insert(disclose(k));
+  mt.insertHash(disclose(h));
+  mt.insertIndex(disclose(k), 1);
+  mt.insertHashIndex(disclose(h), 2);
+  mt.insertIndexDefault(3);
+  mt.resetToDefault();
+  hmt.insert(disclose(k));
+  hmt.resetHistory();
+  hmt.resetToDefault();
+
+  const me_addr = kernel.self();
+  const bt_lt = kernel.blockTimeLessThan(100);
+  const bt_gt = kernel.blockTimeGreaterThan(1);
+  kernel.checkpoint();
+  kernel.claimZswapNullifier(disclose(h));
+  kernel.claimZswapCoinSpend(disclose(h));
+  kernel.claimZswapCoinReceive(disclose(h));
+  const tok_e = left<Bytes<32>, Bytes<32>>(disclose(tok));
+  const ua_e = right<ContractAddress, UserAddress>(disclose(ua));
+  kernel.mintShielded(disclose(tok), 10);
+  kernel.mintUnshielded(disclose(tok), 10);
+  kernel.claimUnshieldedCoinSpend(tok_e, ua_e, 10);
+  kernel.incUnshieldedOutputs(tok_e, 10);
+  kernel.incUnshieldedInputs(tok_e, 10);
+
+  const opq = disclose(get_opaque());
+  assert(
+    c0 == 0 || n0 == 0 || lt0 || se || ssz == 0 || sm || le || ll == 0 || lh.is_some
+    || me || msz == 0 || mm || mv == 0 || mf || mr || bt_lt || bt_gt
+    || me_addr.bytes == pk.bytes || ua.bytes == tok || mpe.goes_left || mpth.leaf == 0
+    || opq == default<Opaque<"string">>,
+    "all checked"
+  );
+  return k;
+}

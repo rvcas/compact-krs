@@ -377,7 +377,7 @@ fn is_parse_error(msg: &str) -> bool {
         "nested block comment",
         "attempt to nest block comment",
         "unexpected token ",
-        "expected `",
+        "× expected `",
         "expected type,",
         "expected expression,",
         "expected pattern,",

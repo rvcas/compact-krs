@@ -1,0 +1,2 @@
+pragma language_version >= 0.16;
+export circuit f(t: [Field, Boolean]): [Field, Boolean] { return slice<2>(t, 1); }

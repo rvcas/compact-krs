@@ -1,0 +1,3 @@
+pragma language_version >= 0.16;
+struct S { a: Field }
+struct S { b: Field }

@@ -1,0 +1,2 @@
+pragma language_version >= 0.16;
+export circuit f(x: [Counter, Field]): Field { return 0; }

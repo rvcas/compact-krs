@@ -1,0 +1,5 @@
+pragma language_version >= 0.16;
+witness s(): Field;
+export circuit f(): Bytes<4> {
+  return s() as Bytes<4>;
+}

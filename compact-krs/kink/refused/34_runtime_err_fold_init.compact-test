@@ -1,0 +1,4 @@
+@run f(0) @contract
+pragma language_version >= 0.16;
+circuit fail_f(x: Field): Field { assert(x == 1, "b"); return x; }
+export circuit f(x: Field): Field { return fold((a: Field, y: Field): Field => a + y, fail_f(x), [1 as Field, 2 as Field]); }

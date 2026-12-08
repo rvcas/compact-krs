@@ -1,0 +1,38 @@
+@run go(true, false, 5, 0, @bytes[1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]) @contract
+pragma language_version >= 0.16;
+
+enum Color { Red, Green, Blue }
+struct Pair { a: Field, b: Uint<8> }
+
+export circuit go(t: Boolean, f: Boolean, u: Uint<8>, z: Uint<8>, b32: Bytes<32>): Field {
+  const bu1: Uint<8> = t as Uint<8>;
+  const bu0: Uint<8> = f as Uint<8>;
+  const bf1: Field = t as Field;
+  const bf0: Field = f as Field;
+  const ub1: Boolean = u as Boolean;
+  const ub0: Boolean = z as Boolean;
+  const bb: Boolean = t as Boolean;
+  const ef: Field = Color.Green as Field;
+  const ee: Color = Color.Blue as Color;
+  const b2: Bytes<2> = Bytes[3, 4];
+  const b2_same: Bytes<2> = b2 as Bytes<2>;
+  const bt: [Uint<8>, Uint<8>] = b2 as [Uint<8>, Uint<8>];
+  const tb: Bytes<2> = bt as Bytes<2>;
+  const tv: Vector<2, Uint<8>> = [1 as Uint<8>, 2 as Uint<8>] as Vector<2, Uint<8>>;
+  const vt: [Uint<8>, Uint<8>] = tv as [Uint<8>, Uint<8>];
+  const vv: Vector<2, Uint<8>> = tv as Vector<2, Uint<8>>;
+  const tt: [Uint<8>, Uint<8>] = vt as [Uint<8>, Uint<8>];
+  const p = Pair { a: 1 as Field, b: 2 as Uint<8> };
+  const p2: Pair = p as Pair;
+  const b32_same: Bytes<32> = b32 as Bytes<32>;
+  const neg0: Field = -(0 as Field);
+  const uf_add: Field = u + (10 as Field);
+  const uf_sub: Field = (20 as Field) - u;
+  assert(
+    bu1 == 1 && bu0 == 0 && bf1 == 1 && bf0 == 0 && ub1 && !ub0 && bb
+    && ee == Color.Blue && b2_same == tb
+    && vv[0] == 1 && tt[1] == 2 && p2.a == 1 && b32_same == b32 && neg0 == 0,
+    "ok"
+  );
+  return (507119 as Field) + uf_add + uf_sub + ef;
+}

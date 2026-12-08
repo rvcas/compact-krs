@@ -1,0 +1,35 @@
+@run go(true, false) @witnesses [ w_bool = true, w_bytes = @bytes[1, 2, 3, 4], w_enum = Color.Green, w_struct = Pair { a: 10, b: 20 }, w_tup = [30, true], w_vec = [40, 50] ] @contract
+pragma language_version >= 0.16;
+
+enum Color { Red, Green, Blue }
+struct Pair { a: Field, b: Uint<8> }
+
+witness w_bool(): Boolean;
+witness w_bytes(): Bytes<4>;
+witness w_enum(): Color;
+witness w_struct(): Pair;
+witness w_tup(): [Field, Boolean];
+witness w_vec(): Vector<2, Field>;
+
+export circuit go(t: Boolean, f: Boolean): Field {
+  const b = disclose(w_bool());
+  const bs = disclose(w_bytes());
+  const e = disclose(w_enum());
+  const s = disclose(w_struct());
+  const tp = disclose(w_tup());
+  const v = disclose(w_vec());
+
+  // Exercise constant-false / constant-true guard combinators
+  const a1 = false && t;
+  const a2 = t && false;
+  const o1 = true || f;
+  const o2 = f || true;
+  const n0 = !false;
+  const n1 = !true;
+  if (false) {
+    assert(false, "never taken");
+  }
+  const dead = false ? (999 as Field) : (1 as Field);
+  assert(!a1 && !a2 && o1 && o2 && n0 && !n1 && b && tp[1] && e == Color.Green, "ok");
+  return s.a + (s.b as Field) + tp[0] + v[0] + v[1] + ((bs as [Uint<8>, Uint<8>, Uint<8>, Uint<8>])[3] as Field) + dead;
+}

@@ -1,0 +1,11 @@
+@run go() @contract
+pragma language_version >= 0.16;
+
+export circuit go(): Field {
+  const o: Opaque<"string"> = default<Opaque<"string">>;
+  const o2: Opaque<"string"> = o as Opaque<"string">;
+  const tup: [Field, Boolean, Uint<8>] = [10 as Field, true, 7 as Uint<8>];
+  const sl = slice<2>(tup, 1);
+  assert(o == o2 && sl[0] && sl[1] == 7, "ok");
+  return sl[1] as Field;
+}

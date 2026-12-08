@@ -1,0 +1,3 @@
+pragma language_version >= 0.16;
+ledger s: Set<Field>;
+export circuit f(): Field { s.resetToDefault(1); return 0; }

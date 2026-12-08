@@ -1,0 +1,3 @@
+pragma language_version >= 0.16;
+import CompactStandardLibrary;
+export circuit f(): Field { const c = kernel.caller(1); return 0; }

@@ -1,0 +1,4 @@
+pragma language_version >= 0.16;
+import CompactStandardLibrary;
+ledger s: Set<QualifiedShieldedCoinInfo>;
+export circuit f(): Field { s.insertCoin(1); return 0; }

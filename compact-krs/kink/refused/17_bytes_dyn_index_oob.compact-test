@@ -1,0 +1,6 @@
+@run f(3) @contract
+pragma language_version >= 0.16;
+export circuit f(i: Uint<2>): Uint<8> {
+  const b: Bytes<2> = Bytes[10, 20];
+  return b[i];
+}

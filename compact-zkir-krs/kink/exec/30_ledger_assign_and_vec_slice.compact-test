@@ -1,0 +1,14 @@
+@run go(5) @contract
+pragma language_version >= 0.16;
+
+ledger cell: Field;
+ledger cnt: Counter;
+
+export circuit go(x: Field): Field {
+  const v: Vector<3, Field> = [10 as Field, 20 as Field, 30 as Field];
+  const sl = slice<2>(v, 1);
+  cell = disclose(x);
+  cnt += 3;
+  cnt -= 1;
+  return sl[0] + sl[1] + x;
+}

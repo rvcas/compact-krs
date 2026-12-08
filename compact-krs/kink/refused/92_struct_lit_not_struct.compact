@@ -1,0 +1,3 @@
+pragma language_version >= 0.16;
+enum E { A }
+export circuit f(): Field { const x = E {}; return 0; }

@@ -1,0 +1,5 @@
+pragma language_version >= 0.16;
+witness s(): Boolean;
+export circuit f(): Field {
+  return s() ? (1 as Field) : (2 as Field);
+}

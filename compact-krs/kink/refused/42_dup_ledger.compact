@@ -1,0 +1,3 @@
+pragma language_version >= 0.16;
+ledger x: Field;
+ledger x: Field;

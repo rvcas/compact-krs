@@ -1,0 +1,5 @@
+pragma language_version >= 0.16;
+export circuit f(): Field {
+  const x: Boolean = 5;
+  return 0;
+}

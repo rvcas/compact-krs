@@ -1,0 +1,9 @@
+@run f(0) @contract
+pragma language_version >= 0.16;
+circuit fail_u8(x: Field): Uint<8> {
+  assert(x == 1, "boom");
+  return 1 as Uint<8>;
+}
+export circuit f(x: Field): Bytes<2> {
+  return Bytes[fail_u8(x), 2 as Uint<8>];
+}

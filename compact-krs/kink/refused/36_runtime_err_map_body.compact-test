@@ -1,0 +1,4 @@
+@run f(0) @contract
+pragma language_version >= 0.16;
+circuit fail_elem(y: Field): Field { assert(y == 99, "b"); return y; }
+export circuit f(x: Field): Field { const v = map(fail_elem, [x, 2 as Field]); return v[0]; }
