@@ -14,6 +14,8 @@ module WitMod<T> {
 
 import WitMod<Uint<16>>;
 
+witness fetch_generic<T>(): T;
+
 pure circuit id<T>(x: T): T {
   return x;
 }
@@ -30,7 +32,8 @@ export pure circuit test_generics(x: Field, a: Vector<2, Field>, b: Vector<2, Fi
   return un.val + sum_vec<2>(pair[0]) + sum_vec<2>(pair[1]);
 }
 
-export circuit test_generic_mod_witness(): Uint<16> {
+export circuit test_generic_mod_witness(): [Uint<16>, Uint<16>] {
   const w: Uint<16> = fetch_val();
-  return disclose(w);
+  const g: Uint<16> = fetch_generic<Uint<16>>();
+  return [disclose(w), disclose(g)];
 }

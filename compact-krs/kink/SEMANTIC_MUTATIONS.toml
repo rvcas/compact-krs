@@ -439,3 +439,31 @@ misunderstanding = "`fold` immediately returns `init` without iterating over vec
   rule = "compact--semantics--exec--exec_fold_loop_2"
   find = "execFoldStep ( execFunCall ( Fun:FunExpr , # valCons ( Acc:CVal , vecColsHeads ( Cols:VecColList ) ) , Env:ValEnv , Genv:GenericEnv , Lst:LedgerState , Wq:WitnessQueue , Tbl:DeclTable ) , Fun:FunExpr , vecColsTails ( Cols:VecColList ) , Env:ValEnv , Genv:GenericEnv , Tbl:DeclTable )"
   replace = "# exOk ( Acc:CVal , Lst:LedgerState , Wq:WitnessQueue )"
+
+[[mutation]]
+id = "m22-merkle-depth-allows-one"
+misunderstanding = "`MerkleTree<n, T>` permits depth < 2 instead of enforcing `2 <= n <= 32`"
+  [[mutation.edit]]
+  rule = "compact--semantics--type_res--wrap_merkle_type_check_1"
+  find = "D:Int <Int 2"
+  replace = "D:Int <Int 1"
+  [[mutation.edit]]
+  rule = "compact--semantics--type_res--wrap_merkle_type_check_2"
+  find = "D:Int <Int 2"
+  replace = "D:Int <Int 1"
+  [[mutation.edit]]
+  rule = "compact--semantics--type_res--wrap_merkle_type_check_3"
+  find = "D:Int <Int 2"
+  replace = "D:Int <Int 1"
+
+[[mutation]]
+id = "m22-export-generic-circuit-allowed"
+misunderstanding = "Top-level exported generic circuits (`export circuit f<T>`) are permitted"
+  [[mutation.edit]]
+  rule = "compact--semantics--decls_env--validate_one_circuit_header_1"
+  find = "Exp:Bool andThenBool (notBool gParamIsEmpty ( Gps:GParamList ))"
+  replace = "false"
+  [[mutation.edit]]
+  rule = "compact--semantics--decls_env--validate_one_circuit_header_2"
+  find = "Exp:Bool andThenBool (notBool gParamIsEmpty ( Gps:GParamList ))"
+  replace = "false"

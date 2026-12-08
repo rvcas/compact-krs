@@ -246,7 +246,7 @@ view = "accepts"
 required = false
 verdict = "equal"
 outcome = "final"
-request_sha256 = "a019f991ed0a6c7e587b43b940c9798eb8efc02f6ef7f6bfea36e89dcc629328"
+request_sha256 = "856b76dede155844d045e8838179d2fb3131355ad71b66b7b04895285831c5c5"
 
 [[compare.verdict]]
 implementation = "compact-rust-offcircuit"
@@ -256,7 +256,7 @@ required = false
 verdict = "not-compared"
 reason = "outside-domain"
 outcome = "final"
-request_sha256 = "a019f991ed0a6c7e587b43b940c9798eb8efc02f6ef7f6bfea36e89dcc629328"
+request_sha256 = "856b76dede155844d045e8838179d2fb3131355ad71b66b7b04895285831c5c5"
 
 [[compare.verdict]]
 implementation = "compact-rust-offcircuit"
@@ -1389,6 +1389,46 @@ verdict = "not-compared"
 reason = "outside-domain"
 outcome = "rejected"
 request_sha256 = "c19fbc04963d24642e87bd8031119b16c3012098e7beca41cb0357699f6285d5"
+
+[[compare.verdict]]
+implementation = "compact-rust-offcircuit"
+program = "refused/36_merkle_depth_too_small.compact"
+view = "accepts"
+required = false
+verdict = "equal"
+refused = '{"end":"compactRefused","reason":null}'
+outcome = "rejected"
+request_sha256 = "f5565d45b56784bd34ee4c8c8d1e2401858dc686fa159d92c3c434313283f0d6"
+
+[[compare.verdict]]
+implementation = "compact-rust-offcircuit"
+program = "refused/36_merkle_depth_too_small.compact"
+view = "result"
+required = false
+verdict = "not-compared"
+reason = "outside-domain"
+outcome = "rejected"
+request_sha256 = "f5565d45b56784bd34ee4c8c8d1e2401858dc686fa159d92c3c434313283f0d6"
+
+[[compare.verdict]]
+implementation = "compact-rust-offcircuit"
+program = "refused/37_export_generic_circuit.compact"
+view = "accepts"
+required = false
+verdict = "equal"
+refused = '{"end":"compactRefused","reason":null}'
+outcome = "rejected"
+request_sha256 = "7354f5e2f848704e376a35b5034edcba0d8337c642349e5fce57436a9fcb4223"
+
+[[compare.verdict]]
+implementation = "compact-rust-offcircuit"
+program = "refused/37_export_generic_circuit.compact"
+view = "result"
+required = false
+verdict = "not-compared"
+reason = "outside-domain"
+outcome = "rejected"
+request_sha256 = "7354f5e2f848704e376a35b5034edcba0d8337c642349e5fce57436a9fcb4223"
 
 [[compare.verdict]]
 implementation = "compact-rust-offcircuit"
@@ -1860,7 +1900,7 @@ view = "accepts"
 required = false
 verdict = "equal"
 outcome = "final"
-request_sha256 = "a019f991ed0a6c7e587b43b940c9798eb8efc02f6ef7f6bfea36e89dcc629328"
+request_sha256 = "856b76dede155844d045e8838179d2fb3131355ad71b66b7b04895285831c5c5"
 
 [[compare.verdict]]
 implementation = "compact-rust-incircuit"
@@ -1870,7 +1910,7 @@ required = false
 verdict = "not-compared"
 reason = "outside-domain"
 outcome = "final"
-request_sha256 = "a019f991ed0a6c7e587b43b940c9798eb8efc02f6ef7f6bfea36e89dcc629328"
+request_sha256 = "856b76dede155844d045e8838179d2fb3131355ad71b66b7b04895285831c5c5"
 
 [[compare.verdict]]
 implementation = "compact-rust-incircuit"
@@ -3003,6 +3043,46 @@ verdict = "not-compared"
 reason = "outside-domain"
 outcome = "rejected"
 request_sha256 = "c19fbc04963d24642e87bd8031119b16c3012098e7beca41cb0357699f6285d5"
+
+[[compare.verdict]]
+implementation = "compact-rust-incircuit"
+program = "refused/36_merkle_depth_too_small.compact"
+view = "accepts"
+required = false
+verdict = "equal"
+refused = '{"end":"compactRefused","reason":null}'
+outcome = "rejected"
+request_sha256 = "f5565d45b56784bd34ee4c8c8d1e2401858dc686fa159d92c3c434313283f0d6"
+
+[[compare.verdict]]
+implementation = "compact-rust-incircuit"
+program = "refused/36_merkle_depth_too_small.compact"
+view = "result"
+required = false
+verdict = "not-compared"
+reason = "outside-domain"
+outcome = "rejected"
+request_sha256 = "f5565d45b56784bd34ee4c8c8d1e2401858dc686fa159d92c3c434313283f0d6"
+
+[[compare.verdict]]
+implementation = "compact-rust-incircuit"
+program = "refused/37_export_generic_circuit.compact"
+view = "accepts"
+required = false
+verdict = "equal"
+refused = '{"end":"compactRefused","reason":null}'
+outcome = "rejected"
+request_sha256 = "7354f5e2f848704e376a35b5034edcba0d8337c642349e5fce57436a9fcb4223"
+
+[[compare.verdict]]
+implementation = "compact-rust-incircuit"
+program = "refused/37_export_generic_circuit.compact"
+view = "result"
+required = false
+verdict = "not-compared"
+reason = "outside-domain"
+outcome = "rejected"
+request_sha256 = "7354f5e2f848704e376a35b5034edcba0d8337c642349e5fce57436a9fcb4223"
 
 [[compare.verdict]]
 implementation = "compact-rust-incircuit"
@@ -3824,6 +3904,18 @@ classes = [["specification", "compact-rust-offcircuit", "compact-rust-incircuit"
 
 [[compare.check]]
 check = "accepts-3way"
+program = "refused/36_merkle_depth_too_small.compact"
+verdict = "holds"
+classes = [["specification", "compact-rust-offcircuit", "compact-rust-incircuit"]]
+
+[[compare.check]]
+check = "accepts-3way"
+program = "refused/37_export_generic_circuit.compact"
+verdict = "holds"
+classes = [["specification", "compact-rust-offcircuit", "compact-rust-incircuit"]]
+
+[[compare.check]]
+check = "accepts-3way"
 program = "refused/01_assert_false.compact-test"
 verdict = "holds"
 classes = [["specification", "compact-rust-offcircuit", "compact-rust-incircuit"]]
@@ -3949,8 +4041,8 @@ classes = [["specification", "compact-rust-offcircuit", "compact-rust-incircuit"
 implementation = "compact-rust-offcircuit"
 view = "accepts"
 required = false
-compared = 84
-agreeing = 84
+compared = 86
+agreeing = 86
 
 [[compare.view]]
 implementation = "compact-rust-offcircuit"
@@ -3963,8 +4055,8 @@ agreeing = 29
 implementation = "compact-rust-incircuit"
 view = "accepts"
 required = false
-compared = 84
-agreeing = 84
+compared = 86
+agreeing = 86
 
 [[compare.view]]
 implementation = "compact-rust-incircuit"

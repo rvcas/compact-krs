@@ -1,0 +1,7 @@
+pragma language_version >= 0.16;
+
+ledger mt: MerkleTree<1, Field>;
+
+export circuit f(): [] {
+  mt.insert(1 as Field);
+}

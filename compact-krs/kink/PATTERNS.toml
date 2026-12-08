@@ -60,6 +60,8 @@ programs = [
   "refused/33_unknown_enum_variant.compact",
   "refused/34_import_private_symbol.compact",
   "refused/35_pure_calls_kernel.compact",
+  "refused/36_merkle_depth_too_small.compact",
+  "refused/37_export_generic_circuit.compact",
 ]
 pattern = '''
 <status> # refused ( _:String ) </status>

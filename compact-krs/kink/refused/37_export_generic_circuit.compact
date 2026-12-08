@@ -1,0 +1,5 @@
+pragma language_version >= 0.16;
+
+export pure circuit id<T>(x: T): T {
+  return x;
+}
