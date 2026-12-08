@@ -1,0 +1,10 @@
+@run uint_ops(200, 50) @contract
+pragma language_version >= 0.16;
+export pure circuit uint_ops(a: Uint<8>, b: Uint<8>): [Uint<9>, Uint<8>, Uint<16>, Boolean, Boolean] {
+  const sum: Uint<9> = a + b;
+  const diff: Uint<8> = a - b;
+  const prod: Uint<16> = a * b;
+  const c1 = (0x10 < a) && (b <= 0b110010);
+  const c2 = (a > 0o100) && (b >= 50);
+  return [sum, diff, prod, c1, c2];
+}

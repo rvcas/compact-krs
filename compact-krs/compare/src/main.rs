@@ -8,6 +8,7 @@
 
 mod input;
 mod kfmt;
+mod klower;
 mod protocol;
 mod runner;
 mod zkir_eval;
@@ -22,8 +23,13 @@ fn main() -> ExitCode {
     let mode = match env::args().nth(1).as_deref() {
         Some("offcircuit") => runner::Mode::OffCircuit,
         Some("incircuit") => runner::Mode::InCircuit,
+        Some("klower-zkir-krs") => runner::Mode::KLowerZkirKrs,
+        Some("klower-offcircuit") => runner::Mode::KLowerOffCircuit,
+        Some("klower-incircuit") => runner::Mode::KLowerInCircuit,
         other => {
-            eprintln!("usage: compact-krs-compare <offcircuit|incircuit> (got {other:?})");
+            eprintln!(
+                "usage: compact-krs-compare <offcircuit|incircuit|klower-zkir-krs|klower-offcircuit|klower-incircuit> (got {other:?})"
+            );
             return ExitCode::from(2);
         }
     };

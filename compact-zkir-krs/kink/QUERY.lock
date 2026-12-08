@@ -1,0 +1,89 @@
+# kink's verdicts of a corpus, one section per command: [run] (`run` on a mutation list),
+# [coverage] (`coverage`), [compare] (`compare`) and [query] (`query` on a pattern list). As a
+# lock (`--lock FILE`; krs keeps <corpus>/kink.lock), each command reads, checks (--locked) and
+# rewrites only its own section, and keeps the others as they are.
+schema = "kink-flow-verdicts"
+
+[query]
+# The obligations of kink's `query` command (`krs kink query`, `kink-flow query`): the next
+# query tries each pattern's `witness` first, a query of the whole pattern list without
+# --locked rewrites this section, and `query --locked` checks that it is current.
+profile = "z3"
+z3_version = "5.3.3.0 430d19e697e2ec9bad79ff210d41b4a7a5fcfa3e 430d19e"
+
+[query.spec]
+outcome = "admitted"
+
+# Each [[query.pattern]] is a pattern of the list, by its id, and its obligation, that some
+# program's run reaches a state that matches it: hit (`witness` names one such program, kept
+# while it still hits), open (every program's run reaches none: each answered a final no) or
+# undecided (no program hits, and some program's answer is not a final no).
+[[query.pattern]]
+id = "exec-all-done-and-emits-zkir"
+status = "hit"
+witness = "exec/01_field_arith.compact-test"
+
+[[query.pattern]]
+id = "refused-all-refused"
+status = "hit"
+witness = "refused/01_assert_false.compact-test"
+
+[[query.pattern]]
+id = "exec-01-field-arith-result"
+status = "hit"
+witness = "exec/01_field_arith.compact-test"
+
+[[query.pattern]]
+id = "exec-05-multi-witness-branch-result"
+status = "hit"
+witness = "exec/04_witness_and_disclose.compact-test"
+
+[[query.pattern]]
+id = "exec-06-block-shadowing-preserved"
+status = "hit"
+witness = "exec/06_helper_circuit_chain.compact-test"
+
+[[query.pattern]]
+id = "exec-08-casts-and-bytes-index"
+status = "hit"
+witness = "exec/08_casts_and_bytes.compact-test"
+
+[[query.pattern]]
+id = "exec-14-untaken-branch-witness"
+status = "hit"
+witness = "exec/14_untaken_branch_witness.compact-test"
+
+[[query.pattern]]
+id = "exec-15-structs-and-spread"
+status = "hit"
+witness = "exec/15_structs_and_spread.compact-test"
+
+[[query.pattern]]
+id = "exec-16-enums-and-casts"
+status = "hit"
+witness = "exec/16_enums_and_casts.compact-test"
+
+[[query.pattern]]
+id = "exec-19-slice-pad-bytes-spread"
+status = "hit"
+witness = "exec/19_slice_pad_bytes_spread.compact-test"
+
+[[query.pattern]]
+id = "exec-23-bytes32-field-roundtrip"
+status = "hit"
+witness = "exec/23_bytes32_field_roundtrip.compact-test"
+
+[[query.pattern]]
+id = "exec-24-guarded-uint-sub-and-casts"
+status = "hit"
+witness = "exec/24_guarded_uint_sub_and_casts.compact-test"
+
+[[query.pattern]]
+id = "exec-25-loop-and-early-ret"
+status = "hit"
+witness = "exec/25_dynamic_index_and_early_return.compact-test"
+
+[[query.pattern]]
+id = "exec-26-uint-ge-and-field-enum"
+status = "hit"
+witness = "exec/26_uint_ge_and_field_enum.compact-test"

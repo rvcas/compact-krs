@@ -1,0 +1,9 @@
+@run bump_zero(19) @witnesses [ w = 23 ] @contract
+pragma language_version >= 0.16;
+ledger c: Counter;
+witness w(): Uint<8>;
+export circuit bump_zero(x: Uint<8>): Uint<8> {
+  c.increment(0);
+  const s = w();
+  return disclose((x + s) as Uint<8>);
+}

@@ -1,0 +1,16 @@
+@run vec_bytes_ops([10, 20, 30, 40], @bytes[2, 3]) @contract
+pragma language_version >= 0.16;
+
+new type Wrapped = Field;
+
+export pure circuit vec_bytes_ops(v: Vector<4, Field>, b: Bytes<2>): [Field, Bytes<4>, Bytes<4>] {
+  const mid = slice<2>(v, 1);
+  const ext = [...mid, 99 as Field];
+  const [x, y, z] = ext;
+  const w: Wrapped = (x + y + z) as Wrapped;
+  const padded = pad(4, "hi");
+  const built = Bytes[1, ...b, 4];
+  const sub_b = slice<2>(built, 1);
+  assert(sub_b == b, "bytes slice eq");
+  return [w as Field, padded, built];
+}

@@ -1,0 +1,7 @@
+@run bytes_lit(@bytes [1, 2, 3, 4]) @contract
+pragma language_version >= 0.16;
+export pure circuit bytes_lit(b: Bytes<4>): [Uint<32>, Bytes<4>] {
+  const n = b as Uint<32>;
+  const back = n as Bytes<4>;
+  return [n, back];
+}

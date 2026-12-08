@@ -2,15 +2,23 @@
 //!
 //! - `main` facet: concrete JSON syntax for ZKIR circuits & execution test envelopes plus
 //!   operational semantics (`ZkirMachine`) over BLS12-381 `Fr`.
-//! - `syntax` facet (`cfg(zkir_mode = "syntax")`): concrete ZKIR syntax only, reusable by
-//!   downstream specifications such as `compact-krs`.
+//! - `syntax` facet (`cfg(zkir_mode = "syntax")`): concrete ZKIR syntax only.
+//! - `ir` facet (`cfg(zkir_mode = "ir")`): lexical-free internal ZKIR v3.1 IR, canonical JSON
+//!   serializer, and in-K BLS12-381 `Fr` evaluator reusable by downstream compilers such as
+//!   `compact-zkir-krs`.
 
+#[cfg(not(zkir_mode = "ir"))]
 pub mod lexical;
+#[cfg(not(zkir_mode = "ir"))]
 pub mod syntax;
 
-#[cfg(not(zkir_mode = "syntax"))]
+#[cfg(all(not(zkir_mode = "syntax"), not(zkir_mode = "ir")))]
 pub mod semantics;
 
+#[cfg(any(zkir_mode = "ir", feature = "ir"))]
+pub mod ir;
+
+#[cfg(not(zkir_mode = "ir"))]
 k::sorts! {
     // Top-level document: either a standalone ZKIR circuit JSON object (`ZkirCircuit`)
     // or an execution test envelope (`ZkirTest` = `{ "circuit": ..., "preimage": ... }`).

@@ -1,0 +1,23 @@
+@run touch_adts(5) @contract
+pragma language_version >= 0.16;
+
+import CompactStandardLibrary;
+
+sealed ledger init_val: Field;
+ledger cnt: Counter;
+ledger seen: Set<Field>;
+ledger items: List<Field>;
+ledger counts: Map<Field, Counter>;
+
+constructor(v: Field) {
+  init_val = disclose(v);
+}
+
+export circuit touch_adts(k: Field): Field {
+  cnt.increment(2);
+  seen.insert(disclose(k));
+  items.pushFront(disclose(k));
+  counts.insertDefault(disclose(k));
+  counts.lookup(disclose(k)).increment(1);
+  return k + 1;
+}

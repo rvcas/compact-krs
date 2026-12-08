@@ -1,0 +1,19 @@
+[package]
+name = "compact-zkir-krs"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish = false
+
+[dependencies]
+k.workspace = true
+compact-krs = { path = "../compact-krs" }
+zkir-krs = { path = "../zkir-krs", features = ["ir"] }
+
+[package.metadata.krs]
+k-namespace = "COMPACT-ZKIR"
+allow-raw-k = true
+
+[package.metadata.krs.definitions.main]
+dependencies = ["compact-krs:core", "zkir-krs:ir"]
+cfg = ["compact_mode=core", "zkir_mode=ir"]

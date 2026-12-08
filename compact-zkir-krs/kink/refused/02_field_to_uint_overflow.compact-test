@@ -1,0 +1,5 @@
+@run narrow(300) @contract
+pragma language_version >= 0.16;
+export pure circuit narrow(x: Field): Uint<8> {
+  return x as Uint<8>;
+}

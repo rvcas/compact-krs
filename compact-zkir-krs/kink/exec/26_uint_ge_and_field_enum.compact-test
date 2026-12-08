@@ -1,0 +1,11 @@
+@run cmp_and_enum(10, 3, 1) @contract
+pragma language_version >= 0.16;
+
+export enum Color {
+  Red,
+  Green,
+}
+
+export pure circuit cmp_and_enum(a: Uint<8>, b: Uint<8>, f: Field): [Boolean, Boolean, Color] {
+  return [a >= b, b >= a, f as Color];
+}

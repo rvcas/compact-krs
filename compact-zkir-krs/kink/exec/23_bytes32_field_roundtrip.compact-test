@@ -1,0 +1,10 @@
+@run bytes32_roundtrip(4660, @bytes[10, 20, 30, 40]) @contract
+pragma language_version >= 0.16;
+
+export pure circuit bytes32_roundtrip(x: Field, b4: Bytes<4>): [Bytes<32>, Bytes<4>, Field] {
+  const wide: Bytes<32> = x as Bytes<32>;
+  const unpacked: Vector<4, Uint<8>> = b4 as Vector<4, Uint<8>>;
+  const repacked: Bytes<4> = unpacked as Bytes<4>;
+  assert(repacked == b4, "roundtrip bytes");
+  return [wide, repacked, b4 as Field];
+}

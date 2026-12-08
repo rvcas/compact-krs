@@ -1,0 +1,6 @@
+@run check_only(42) @contract
+pragma language_version >= 0.16;
+export pure circuit check_only(x: Uint<8>): [] {
+  assert(x == 42, "must be 42");
+  return;
+}

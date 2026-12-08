@@ -1,0 +1,11 @@
+@run bad_field_enum(2) @contract
+pragma language_version >= 0.16;
+
+export enum Color {
+  Red,
+  Green,
+}
+
+export pure circuit bad_field_enum(f: Field): Color {
+  return f as Color;
+}

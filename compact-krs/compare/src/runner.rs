@@ -21,6 +21,9 @@ use crate::zkir_eval::run_zkir;
 pub enum Mode {
     OffCircuit,
     InCircuit,
+    KLowerZkirKrs,
+    KLowerOffCircuit,
+    KLowerInCircuit,
 }
 
 #[derive(Debug, Clone)]
@@ -96,7 +99,23 @@ pub fn run(text: &str, mode: Mode) -> Answer {
             args,
             witnesses,
             contract,
-        } => run_exec(&compact_bin, tmp.path(), &entry, &args, &witnesses, &contract, mode),
+        } => match mode {
+            Mode::OffCircuit | Mode::InCircuit => {
+                run_exec(&compact_bin, tmp.path(), &entry, &args, &witnesses, &contract, mode)
+            }
+            Mode::KLowerZkirKrs | Mode::KLowerOffCircuit | Mode::KLowerInCircuit => {
+                crate::klower::run_klower(
+                    &compact_bin,
+                    tmp.path(),
+                    text,
+                    &entry,
+                    &args,
+                    &witnesses,
+                    &contract,
+                    mode,
+                )
+            }
+        },
     }
 }
 
@@ -320,7 +339,7 @@ fn decimal_bit_width(s: &str) -> u32 {
     0
 }
 
-fn run_compact_check(compact_bin: &Path, src: &Path) -> Result<(), (bool, String)> {
+pub(crate) fn run_compact_check(compact_bin: &Path, src: &Path) -> Result<(), (bool, String)> {
     let out = Command::new(compact_bin)
         .arg("check")
         .arg(src)
@@ -336,7 +355,7 @@ fn run_compact_check(compact_bin: &Path, src: &Path) -> Result<(), (bool, String
     Err((is_parse, combined.trim().to_owned()))
 }
 
-fn run_compact_build(compact_bin: &Path, src: &Path, out_dir: &Path) -> Result<(), String> {
+pub(crate) fn run_compact_build(compact_bin: &Path, src: &Path, out_dir: &Path) -> Result<(), String> {
     let out = Command::new(compact_bin)
         .arg("build")
         .arg("--skip-zk")
@@ -436,34 +455,34 @@ fn find_compact_bin() -> Option<PathBuf> {
 // ============================================================================
 
 #[derive(Debug, Deserialize)]
-struct ContractInfo {
-    circuits: Vec<CircuitInfo>,
-    witnesses: Vec<WitnessInfo>,
+pub(crate) struct ContractInfo {
+    pub(crate) circuits: Vec<CircuitInfo>,
+    pub(crate) witnesses: Vec<WitnessInfo>,
 }
 
 #[derive(Debug, Deserialize)]
-struct CircuitInfo {
-    name: String,
-    arguments: Vec<ArgInfo>,
+pub(crate) struct CircuitInfo {
+    pub(crate) name: String,
+    pub(crate) arguments: Vec<ArgInfo>,
     #[serde(rename = "result-type")]
-    result_type: InfoType,
+    pub(crate) result_type: InfoType,
 }
 
 #[derive(Debug, Deserialize)]
-struct WitnessInfo {
-    name: String,
+pub(crate) struct WitnessInfo {
+    pub(crate) name: String,
     #[serde(rename = "result type")]
-    result_type: InfoType,
+    pub(crate) result_type: InfoType,
 }
 
 #[derive(Debug, Deserialize)]
-struct ArgInfo {
+pub(crate) struct ArgInfo {
     #[serde(rename = "type")]
-    ty: InfoType,
+    pub(crate) ty: InfoType,
 }
 
 #[derive(Debug, Deserialize)]
-struct InfoType {
+pub(crate) struct InfoType {
     #[serde(rename = "type-name")]
     type_name: String,
     name: Option<String>,
@@ -498,7 +517,12 @@ fn parse_struct_elements(ty: &InfoType) -> Result<Vec<(String, InfoType)>, Strin
     Ok(elems.into_iter().map(|e| (e.name, e.ty)).collect())
 }
 
-fn encode_raw_val(val: &RawVal, ty: &InfoType, out: &mut Vec<Fr>) -> Result<(), String> {
+pub(crate) fn encode_raw_val_opts(
+    val: &RawVal,
+    ty: &InfoType,
+    out: &mut Vec<Fr>,
+    check_uint_bounds: bool,
+) -> Result<(), String> {
     match ty.type_name.as_str() {
         "Field" => match val {
             RawVal::Nat(s) => {
@@ -521,9 +545,11 @@ fn encode_raw_val(val: &RawVal, ty: &InfoType, out: &mut Vec<Fr>) -> Result<(), 
         },
         "Uint" => match val {
             RawVal::Nat(s) => {
-                let maxval = ty.maxval.as_deref().unwrap_or("0");
-                if cmp_decimal(s, maxval).is_gt() {
-                    return Err(format!("Uint value {s} exceeds max {maxval}"));
+                if check_uint_bounds {
+                    let maxval = ty.maxval.as_deref().unwrap_or("0");
+                    if cmp_decimal(s, maxval).is_gt() {
+                        return Err(format!("Uint value {s} exceeds max {maxval}"));
+                    }
                 }
                 out.push(decimal_to_fr_strict(s)?);
                 Ok(())
@@ -564,7 +590,7 @@ fn encode_raw_val(val: &RawVal, ty: &InfoType, out: &mut Vec<Fr>) -> Result<(), 
                 ));
             }
             for (e, t) in elems.iter().zip(expected) {
-                encode_raw_val(e, t, out)?;
+                encode_raw_val_opts(e, t, out, check_uint_bounds)?;
             }
             Ok(())
         }
@@ -585,7 +611,7 @@ fn encode_raw_val(val: &RawVal, ty: &InfoType, out: &mut Vec<Fr>) -> Result<(), 
                 ));
             }
             for e in elems {
-                encode_raw_val(e, elem_ty, out)?;
+                encode_raw_val_opts(e, elem_ty, out, check_uint_bounds)?;
             }
             Ok(())
         }
@@ -628,7 +654,7 @@ fn encode_raw_val(val: &RawVal, ty: &InfoType, out: &mut Vec<Fr>) -> Result<(), 
                 let Some((_, fval)) = provided.iter().find(|(n, _)| n == fname) else {
                     return Err(format!("missing field `{fname}` in struct `{expected_name}`"));
                 };
-                encode_raw_val(fval, fty, out)?;
+                encode_raw_val_opts(fval, fty, out, check_uint_bounds)?;
             }
             Ok(())
         }
@@ -636,7 +662,11 @@ fn encode_raw_val(val: &RawVal, ty: &InfoType, out: &mut Vec<Fr>) -> Result<(), 
     }
 }
 
-fn decode_cval(wires: &[Fr], cursor: &mut usize, ty: &InfoType) -> Result<CVal, String> {
+fn encode_raw_val(val: &RawVal, ty: &InfoType, out: &mut Vec<Fr>) -> Result<(), String> {
+    encode_raw_val_opts(val, ty, out, true)
+}
+
+pub(crate) fn decode_cval(wires: &[Fr], cursor: &mut usize, ty: &InfoType) -> Result<CVal, String> {
     match ty.type_name.as_str() {
         "Field" => {
             let f = *wires
@@ -742,7 +772,7 @@ fn cmp_decimal(a: &str, b: &str) -> std::cmp::Ordering {
     a.len().cmp(&b.len()).then_with(|| a.cmp(b))
 }
 
-fn decimal_to_fr_strict(s: &str) -> Result<Fr, String> {
+pub(crate) fn decimal_to_fr_strict(s: &str) -> Result<Fr, String> {
     // Convert decimal string to 32-byte little-endian and check < BLS12-381 Fr modulus.
     let mut bytes = [0u8; 32];
     for ch in s.chars() {

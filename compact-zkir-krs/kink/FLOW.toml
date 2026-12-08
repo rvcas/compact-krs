@@ -1,0 +1,142 @@
+# kink-flow 6-way cross-layer equivalence corpus for `compact-zkir-krs` (M2.3).
+#
+# Verifies end-to-end semantic equivalence across 6 independent layers:
+#   1. `specification`:           `compact-zkir-krs` (Compact direct K eval == in-K ZKIR lowering & eval)
+#   2. `klower-zkir-krs`:         K-lowered ZKIR JSON parsed & executed by `zkir-krs` (`ZkirMachine`)
+#   3. `klower-offcircuit`:       K-lowered ZKIR JSON checked by `midnight-zkir` (`IrSource::check`)
+#   4. `klower-incircuit`:        K-lowered ZKIR JSON proved by Halo2 `MockProver` (`MidnightCircuit`)
+#   5. `compact-rust-offcircuit`: `../compact`-compiled ZKIR checked by `midnight-zkir`
+#   6. `compact-rust-incircuit`:  `../compact`-compiled ZKIR proved by Halo2 `MockProver`
+
+[spec]
+entry = "ends.k"
+main_module = "COMPACT-ZKIR-KINK"
+syntax_module = "COMPACT-SYNTAX"
+
+[[end]]
+class = "finished"
+function = "compactFinished"
+
+[[end]]
+class = "refused"
+function = "compactRefused"
+
+[[projection]]
+name = "accepts"
+kind = "accepts"
+
+[[projection]]
+name = "result"
+compare = ["result"]
+
+[[implementation]]
+name = "klower-zkir-krs"
+command = ["sh", "comparators/klower_zkir_krs.sh"]
+given = "inputs"
+memory_mb = 2048
+views = [
+  { projection = "accepts" },
+  { projection = "result" },
+]
+
+[[implementation]]
+name = "klower-offcircuit"
+command = ["sh", "comparators/klower_offcircuit.sh"]
+given = "inputs"
+memory_mb = 2048
+views = [
+  { projection = "accepts" },
+  { projection = "result" },
+]
+
+[[implementation]]
+name = "klower-incircuit"
+command = ["sh", "comparators/klower_incircuit.sh"]
+given = "inputs"
+memory_mb = 2048
+views = [
+  { projection = "accepts" },
+  { projection = "result" },
+]
+
+[[implementation]]
+name = "compact-rust-offcircuit"
+command = ["sh", "comparators/compact_offcircuit.sh"]
+given = "inputs"
+memory_mb = 512
+views = [
+  { projection = "accepts" },
+  { projection = "result" },
+]
+
+[[implementation]]
+name = "compact-rust-incircuit"
+command = ["sh", "comparators/compact_incircuit.sh"]
+given = "inputs"
+memory_mb = 2048
+views = [
+  { projection = "accepts" },
+  { projection = "result" },
+]
+
+[[check]]
+name = "accepts-6way"
+projection = "accepts"
+subjects = [
+  "specification",
+  "klower-zkir-krs",
+  "klower-offcircuit",
+  "klower-incircuit",
+  "compact-rust-offcircuit",
+  "compact-rust-incircuit",
+]
+
+[[check]]
+name = "result-6way"
+projection = "result"
+subjects = [
+  "specification",
+  "klower-zkir-krs",
+  "klower-offcircuit",
+  "klower-incircuit",
+  "compact-rust-offcircuit",
+  "compact-rust-incircuit",
+]
+
+[[program]]
+files = "exec/*.compact-test"
+
+[[program]]
+files = "refused/*.compact-test"
+
+# Standalone #[k::end] helpers overridden by `ends.k` (`compactFinished` / `compactRefused`).
+
+[[waiver]]
+check = "obligation"
+item = "rule:compact_zkir--finished"
+cites = "out-of-scope: overridden by ends.k"
+reason = "kink-flow uses compactFinished in ends.k rather than the standalone #[k::end] finished predicate"
+
+[[waiver]]
+check = "obligation"
+item = "rule:compact_zkir--finished_otherwise"
+cites = "out-of-scope: overridden by ends.k"
+reason = "kink-flow uses compactFinished in ends.k rather than the standalone #[k::end] finished predicate"
+
+[[waiver]]
+check = "obligation"
+item = "rule:compact_zkir--refused"
+cites = "out-of-scope: overridden by ends.k"
+reason = "kink-flow uses compactRefused in ends.k rather than the standalone #[k::end] refused predicate"
+
+[[waiver]]
+check = "obligation"
+item = "rule:compact_zkir--refused_otherwise"
+cites = "out-of-scope: overridden by ends.k"
+reason = "kink-flow uses compactRefused in ends.k rather than the standalone #[k::end] refused predicate"
+
+[[waiver]]
+check = "obligation"
+item = "rule:compact_zkir--refused_reason"
+cites = "out-of-scope: overridden by ends.k"
+reason = "kink-flow uses compactRefused in ends.k rather than the standalone #[k::end] refused_reason helper"

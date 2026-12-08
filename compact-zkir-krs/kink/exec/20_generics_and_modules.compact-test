@@ -1,0 +1,26 @@
+@run run_gen(7) @contract
+pragma language_version >= 0.16;
+
+module Utils<#N, T> {
+  export struct Holder {
+    vals: Vector<N, T>;
+  }
+
+  export pure circuit first_of(h: Holder): T {
+    return h.vals[0];
+  }
+}
+
+import Utils<2, Field> prefix u_;
+
+pure circuit dup_add<T>(x: T): [T, T] {
+  return [x, x];
+}
+
+pure circuit run_gen(x: Field): Field {
+  const pair = dup_add<Field>(x);
+  const h = u_Holder { vals: [pair[0] + 1, pair[1] + 2] };
+  return u_first_of(h) + h.vals[1];
+}
+
+export { run_gen };

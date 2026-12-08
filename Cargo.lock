@@ -310,6 +310,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "compact-zkir-krs"
+version = "0.1.0"
+dependencies = [
+ "compact-krs",
+ "krs",
+ "zkir-krs",
+]
+
+[[package]]
 name = "console"
 version = "0.15.11"
 source = "registry+https://github.com/rust-lang/crates.io-index"

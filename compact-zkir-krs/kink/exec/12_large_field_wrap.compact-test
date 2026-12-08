@@ -1,0 +1,7 @@
+@run wrap_mod(52435875175126190479447740508185965837690552500527637822603658699938581184512) @contract
+pragma language_version >= 0.16;
+export pure circuit wrap_mod(p_minus_1: Field): [Field, Field] {
+  const zero = p_minus_1 + 1;
+  const one = p_minus_1 * p_minus_1;
+  return [zero, one];
+}

@@ -16,18 +16,23 @@ pub mod values;
 pub mod wpp;
 
 use k::Term;
+#[cfg(not(compact_mode = "core"))]
 use k::builtin::KSequence;
 use k::builtin::string::String;
 
 use crate::CompactDocument;
+#[cfg(not(compact_mode = "core"))]
 use crate::semantics::check::{CheckNoRecursion, CheckPurityAll, TypeCheckAll};
+#[cfg(not(compact_mode = "core"))]
 use crate::semantics::decls_env::{
     CollectProgram, DeclTable, DeclTableOrErr, DeclTableOrErrCtor, EmptyDeclTable,
 };
+#[cfg(not(compact_mode = "core"))]
 use crate::semantics::exec::{ExecEntry, ExecEntryNoWits};
-use crate::semantics::values::{
-    CVal, CValCtor, ErrOrOk, ErrOrOkCtor, IdToStr, ValOrErr, ValOrErrCtor,
-};
+#[cfg(not(compact_mode = "core"))]
+use crate::semantics::values::{CVal, CValCtor, ErrOrOk, ErrOrOkCtor, ValOrErr, ValOrErrCtor};
+use crate::semantics::values::IdToStr;
+#[cfg(not(compact_mode = "core"))]
 use crate::semantics::wpp::CheckWppAll;
 use crate::syntax::decls::{CompactProgram, CompactProgramSyntax};
 use crate::syntax::envelope::{CompactTestSyntax, TestArgGroup, WitnessGroup};
@@ -35,8 +40,12 @@ use crate::syntax::envelope::{CompactTestSyntax, TestArgGroup, WitnessGroup};
 k::sorts! {
     Status: k::KResult;
     RunMode: k::KResult;
-    PhaseStep: k::KItem;
     LoadedDoc: k::KResult;
+}
+
+#[cfg(not(compact_mode = "core"))]
+k::sorts! {
+    PhaseStep: k::KItem;
 }
 
 #[k::constructors(sort = Status, result = k::KResult, internal)]
@@ -65,6 +74,7 @@ pub enum LoadedDocCtor {
     Loaded { mode: RunMode, prog: CompactProgram },
 }
 
+#[cfg(not(compact_mode = "core"))]
 #[k::constructors(sort = PhaseStep, result = k::KResult, internal)]
 pub enum PhaseStepCtor {
     #[k::syntax("#stepLoad({doc})")]
@@ -112,6 +122,7 @@ k::equations! {
     ld_prog: Program(ds) => Loaded(CheckOnly(), Program(ds));
 }
 
+#[cfg(not(compact_mode = "core"))]
 #[k::configuration]
 pub struct CompactMachine {
     #[k::cell]
@@ -126,6 +137,7 @@ pub struct CompactMachine {
     pub status: Status,
 }
 
+#[cfg(not(compact_mode = "core"))]
 impl CompactMachine {
     #[k::init]
     pub fn init(pgm: CompactDocument) -> Self {
@@ -139,6 +151,7 @@ impl CompactMachine {
     }
 }
 
+#[cfg(not(compact_mode = "core"))]
 #[k::end(finished)]
 pub fn finished(
     k::cells! {
@@ -148,6 +161,7 @@ pub fn finished(
 ) {
 }
 
+#[cfg(not(compact_mode = "core"))]
 #[k::end(refused)]
 pub fn refused(
     msg: String,
@@ -159,6 +173,7 @@ pub fn refused(
     msg
 }
 
+#[cfg(not(compact_mode = "core"))]
 k::rules! {
     for CompactMachine;
     use DeclTableOrErrCtor::*;

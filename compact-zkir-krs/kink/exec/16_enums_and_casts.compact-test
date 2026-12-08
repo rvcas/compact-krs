@@ -1,0 +1,16 @@
+@run cycle(Color.Green) @contract
+pragma language_version >= 0.16;
+
+export enum Color {
+  Red,
+  Green,
+  Blue,
+}
+
+export pure circuit cycle(c: Color): [Color, Uint<8>, Boolean] {
+  const idx: Uint<8> = c as Uint<8>;
+  const next_idx: Uint<8> = (c == Color.Blue) ? (0 as Uint<8>) : ((idx + 1) as Uint<8>);
+  const next: Color = next_idx as Color;
+  const changed: Boolean = next != c;
+  return [next, idx, changed];
+}

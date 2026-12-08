@@ -1,0 +1,11 @@
+@run taken_assert(true, 9) @witnesses [ secret = 4 ] @contract
+pragma language_version >= 0.16;
+
+witness secret(): Field;
+
+export circuit taken_assert(flag: Boolean, expected: Field): Field {
+  if (flag) {
+    assert(secret() == expected, "secret mismatch");
+  }
+  return expected;
+}

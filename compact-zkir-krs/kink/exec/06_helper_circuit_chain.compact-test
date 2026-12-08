@@ -1,0 +1,16 @@
+@run compute(7) @contract
+pragma language_version >= 0.16;
+pure circuit sq(x: Field): Field {
+  return x * x;
+}
+pure circuit poly(x: Field): Field {
+  const y: Field = sq(x);
+  {
+    const y: Field = 3;
+    assert(y == 3, "shadowed");
+  }
+  return y + x + 1;
+}
+export pure circuit compute(n: Field): Field {
+  return poly(n);
+}

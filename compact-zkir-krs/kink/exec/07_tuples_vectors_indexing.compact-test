@@ -1,0 +1,9 @@
+@run vec_ops([10, 20, 30], [5, true]) @contract
+pragma language_version >= 0.16;
+export pure circuit vec_ops(v: Vector<3, Uint<8>>, p: [Uint<8>, Boolean]): [Uint<16>, Boolean, [Uint<8>, Boolean]] {
+  const defv = default<[Uint<8>, Boolean]>;
+  const eq = p == [5, true];
+  const neq = p != defv;
+  const total: Uint<16> = (v[0] + v[1] + v[2] + p[0]) as Uint<16>;
+  return [total, eq && neq, defv];
+}

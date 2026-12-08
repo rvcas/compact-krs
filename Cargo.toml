@@ -5,6 +5,7 @@ members = [
     "zkir-krs/compare",
     "compact-krs",
     "compact-krs/compare",
+    "compact-zkir-krs",
 ]
 
 [workspace.package]

@@ -1,0 +1,198 @@
+# Cross-layer lowering & ZKIR IR semantic mutation suite for `compact-zkir-krs` (M2.3).
+#
+# Each mutation introduces a realistic compiler-lowering or ZKIR-IR bug (swapped CondSelect,
+# unguarded Assert/PrivateInput, missing ConstrainBits range checks, wrong comparison polarity,
+# wrong radix packing, scope-shadowing leak, ignored private transcript extras, etc.).
+# A 100% kill rate proves our cross-layer corpus catches every lowering bug class.
+
+[[mutation]]
+id = "lower-cond-select-swapped"
+misunderstanding = "CondSelect lowering swaps true and false branches"
+  [[mutation.edit]]
+  rule = "compact_zkir--wire--ecs_go"
+  find = "# zCondSelect ( Bit:ZIrOp , A:ZIrOp , B:ZIrOp , freshVarName ( Id:Int ) )"
+  replace = "# zCondSelect ( Bit:ZIrOp , B:ZIrOp , A:ZIrOp , freshVarName ( Id:Int ) )"
+
+[[mutation]]
+id = "lower-uint-add-emits-mul"
+misunderstanding = "Uint addition lowers to ZKIR Mul instead of Add"
+  [[mutation.edit]]
+  rule = "compact_zkir--lower_ops--lau_uu"
+  find = "emitAdd ( A:ZIrOp , B:ZIrOp , St:LState )"
+  replace = "emitMul ( A:ZIrOp , B:ZIrOp , St:LState )"
+
+[[mutation]]
+id = "lower-uint-mul-emits-add"
+misunderstanding = "Uint multiplication lowers to ZKIR Add instead of Mul"
+  [[mutation.edit]]
+  rule = "compact_zkir--lower_ops--lmu_uu"
+  find = "emitMul ( A:ZIrOp , B:ZIrOp , St:LState )"
+  replace = "emitAdd ( A:ZIrOp , B:ZIrOp , St:LState )"
+
+[[mutation]]
+id = "lower-lt-swapped-operands"
+misunderstanding = "Uint `<` swaps LHS and RHS in ZKIR LessThan"
+  [[mutation.edit]]
+  rule = "compact_zkir--lower_ops--lcu_lt"
+  find = "emitLessThan ( A:ZIrOp , B:ZIrOp ,"
+  replace = "emitLessThan ( B:ZIrOp , A:ZIrOp ,"
+
+[[mutation]]
+id = "lower-le-omits-negation"
+misunderstanding = "Uint `<=` omits the Not around LessThan(b, a)"
+  [[mutation.edit]]
+  rule = "compact_zkir--lower_ops--lcu_le"
+  find = "lowerNegateBoolOp ( emitLessThan ( B:ZIrOp , A:ZIrOp , maxInt2 ( 1 , bitWidthOf ( maxInt2 ( M1:Int , M2:Int ) ) ) , St:LState ) )"
+  replace = "wrapOpAsWAtom ( emitLessThan ( B:ZIrOp , A:ZIrOp , maxInt2 ( 1 , bitWidthOf ( maxInt2 ( M1:Int , M2:Int ) ) ) , St:LState ) , # tBool )"
+
+[[mutation]]
+id = "lower-gt-swapped-operands"
+misunderstanding = "Uint `>` passes (a, b) instead of (b, a) to LessThan"
+  [[mutation.edit]]
+  rule = "compact_zkir--lower_ops--lcu_gt"
+  find = "emitLessThan ( B:ZIrOp , A:ZIrOp ,"
+  replace = "emitLessThan ( A:ZIrOp , B:ZIrOp ,"
+
+[[mutation]]
+id = "lower-ge-swapped-operands"
+misunderstanding = "Uint `>=` checks !(b < a) instead of !(a < b)"
+  [[mutation.edit]]
+  rule = "compact_zkir--lower_ops--lcu_ge"
+  find = "emitLessThan ( A:ZIrOp , B:ZIrOp ,"
+  replace = "emitLessThan ( B:ZIrOp , A:ZIrOp ,"
+
+[[mutation]]
+id = "lower-and-false-returns-one"
+misunderstanding = "Short-circuit `&&` returns 1 instead of 0 when LHS is false"
+  [[mutation.edit]]
+  rule = "compact_zkir--lower--lands3_ok"
+  find = "emitCondSelect ( Va:ZIrOp , Vb:ZIrOp , # zImm ( 0 ) , St:LState )"
+  replace = "emitCondSelect ( Va:ZIrOp , Vb:ZIrOp , # zImm ( 1 ) , St:LState )"
+
+[[mutation]]
+id = "lower-or-true-returns-zero"
+misunderstanding = "Short-circuit `||` returns 0 instead of 1 when LHS is true"
+  [[mutation.edit]]
+  rule = "compact_zkir--lower--lors3_ok"
+  find = "emitCondSelect ( Va:ZIrOp , # zImm ( 1 ) , Vb:ZIrOp , St:LState )"
+  replace = "emitCondSelect ( Va:ZIrOp , # zImm ( 0 ) , Vb:ZIrOp , St:LState )"
+
+[[mutation]]
+id = "lower-unguarded-assert-dropped"
+misunderstanding = "Top-level assert(c) is silently dropped during ZKIR lowering"
+  [[mutation.edit]]
+  rule = "compact_zkir--wire--ega_1"
+  find = "pushInstr ( # zAssert ( Cond:ZIrOp ) , St:LState )"
+  replace = "St:LState"
+
+[[mutation]]
+id = "lower-guarded-assert-fires-untaken"
+misunderstanding = "Guarded assert inside an untaken `if` branch fails to select fallback 1"
+  [[mutation.edit]]
+  rule = "compact_zkir--wire--ega_g"
+  find = "emitGuardedAssertSelected ( emitCondSelect ( Guard:ZIrOp , Cond:ZIrOp , # zImm ( 1 ) , St:LState ) )"
+  replace = "pushInstr ( # zAssert ( Cond:ZIrOp ) , St:LState )"
+
+[[mutation]]
+id = "lower-guarded-assert-zero-fallback"
+misunderstanding = "Guarded assert uses fallback 0 instead of 1 when path guard is inactive"
+  [[mutation.edit]]
+  rule = "compact_zkir--wire--ega_g"
+  find = "emitCondSelect ( Guard:ZIrOp , Cond:ZIrOp , # zImm ( 1 ) , St:LState )"
+  replace = "emitCondSelect ( Guard:ZIrOp , Cond:ZIrOp , # zImm ( 0 ) , St:LState )"
+
+[[mutation]]
+id = "lower-private-input-drops-guard"
+misunderstanding = "Witness calls inside conditional branches emit unguarded private_input"
+  [[mutation.edit]]
+  rule = "compact_zkir--wire--epig_go"
+  find = "# zPrivateInputGuarded ( G:ZIrOp , # zTyNative , freshVarName ( Id:Int ) )"
+  replace = "# zPrivateInput ( # zTyNative , freshVarName ( Id:Int ) )"
+
+[[mutation]]
+id = "lower-field-to-uint-drops-range"
+misunderstanding = "Field as Uint<N> cast emits no range check in ZKIR"
+  [[mutation.edit]]
+  rule = "compact_zkir--lower_ops--lc_fu"
+  find = "lowerCastRange ( Op:ZIrOp , M:Int , Orig:CType , G:ZIrOp , St:LState )"
+  replace = "# wvOk ( # wAtom ( Op:ZIrOp ) , Orig:CType , St:LState )"
+
+[[mutation]]
+id = "lower-field-to-enum-off-by-one"
+misunderstanding = "Field as Enum cast allows discriminant == num_variants (off-by-one)"
+  [[mutation.edit]]
+  rule = "compact_zkir--lower_ops--lc_fe"
+  find = "nameListLen ( Vs:CNameList ) -Int 1"
+  replace = "nameListLen ( Vs:CNameList )"
+
+[[mutation]]
+id = "lower-field-to-bytes-no-range"
+misunderstanding = "Field as Bytes<n> (n <= 31) skips ConstrainBits(8*n) range check"
+  [[mutation.edit]]
+  rule = "compact_zkir--lower_ops--lower_cast_scalar_to_bytes_2"
+  find = "emitGuardedRangeCheck ( Guard:ZIrOp , Op:ZIrOp , pow2 ( N:Int *Int 8 ) -Int 1 , St:LState )"
+  replace = "St:LState"
+
+[[mutation]]
+id = "lower-entry-uint-no-range"
+misunderstanding = "Entry Uint parameter omits ConstrainBits/range check at circuit entry"
+  [[mutation.edit]]
+  rule = "compact_zkir--wire--ai_uint"
+  find = "emitRangeCheckActive ( # zVar ( freshVarName ( Id:Int ) ) , M:Int , # lState ( Id:Int +Int 1 , Rev:ZIrInstrList ) )"
+  replace = "# lState ( Id:Int +Int 1 , Rev:ZIrInstrList )"
+
+[[mutation]]
+id = "lower-if-merge-swapped-return"
+misunderstanding = "If/else return-value merge swaps then and else return values"
+  [[mutation.edit]]
+  rule = "compact_zkir--lower--lifm3_ok"
+  find = "condSelectWVal ( Vc:ZIrOp , RvT:WVal , RvE:WVal , Rty:CType , St:LState )"
+  replace = "condSelectWVal ( Vc:ZIrOp , RvE:WVal , RvT:WVal , Rty:CType , St:LState )"
+
+[[mutation]]
+id = "lower-return-merge-swapped"
+misunderstanding = "Return statement merges new return value with inactive guard polarity"
+  [[mutation.edit]]
+  rule = "compact_zkir--lower--lrvd_ok"
+  find = "condSelectWVal ( Active:ZIrOp , W:WVal , OldRv:WVal , Rty:CType , St:LState )"
+  replace = "condSelectWVal ( Active:ZIrOp , OldRv:WVal , W:WVal , Rty:CType , St:LState )"
+
+[[mutation]]
+id = "lower-bytes-pack-wrong-radix"
+misunderstanding = "Bytes limb packing shifts by 128 instead of 256 per byte"
+  [[mutation.edit]]
+  rule = "compact_zkir--lower_ops--pocs_ok"
+  find = "# zImm ( 256 )"
+  replace = "# zImm ( 128 )"
+
+[[mutation]]
+id = "lower-block-scope-leaks-shadow"
+misunderstanding = "Exiting a block leaks inner shadowed `const` bindings into outer scope"
+  [[mutation.edit]]
+  rule = "compact_zkir--lower--rbs_ok"
+  find = "restoreBlockScope ( Outer:LEnv , # lsOk ( _:LEnv , Active:ZIrOp , Rf:ZIrOp , Rv:WVal , St:LState ) ) => # lsOk ( Outer:LEnv , Active:ZIrOp , Rf:ZIrOp , Rv:WVal , St:LState )"
+  replace = "restoreBlockScope ( _:LEnv , # lsOk ( Inner:LEnv , Active:ZIrOp , Rf:ZIrOp , Rv:WVal , St:LState ) ) => # lsOk ( Inner:LEnv , Active:ZIrOp , Rf:ZIrOp , Rv:WVal , St:LState )"
+
+[[mutation]]
+id = "zir-eval-add-multiplies"
+misunderstanding = "In-K ZKIR IR evaluator multiplies instead of adding on ZAdd"
+  [[mutation.edit]]
+  rule = "zkir--ir--zea_ok"
+  find = "zIrFrAdd ( X:Int , Y:Int )"
+  replace = "zIrFrMul ( X:Int , Y:Int )"
+
+[[mutation]]
+id = "zir-eval-assert-allows-zero"
+misunderstanding = "In-K ZKIR IR evaluator accepts assert(0) without refusing"
+  [[mutation.edit]]
+  rule = "zkir--ir--zeas_fail"
+  find = "# zErrInt ( #token(\"\\\"assert failed\\\"\",\"String\")::String )"
+  replace = "# zOkInt ( 1 )"
+
+[[mutation]]
+id = "zir-eval-ignores-extra-priv"
+misunderstanding = "In-K ZKIR IR evaluator ignores unconsumed private transcript entries"
+  [[mutation.edit]]
+  rule = "zkir--ir--zel_leftover_priv"
+  find = "# zEvalErr ( #token(\"\\\"unconsumed private transcript entries\\\"\",\"String\")::String )"
+  replace = "# zEvalOk ( # zIntCons ( 0 , . ZIrIntList ) , . ZIrIntList )"

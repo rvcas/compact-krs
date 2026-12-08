@@ -1,0 +1,8 @@
+@run mixed(100, 25) @contract
+pragma language_version >= 0.16;
+export pure circuit mixed(f: Field, u: Uint<8>): [Field, Field, Boolean] {
+  const a = f + u;
+  const b = u * f;
+  const eq = f == 100;
+  return [a, b, eq];
+}

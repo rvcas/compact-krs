@@ -1,0 +1,6 @@
+@run bad_bytes_cast(70000) @contract
+pragma language_version >= 0.16;
+
+export pure circuit bad_bytes_cast(x: Field): Bytes<2> {
+  return x as Bytes<2>;
+}

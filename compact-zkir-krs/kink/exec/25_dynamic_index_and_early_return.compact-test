@@ -1,0 +1,15 @@
+@run loop_and_early_ret([10, 20, 30, 40], false) @witnesses [ pick = 7 ] @contract
+pragma language_version >= 0.16;
+
+witness pick(): Field;
+
+export circuit loop_and_early_ret(v: Vector<4, Field>, early: Boolean): Field {
+  for (const i of 0..4) {
+    assert(v[i] == ((i as Field) + 1) * 10, "vec pattern");
+  }
+  if (early) {
+    return v[2] + 100;
+  }
+  const w = disclose(pick());
+  return v[2] + w;
+}

@@ -1,0 +1,14 @@
+@run move_point(Point { x: 3, y: 4 }, 10) @contract
+pragma language_version >= 0.16;
+
+export struct Point {
+  x: Field;
+  y: Field;
+}
+
+export pure circuit move_point(p: Point, dx: Field): Point {
+  const { x, y: old_y } = p;
+  const shifted = Point { ...p, x: x + dx };
+  const pos = Point { shifted.x, old_y + 1 };
+  return pos;
+}

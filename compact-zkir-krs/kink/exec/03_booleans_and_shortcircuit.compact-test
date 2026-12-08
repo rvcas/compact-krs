@@ -1,0 +1,11 @@
+@run logic(false, true) @contract
+pragma language_version >= 0.16;
+export pure circuit logic(a: Boolean, b: Boolean): [Boolean, Boolean, Uint<8>] {
+  const r1 = a && (b ? true : false);
+  const r2 = b || (!a);
+  if (a) {
+    assert(false, "unreachable then");
+  }
+  const chosen: Uint<8> = !a ? 77 : 99;
+  return [r1, r2, chosen];
+}

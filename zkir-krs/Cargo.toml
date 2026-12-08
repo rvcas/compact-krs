@@ -5,6 +5,9 @@ edition.workspace = true
 license.workspace = true
 publish = false
 
+[features]
+ir = []
+
 [dependencies]
 k.workspace = true
 
@@ -17,5 +20,8 @@ allow-raw-k = true
 [package.metadata.krs.definitions.syntax]
 cfg = ["zkir_mode=syntax"]
 
+[package.metadata.krs.definitions.ir]
+cfg = ["zkir_mode=ir"]
+
 [lints.rust]
-unexpected_cfgs = { level = "warn", check-cfg = ['cfg(zkir_mode, values("syntax"))'] }
+unexpected_cfgs = { level = "warn", check-cfg = ['cfg(zkir_mode, values("syntax", "ir"))'] }

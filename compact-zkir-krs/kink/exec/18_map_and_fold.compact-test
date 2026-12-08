@@ -1,0 +1,20 @@
+@run compute_hof([1, 2, 3], [10, 20, 30]) @contract
+pragma language_version >= 0.16;
+
+pure circuit add_one(x: Field): Field {
+  return x + 1;
+}
+
+pure circuit add_acc(acc: Field, x: Field): Field {
+  return acc + x;
+}
+
+export pure circuit compute_hof(a: Vector<3, Field>, b: Vector<3, Field>): [Vector<3, Field>, Field] {
+  const inc = map(add_one, a);
+  const combined = map((x: Field, y: Field): Field => {
+    return x * 2 + y;
+  }, inc, b);
+  const sum1 = fold(add_acc, 0 as Field, combined);
+  const sum2 = fold((acc, x) => acc + x, 5 as Field, a);
+  return [combined, sum1 + sum2];
+}

@@ -14,8 +14,11 @@ allow-raw-k = true
 
 [package.metadata.krs.definitions.main]
 
+[package.metadata.krs.definitions.core]
+cfg = ["compact_mode=core"]
+
 [package.metadata.krs.definitions.syntax]
 cfg = ["compact_mode=syntax"]
 
 [lints.rust]
-unexpected_cfgs = { level = "warn", check-cfg = ['cfg(compact_mode, values("syntax"))'] }
+unexpected_cfgs = { level = "warn", check-cfg = ['cfg(compact_mode, values("syntax", "core"))'] }

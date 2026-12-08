@@ -1,0 +1,18 @@
+@run guarded_ops(false, 3, 10, 200) @witnesses [ unused_w = 99 ] @contract
+pragma language_version >= 0.16;
+
+witness unused_w(): Uint<8>;
+
+export circuit guarded_ops(flag: Boolean, a: Uint<8>, b: Uint<8>, val: Field): [Uint<8>, Uint<8>] {
+  if (flag) {
+    assert(a == b, "untaken assert must not fire");
+    const diff: Uint<8> = (a - b) as Uint<8>;
+    const small: Uint<8> = val as Uint<8>;
+    return [diff, small];
+  } else {
+    const ok_diff: Uint<8> = (b - a) as Uint<8>;
+    const ok_cast: Uint<8> = (val - 150) as Uint<8>;
+    const w = disclose(unused_w());
+    return [ok_diff, (ok_cast + w) as Uint<8>];
+  }
+}

@@ -1,0 +1,13 @@
+@run choose_witness(true) @witnesses [ w1 = 15, w2 = 27 ] @contract
+pragma language_version >= 0.16;
+witness w1(): Uint<8>;
+witness w2(): Uint<8>;
+export circuit choose_witness(take_both: Boolean): Uint<16> {
+  const a = w1();
+  if (take_both) {
+    const b = w2();
+    return disclose((a + b) as Uint<16>);
+  } else {
+    return disclose(a as Uint<16>);
+  }
+}

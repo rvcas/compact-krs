@@ -1,0 +1,8 @@
+@run field_math(10, -3) @contract
+pragma language_version >= 0.16;
+export pure circuit field_math(a: Field, b: Field): [Field, Field, Field] {
+  const s = a + b;
+  const d = b - a;
+  const p = (-a) * b;
+  return [s, d, p];
+}

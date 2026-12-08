@@ -1,0 +1,152 @@
+# Independent cross-layer semantic expectations for `compact-zkir-krs` (M2.3).
+# Verified via `kink-flow query compact-zkir-krs/kink/FLOW.toml compact-zkir-krs/kink/PATTERNS.toml`.
+
+[[pattern]]
+id = "exec-all-done-and-emits-zkir"
+programs = [
+  "exec/01_field_arith.compact-test",
+  "exec/02_uint_arith_and_cmp.compact-test",
+  "exec/03_booleans_and_shortcircuit.compact-test",
+  "exec/04_witness_and_disclose.compact-test",
+  "exec/05_multi_witness_and_branch.compact-test",
+  "exec/06_helper_circuit_chain.compact-test",
+  "exec/07_tuples_vectors_indexing.compact-test",
+  "exec/08_casts_and_bytes.compact-test",
+  "exec/09_unit_return.compact-test",
+  "exec/10_ledger_counter_noop.compact-test",
+  "exec/11_field_uint_mixed.compact-test",
+  "exec/12_large_field_wrap.compact-test",
+  "exec/13_bytes_explicit_and_zero.compact-test",
+  "exec/14_untaken_branch_witness.compact-test",
+  "exec/15_structs_and_spread.compact-test",
+  "exec/16_enums_and_casts.compact-test",
+  "exec/17_for_loops.compact-test",
+  "exec/18_map_and_fold.compact-test",
+  "exec/19_slice_pad_bytes_spread.compact-test",
+  "exec/20_generics_and_modules.compact-test",
+  "exec/21_stdlib_maybe_either.compact-test",
+  "exec/22_ledger_adts_writes.compact-test",
+  "exec/23_bytes32_field_roundtrip.compact-test",
+  "exec/24_guarded_uint_sub_and_casts.compact-test",
+  "exec/25_dynamic_index_and_early_return.compact-test",
+  "exec/26_uint_ge_and_field_enum.compact-test",
+]
+pattern = '''
+<status> # done </status>
+<zkir> Z:String </zkir>
+requires Z:String =/=String ""
+'''
+
+[[pattern]]
+id = "refused-all-refused"
+programs = [
+  "refused/01_assert_false.compact-test",
+  "refused/02_field_to_uint_overflow.compact-test",
+  "refused/03_witness_assert_fail.compact-test",
+  "refused/04_input_uint_oob.compact-test",
+  "refused/05_witness_missing.compact-test",
+  "refused/06_witness_extra.compact-test",
+  "refused/07_enum_cast_oob.compact-test",
+  "refused/08_field_to_bytes_overflow.compact-test",
+  "refused/09_guarded_assert_taken.compact-test",
+  "refused/10_field_to_enum_boundary.compact-test",
+]
+pattern = '''
+<status> # refused ( _:String ) </status>
+'''
+
+[[pattern]]
+id = "exec-01-field-arith-result"
+programs = ["exec/01_field_arith.compact-test"]
+pattern = '''
+<status> # done </status>
+<result> # vTuple ( # valCons ( # vField ( 7 ) , # valCons ( # vField ( 52435875175126190479447740508185965837690552500527637822603658699938581184500 ) , # valCons ( # vField ( 30 ) , # valNil ) ) ) ) </result>
+'''
+
+[[pattern]]
+id = "exec-05-multi-witness-branch-result"
+programs = ["exec/05_multi_witness_and_branch.compact-test"]
+pattern = '''
+<status> # done </status>
+<result> # vUint ( 42 ) </result>
+'''
+
+[[pattern]]
+id = "exec-06-block-shadowing-preserved"
+programs = ["exec/06_helper_circuit_chain.compact-test"]
+pattern = '''
+<status> # done </status>
+<result> # vField ( 57 ) </result>
+'''
+
+[[pattern]]
+id = "exec-08-casts-and-bytes-index"
+programs = ["exec/08_casts_and_bytes.compact-test"]
+pattern = '''
+<status> # done </status>
+<result> # vTuple ( # valCons ( # vUint ( 255 ) , # valCons ( # vBool ( true ) , # valCons ( # vBytes ( # intCons ( 65 , # intCons ( 66 , # intCons ( 67 , # intCons ( 68 , # intNil ) ) ) ) ) , # valCons ( # vUint ( 67 ) , # valNil ) ) ) ) ) </result>
+'''
+
+[[pattern]]
+id = "exec-14-untaken-branch-witness"
+programs = ["exec/14_untaken_branch_witness.compact-test"]
+pattern = '''
+<status> # done </status>
+<result> # vUint ( 9 ) </result>
+'''
+
+[[pattern]]
+id = "exec-15-structs-and-spread"
+programs = ["exec/15_structs_and_spread.compact-test"]
+pattern = '''
+<status> # done </status>
+<result> # vStruct ( # fvCons ( "x" , # vField ( 13 ) , # fvCons ( "y" , # vField ( 5 ) , # fvNil ) ) ) </result>
+'''
+
+[[pattern]]
+id = "exec-16-enums-and-casts"
+programs = ["exec/16_enums_and_casts.compact-test"]
+pattern = '''
+<status> # done </status>
+<result> # vTuple ( # valCons ( # vEnum ( 2 ) , # valCons ( # vUint ( 1 ) , # valCons ( # vBool ( true ) , # valNil ) ) ) ) </result>
+'''
+
+[[pattern]]
+id = "exec-19-slice-pad-bytes-spread"
+programs = ["exec/19_slice_pad_bytes_spread.compact-test"]
+pattern = '''
+<status> # done </status>
+<result> # vTuple ( # valCons ( # vField ( 149 ) , # valCons ( # vBytes ( # intCons ( 104 , # intCons ( 105 , # intCons ( 0 , # intCons ( 0 , # intNil ) ) ) ) ) , # valCons ( # vBytes ( # intCons ( 1 , # intCons ( 2 , # intCons ( 3 , # intCons ( 4 , # intNil ) ) ) ) ) , # valNil ) ) ) ) </result>
+'''
+
+[[pattern]]
+id = "exec-23-bytes32-field-roundtrip"
+programs = ["exec/23_bytes32_field_roundtrip.compact-test"]
+pattern = '''
+<status> # done </status>
+<result> # vTuple ( # valCons ( # vBytes ( # intCons ( 52 , # intCons ( 18 , _:CIntList ) ) ) , # valCons ( # vBytes ( # intCons ( 10 , # intCons ( 20 , # intCons ( 30 , # intCons ( 40 , # intNil ) ) ) ) ) , # valCons ( # vField ( 673059850 ) , # valNil ) ) ) ) </result>
+'''
+
+[[pattern]]
+id = "exec-24-guarded-uint-sub-and-casts"
+programs = ["exec/24_guarded_uint_sub_and_casts.compact-test"]
+pattern = '''
+<status> # done </status>
+<result> # vTuple ( # valCons ( # vUint ( 7 ) , # valCons ( # vUint ( 149 ) , # valNil ) ) ) </result>
+'''
+
+[[pattern]]
+id = "exec-25-loop-and-early-ret"
+programs = ["exec/25_dynamic_index_and_early_return.compact-test"]
+pattern = '''
+<status> # done </status>
+<result> # vField ( 37 ) </result>
+'''
+
+[[pattern]]
+id = "exec-26-uint-ge-and-field-enum"
+programs = ["exec/26_uint_ge_and_field_enum.compact-test"]
+pattern = '''
+<status> # done </status>
+<result> # vTuple ( # valCons ( # vBool ( true ) , # valCons ( # vBool ( false ) , # valCons ( # vEnum ( 1 ) , # valNil ) ) ) ) </result>
+'''
