@@ -15,7 +15,10 @@ pub mod syntax;
 #[cfg(all(not(zkir_mode = "syntax"), not(zkir_mode = "ir")))]
 pub mod semantics;
 
-#[cfg(any(zkir_mode = "ir", feature = "ir"))]
+#[cfg(any(
+    zkir_mode = "ir",
+    all(feature = "ir", not(zkir_mode = "main"), not(zkir_mode = "syntax"))
+))]
 pub mod ir;
 
 #[cfg(not(zkir_mode = "ir"))]

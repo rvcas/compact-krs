@@ -16,6 +16,7 @@ use crate::semantics::{
 };
 use crate::syntax::hash_ops::{
     AlignmentAtom, AlignmentAtomSyntax, AlignmentElems, AlignmentElemsSeq, AlignmentList,
+    AlignmentListElems, AlignmentListElemsSeq, AlignmentListList, AlignmentListListSyntax,
     AlignmentListSyntax, AlignmentSegment, AlignmentSegmentSyntax,
 };
 
@@ -122,8 +123,31 @@ k::equations! {
     use FabDecodeResCtor::*;
 
     fab_seg_atom:   (Atom(_, _, _, atom), frs) => FabDecodeAtom(atom, frs);
-    fab_seg_option: (Option(_, _, _, _), _) =>
-        FabErr("alignment option is not supported in-circuit");
+    fab_seg_option: (Option(_, _, _, opts), _) => FabRejectOption(opts);
+}
+
+#[k::function(total, internal)]
+pub fn FabRejectOption(opts: Term<AlignmentListList>) -> Term<FabDecodeRes>;
+
+k::equations! {
+    for FabRejectOption;
+    use AlignmentListListSyntax::*;
+    use FabDecodeResCtor::*;
+
+    fab_ro_empty: Empty() => FabErr("alignment option is not supported in-circuit");
+    fab_ro_ne:    NonEmpty(es) => FabRejectOptionElems(es);
+}
+
+#[k::function(total, internal)]
+pub fn FabRejectOptionElems(es: Term<AlignmentListElems>) -> Term<FabDecodeRes>;
+
+k::equations! {
+    for FabRejectOptionElems;
+    use FabDecodeResCtor::*;
+
+    fab_roe_cons: AlignmentListElemsSeq::Cons(_, t) => FabRejectOptionElems(t);
+    #[k::equation(owise)]
+    fab_roe_one:  _ => FabErr("alignment option is not supported in-circuit");
 }
 
 #[k::function(total, internal)]

@@ -985,6 +985,10 @@ module ZKIR
   syntax FabDecodeRes ::= "fabDecodeSeg" "(" AlignmentSegment "," IntList ")" [symbol(fabDecodeSeg), function, total]
   // KRS zkir-krs/src/semantics/hashes.rs: FabFinish
   syntax IntsOrErr ::= "fabFinish" "(" FabDecodeRes ")" [symbol(fabFinish), function, total]
+  // KRS zkir-krs/src/semantics/hashes.rs: FabRejectOption
+  syntax FabDecodeRes ::= "fabRejectOption" "(" AlignmentListList ")" [symbol(fabRejectOption), function, total]
+  // KRS zkir-krs/src/semantics/hashes.rs: FabRejectOptionElems
+  syntax FabDecodeRes ::= "fabRejectOptionElems" "(" AlignmentListElems ")" [symbol(fabRejectOptionElems), function, total]
   // KRS zkir-krs/src/semantics/curves.rs: FieldModulus
   syntax Int ::= "fieldModulus" "(" RtType ")" [symbol(fieldModulus), function, total]
   // KRS zkir-krs/src/semantics/bytes.rs: FinalizeBytesFromNatives
@@ -1386,8 +1390,6 @@ module ZKIR
   syntax StrList ::= "#" "strcons" "(" String "," StrList ")" [symbol(strListCtorCons), group(krsgroup-48035ff0d52456e336c5cca1), format(%1%2%3%4%5 %6%7)]
   // KRS zkir-krs/src/semantics/mod.rs: StrListCtor::Nil
   syntax StrList ::= "." "StrList" [symbol(strListCtorNil), group(krsgroup-48035ff0d52456e336c5cca1), format(%1%2)]
-  // KRS zkir-krs/src/semantics/bytes.rs: StrListLen
-  syntax Int ::= "strListLen" "(" StrList ")" [symbol(strListLen), function, total]
   // KRS zkir-krs/src/semantics/field.rs: StrToBase
   syntax Int ::= "strToBase" "(" String "," Int ")" [symbol(strToBase), function, total, hook(STRING.string2base)]
   // KRS zkir-krs/src/semantics/field.rs: StripQuotes
@@ -2773,10 +2775,6 @@ module ZKIR
   rule reverseIntList ( # icons ( H:Int , T:IntList ) , Acc:IntList ) => reverseIntList ( T:IntList , # icons ( H:Int , Acc:IntList ) ) [label(zkir--semantics--bytes--rev_il_cons)]
   // KRS zkir-krs/src/semantics/bytes.rs: rev_il_nil
   rule reverseIntList ( . IntList , Acc:IntList ) => Acc:IntList [label(zkir--semantics--bytes--rev_il_nil)]
-  // KRS zkir-krs/src/semantics/bytes.rs: sl_len_cons
-  rule strListLen ( # strcons ( _:String , T:StrList ) ) => 1 +Int strListLen ( T:StrList ) [label(zkir--semantics--bytes--sl_len_cons)]
-  // KRS zkir-krs/src/semantics/bytes.rs: sl_len_nil
-  rule strListLen ( . StrList ) => 0 [label(zkir--semantics--bytes--sl_len_nil)]
   // KRS zkir-krs/src/semantics/bytes.rs: take_il_cons
   rule takeIntList ( N:Int , # icons ( H:Int , T:IntList ) ) => # icons ( H:Int , takeIntList ( N:Int -Int 1 , T:IntList ) )
     requires N:Int >Int 0 [label(zkir--semantics--bytes--take_il_cons)]
@@ -3889,10 +3887,18 @@ module ZKIR
   rule fabFinish ( # fabErr ( Msg:String ) ) => # errInts ( Msg:String ) [label(zkir--semantics--hashes--fab_fin_err)]
   // KRS zkir-krs/src/semantics/hashes.rs: fab_fin_ok
   rule fabFinish ( # fabOk ( Bs:IntList , _:IntList ) ) => # okInts ( Bs:IntList ) [label(zkir--semantics--hashes--fab_fin_ok)]
+  // KRS zkir-krs/src/semantics/hashes.rs: fab_ro_empty
+  rule fabRejectOption ( [ ] ) => # fabErr ( #token("\"alignment option is not supported in-circuit\"","String")::String ) [label(zkir--semantics--hashes--fab_ro_empty)]
+  // KRS zkir-krs/src/semantics/hashes.rs: fab_ro_ne
+  rule fabRejectOption ( [ Es:AlignmentListElems ] ) => fabRejectOptionElems ( Es:AlignmentListElems ) [label(zkir--semantics--hashes--fab_ro_ne)]
+  // KRS zkir-krs/src/semantics/hashes.rs: fab_roe_cons
+  rule fabRejectOptionElems ( _:AlignmentList , T:AlignmentListElems ) => fabRejectOptionElems ( T:AlignmentListElems ) [label(zkir--semantics--hashes--fab_roe_cons)]
+  // KRS zkir-krs/src/semantics/hashes.rs: fab_roe_one
+  rule fabRejectOptionElems ( _:AlignmentListElems ) => # fabErr ( #token("\"alignment option is not supported in-circuit\"","String")::String ) [owise, label(zkir--semantics--hashes--fab_roe_one)]
   // KRS zkir-krs/src/semantics/hashes.rs: fab_seg_atom
   rule fabDecodeSeg ( { _:KTag : _:TagAtom , _:KValue : Atom:AlignmentAtom } , Frs:IntList ) => fabDecodeAtom ( Atom:AlignmentAtom , Frs:IntList ) [label(zkir--semantics--hashes--fab_seg_atom)]
   // KRS zkir-krs/src/semantics/hashes.rs: fab_seg_option
-  rule fabDecodeSeg ( { _:KTag : _:TagOption , _:KValue : _:AlignmentListList } , _:IntList ) => # fabErr ( #token("\"alignment option is not supported in-circuit\"","String")::String ) [label(zkir--semantics--hashes--fab_seg_option)]
+  rule fabDecodeSeg ( { _:KTag : _:TagOption , _:KValue : Opts:AlignmentListList } , _:IntList ) => fabRejectOption ( Opts:AlignmentListList ) [label(zkir--semantics--hashes--fab_seg_option)]
   // KRS zkir-krs/src/semantics/hashes.rs: IntToBeBytes
   rule intToBeBytes ( N:Int , Count:Int ) => reverseIntList ( intToLeBytes ( N:Int , Count:Int ) , . IntList ) [label(zkir--semantics--hashes--int_to_be_bytes)]
   // KRS zkir-krs/src/semantics/hashes.rs: k_rc_00

@@ -1,0 +1,13 @@
+{
+  "circuit": {
+    "version": {
+      "major": 2,
+      "minor": 0
+    },
+    "inputs": [],
+    "outputs": [],
+    "do_communications_commitment": false,
+    "instructions": []
+  },
+  "preimage": {}
+}

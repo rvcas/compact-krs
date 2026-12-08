@@ -1,0 +1,74 @@
+{
+  "circuit": {
+    "version": {
+      "major": 3,
+      "minor": 2
+    },
+    "inputs": [],
+    "outputs": [
+      "Bytes<32>"
+    ],
+    "do_communications_commitment": false,
+    "instructions": [
+      {
+        "op": "load_constant",
+        "type": "Scalar<Curve25519>",
+        "encoding": [
+          "0x04",
+          "0x00"
+        ],
+        "output": "%s5"
+      },
+      {
+        "op": "ec_mul_generator",
+        "scalar": "%s5",
+        "output": "%p5"
+      },
+      {
+        "op": "to_bytes",
+        "input": "%p5",
+        "output": "%p5_bs"
+      },
+      {
+        "op": "from_bytes",
+        "bytes": "%p5_bs",
+        "type": "Point<Curve25519>",
+        "output": "%p5_rt"
+      },
+      {
+        "op": "constrain_eq",
+        "a": "%p5",
+        "b": "%p5_rt"
+      },
+      {
+        "op": "keccak256",
+        "alignment": [
+          {
+            "tag": "atom",
+            "value": {
+              "tag": "bytes",
+              "length": 135
+            }
+          }
+        ],
+        "inputs": [
+          "0x00",
+          "0x00",
+          "0x00",
+          "0x00",
+          "0x00"
+        ],
+        "output": "%k135"
+      },
+      {
+        "op": "output",
+        "vals": [
+          "%k135"
+        ]
+      }
+    ]
+  },
+  "preimage": {
+    "binding_input": "0x17"
+  }
+}

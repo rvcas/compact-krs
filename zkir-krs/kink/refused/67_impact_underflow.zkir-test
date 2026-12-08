@@ -1,0 +1,23 @@
+{
+  "circuit": {
+    "version": {
+      "major": 3,
+      "minor": 2
+    },
+    "inputs": [],
+    "outputs": [],
+    "do_communications_commitment": false,
+    "instructions": [
+      {
+        "op": "impact",
+        "guard": "0x01",
+        "inputs": [
+          "0x01"
+        ]
+      }
+    ]
+  },
+  "preimage": {
+    "public_transcript_inputs": []
+  }
+}

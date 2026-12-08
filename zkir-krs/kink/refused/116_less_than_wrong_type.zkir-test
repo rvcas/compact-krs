@@ -1,0 +1,29 @@
+{
+  "circuit": {
+    "version": {
+      "major": 3,
+      "minor": 2
+    },
+    "inputs": [],
+    "outputs": [],
+    "do_communications_commitment": false,
+    "instructions": [
+      {
+        "op": "load_constant",
+        "type": "Bool",
+        "encoding": [
+          "0x01"
+        ],
+        "output": "%b"
+      },
+      {
+        "op": "less_than",
+        "a": "%b",
+        "b": "%b",
+        "bits": 8,
+        "output": "%r"
+      }
+    ]
+  },
+  "preimage": {}
+}

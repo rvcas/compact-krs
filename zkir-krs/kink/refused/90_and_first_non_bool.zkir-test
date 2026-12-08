@@ -1,0 +1,21 @@
+{
+  "circuit": {
+    "version": {
+      "major": 3,
+      "minor": 2
+    },
+    "inputs": [],
+    "outputs": [],
+    "do_communications_commitment": false,
+    "instructions": [
+      {
+        "op": "and",
+        "inputs": [
+          "0x01"
+        ],
+        "output": "%r"
+      }
+    ]
+  },
+  "preimage": {}
+}

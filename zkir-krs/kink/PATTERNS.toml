@@ -177,3 +177,27 @@ pattern = '''
 <status> # done </status>
 <outputs> # vcons ( # vField ( # tSecp256k1Base , _:Int ) , . ValList ) </outputs>
 '''
+
+[[pattern]]
+id = "curve-defaults-and-from-bytes"
+programs = ["exec/21_curve_defaults_and_from_bytes.zkir-test"]
+pattern = '''
+<status> # done </status>
+<outputs> # vcons ( # vPointInf ( # tSecp256r1Point ) , # vcons ( # vField ( # tSecp256r1Base , 0 ) , # vcons ( # vPointAffine ( # tCurve25519Point , 0 , 1 ) , . ValList ) ) ) </outputs>
+'''
+
+[[pattern]]
+id = "weierstrass-infinity-and-sec1-neg"
+programs = ["exec/22_weierstrass_infinity_and_sec1_neg.zkir-test"]
+pattern = '''
+<status> # done </status>
+<outputs> # vcons ( # vNative ( 0 ) , # vcons ( # vNative ( 0 ) , # vcons ( # vNative ( 1 ) , . ValList ) ) ) </outputs>
+'''
+
+[[pattern]]
+id = "c25519-alt-sqrt-and-keccak135"
+programs = ["exec/23_c25519_alt_sqrt_and_keccak135.zkir-test"]
+pattern = '''
+<status> # done </status>
+<outputs> # vcons ( # vBytes ( _:IntList ) , . ValList ) </outputs>
+'''

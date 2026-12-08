@@ -1,0 +1,22 @@
+{
+  "circuit": {
+    "version": {
+      "major": 3,
+      "minor": 2
+    },
+    "inputs": [],
+    "outputs": [],
+    "do_communications_commitment": false,
+    "instructions": [
+      {
+        "op": "bytes32_from_low_high",
+        "inputs": [
+          "0x00",
+          "%missing"
+        ],
+        "output": "%b"
+      }
+    ]
+  },
+  "preimage": {}
+}

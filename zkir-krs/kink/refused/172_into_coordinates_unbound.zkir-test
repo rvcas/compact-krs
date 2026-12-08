@@ -1,0 +1,22 @@
+{
+  "circuit": {
+    "version": {
+      "major": 3,
+      "minor": 2
+    },
+    "inputs": [],
+    "outputs": [],
+    "do_communications_commitment": false,
+    "instructions": [
+      {
+        "op": "into_coordinates",
+        "point": "%missing",
+        "outputs": [
+          "%x",
+          "%y"
+        ]
+      }
+    ]
+  },
+  "preimage": {}
+}

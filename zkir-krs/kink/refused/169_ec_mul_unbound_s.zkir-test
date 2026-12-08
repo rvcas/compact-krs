@@ -1,0 +1,26 @@
+{
+  "circuit": {
+    "version": {
+      "major": 3,
+      "minor": 2
+    },
+    "inputs": [],
+    "outputs": [],
+    "do_communications_commitment": false,
+    "instructions": [
+      {
+        "op": "private_input",
+        "guard": "0x00",
+        "type": "Point<Jubjub>",
+        "output": "%p"
+      },
+      {
+        "op": "ec_mul",
+        "a": "%p",
+        "scalar": "%missing",
+        "output": "%r"
+      }
+    ]
+  },
+  "preimage": {}
+}

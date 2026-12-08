@@ -1,0 +1,226 @@
+{
+  "circuit": {
+    "version": {
+      "major": 3,
+      "minor": 2
+    },
+    "inputs": [
+      {
+        "name": "%in_p256_pt",
+        "type": "Point<Secp256r1>"
+      },
+      {
+        "name": "%in_p256_b",
+        "type": "Base<Secp256r1>"
+      },
+      {
+        "name": "%in_25519_pt",
+        "type": "Point<Curve25519>"
+      }
+    ],
+    "outputs": [
+      "Point<Secp256r1>",
+      "Base<Secp256r1>",
+      "Point<Curve25519>"
+    ],
+    "do_communications_commitment": false,
+    "instructions": [
+      {
+        "op": "private_input",
+        "guard": "0x00",
+        "type": "Point<Jubjub>",
+        "output": "%djjp"
+      },
+      {
+        "op": "private_input",
+        "guard": "0x00",
+        "type": "Scalar<Jubjub>",
+        "output": "%djjs"
+      },
+      {
+        "op": "private_input",
+        "guard": "0x00",
+        "type": "Base<Secp256k1>",
+        "output": "%dk256b"
+      },
+      {
+        "op": "private_input",
+        "guard": "0x00",
+        "type": "Scalar<Secp256k1>",
+        "output": "%dk256s"
+      },
+      {
+        "op": "private_input",
+        "guard": "0x00",
+        "type": "Point<Secp256r1>",
+        "output": "%dp256p"
+      },
+      {
+        "op": "private_input",
+        "guard": "0x00",
+        "type": "Base<Secp256r1>",
+        "output": "%dp256b"
+      },
+      {
+        "op": "private_input",
+        "guard": "0x00",
+        "type": "Scalar<Secp256r1>",
+        "output": "%dp256s"
+      },
+      {
+        "op": "private_input",
+        "guard": "0x00",
+        "type": "Point<Curve25519>",
+        "output": "%d25519p"
+      },
+      {
+        "op": "private_input",
+        "guard": "0x00",
+        "type": "Base<Curve25519>",
+        "output": "%d25519b"
+      },
+      {
+        "op": "private_input",
+        "guard": "0x00",
+        "type": "Scalar<Curve25519>",
+        "output": "%d25519s"
+      },
+      {
+        "op": "neg",
+        "a": "%dk256b",
+        "output": "%neg0"
+      },
+      {
+        "op": "constrain_eq",
+        "a": "%dk256b",
+        "b": "%neg0"
+      },
+      {
+        "op": "load_constant",
+        "type": "Bytes<32>",
+        "encoding": [
+          "0x00",
+          "0x00"
+        ],
+        "output": "%z32"
+      },
+      {
+        "op": "from_bytes",
+        "bytes": "%z32",
+        "type": "Base<Secp256k1>",
+        "output": "%fb_k256b"
+      },
+      {
+        "op": "constrain_eq",
+        "a": "%fb_k256b",
+        "b": "%dk256b"
+      },
+      {
+        "op": "from_bytes",
+        "bytes": "%z32",
+        "type": "Scalar<Secp256k1>",
+        "output": "%fb_k256s"
+      },
+      {
+        "op": "constrain_eq",
+        "a": "%fb_k256s",
+        "b": "%dk256s"
+      },
+      {
+        "op": "from_bytes",
+        "bytes": "%z32",
+        "type": "Scalar<Secp256r1>",
+        "output": "%fb_p256s"
+      },
+      {
+        "op": "constrain_eq",
+        "a": "%fb_p256s",
+        "b": "%dp256s"
+      },
+      {
+        "op": "from_bytes",
+        "bytes": "%z32",
+        "type": "Base<Curve25519>",
+        "output": "%fb_25519b"
+      },
+      {
+        "op": "constrain_eq",
+        "a": "%fb_25519b",
+        "b": "%d25519b"
+      },
+      {
+        "op": "load_constant",
+        "type": "Point<Secp256r1>",
+        "encoding": [
+          "0xfeffffffffffffffffffffff",
+          "0x01000000ffffffff",
+          "0xfeffffffffffffffffffffff",
+          "0x01000000ffffffff",
+          "0x01"
+        ],
+        "output": "%lc_p256_inf"
+      },
+      {
+        "op": "constrain_eq",
+        "a": "%dp256p",
+        "b": "%lc_p256_inf"
+      },
+      {
+        "op": "load_constant",
+        "type": "Point<Curve25519>",
+        "encoding": [
+          "0xecffffffffffffffffffffffffffffffffffffffffffffff",
+          "0xffffffffffffff7f",
+          "0x00",
+          "0x00"
+        ],
+        "output": "%lc_25519_id"
+      },
+      {
+        "op": "constrain_eq",
+        "a": "%d25519p",
+        "b": "%lc_25519_id"
+      },
+      {
+        "op": "encode",
+        "input": "%dp256p",
+        "outputs": [
+          "%e0",
+          "%e1",
+          "%e2",
+          "%e3",
+          "%e4"
+        ]
+      },
+      {
+        "op": "constrain_eq",
+        "a": "%e4",
+        "b": "0x01"
+      },
+      {
+        "op": "output",
+        "vals": [
+          "%dp256p",
+          "%dp256b",
+          "%d25519p"
+        ]
+      }
+    ]
+  },
+  "preimage": {
+    "binding_input": "0x15",
+    "inputs": [
+      "0xfeffffffffffffffffffffff",
+      "0x01000000ffffffff",
+      "0xfeffffffffffffffffffffff",
+      "0x01000000ffffffff",
+      "0x01",
+      "0xfeffffffffffffffffffffff",
+      "0x01000000ffffffff",
+      "0xecffffffffffffffffffffffffffffffffffffffffffffff",
+      "0xffffffffffffff7f",
+      "0x00",
+      "0x00"
+    ]
+  }
+}

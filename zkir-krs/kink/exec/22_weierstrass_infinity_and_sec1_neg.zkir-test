@@ -1,0 +1,178 @@
+{
+  "circuit": {
+    "version": {
+      "major": 3,
+      "minor": 2
+    },
+    "inputs": [],
+    "outputs": [
+      "Scalar<BLS12-381>",
+      "Scalar<BLS12-381>",
+      "Scalar<BLS12-381>"
+    ],
+    "do_communications_commitment": false,
+    "instructions": [
+      {
+        "op": "load_constant",
+        "type": "Point<Secp256k1>",
+        "encoding": [
+          "0x9717f8165b81f259d928ce2ddbfc9b02070b87ce9562a055",
+          "0xacbbdcf97e66be79",
+          "0xb7d410fb8fd0479c195485a648b417fda808110efcfba45d",
+          "0x65c4a32677da3a48",
+          "0x00"
+        ],
+        "output": "%g"
+      },
+      {
+        "op": "private_input",
+        "guard": "0x00",
+        "type": "Point<Secp256k1>",
+        "output": "%inf"
+      },
+      {
+        "op": "load_constant",
+        "type": "Scalar<Secp256k1>",
+        "encoding": [
+          "0x00",
+          "0x00"
+        ],
+        "output": "%s1"
+      },
+      {
+        "op": "add",
+        "a": "%g",
+        "b": "%inf",
+        "output": "%g_plus_inf"
+      },
+      {
+        "op": "constrain_eq",
+        "a": "%g_plus_inf",
+        "b": "%g"
+      },
+      {
+        "op": "add",
+        "a": "%inf",
+        "b": "%inf",
+        "output": "%inf2"
+      },
+      {
+        "op": "constrain_eq",
+        "a": "%inf2",
+        "b": "%inf"
+      },
+      {
+        "op": "neg",
+        "a": "%inf",
+        "output": "%neg_inf"
+      },
+      {
+        "op": "constrain_eq",
+        "a": "%neg_inf",
+        "b": "%inf"
+      },
+      {
+        "op": "ec_mul",
+        "a": "%inf",
+        "scalar": "%s1",
+        "output": "%mul_inf"
+      },
+      {
+        "op": "constrain_eq",
+        "a": "%mul_inf",
+        "b": "%inf"
+      },
+      {
+        "op": "test_eq",
+        "a": "%g",
+        "b": "%inf",
+        "output": "%eq_ai"
+      },
+      {
+        "op": "constrain_eq",
+        "a": "%eq_ai",
+        "b": "0x00"
+      },
+      {
+        "op": "test_eq",
+        "a": "%inf",
+        "b": "%g",
+        "output": "%eq_ia"
+      },
+      {
+        "op": "constrain_eq",
+        "a": "%eq_ia",
+        "b": "0x00"
+      },
+      {
+        "op": "test_eq",
+        "a": "%inf",
+        "b": "%inf",
+        "output": "%eq_ii"
+      },
+      {
+        "op": "constrain_eq",
+        "a": "%eq_ii",
+        "b": "0x01"
+      },
+      {
+        "op": "neg",
+        "a": "%g",
+        "output": "%neg_g"
+      },
+      {
+        "op": "to_bytes",
+        "input": "%neg_g",
+        "output": "%neg_g_sec1"
+      },
+      {
+        "op": "from_bytes",
+        "bytes": "%neg_g_sec1",
+        "type": "Point<Secp256k1>",
+        "output": "%neg_g_rt"
+      },
+      {
+        "op": "constrain_eq",
+        "a": "%neg_g",
+        "b": "%neg_g_rt"
+      },
+      {
+        "op": "private_input",
+        "guard": "0x00",
+        "type": "Point<Secp256r1>",
+        "output": "%p256_inf"
+      },
+      {
+        "op": "load_constant",
+        "type": "Scalar<Secp256r1>",
+        "encoding": [
+          "0x00",
+          "0x00"
+        ],
+        "output": "%p256_s1"
+      },
+      {
+        "op": "ec_mul",
+        "a": "%p256_inf",
+        "scalar": "%p256_s1",
+        "output": "%p256_mul_inf"
+      },
+      {
+        "op": "constrain_eq",
+        "a": "%p256_mul_inf",
+        "b": "%p256_inf"
+      },
+      {
+        "op": "output",
+        "vals": [
+          "%eq_ai",
+          "%eq_ia",
+          "%eq_ii"
+        ]
+      }
+    ]
+  },
+  "preimage": {
+    "binding_input": "0x16"
+  }
+}

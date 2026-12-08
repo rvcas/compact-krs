@@ -1,0 +1,23 @@
+{
+  "circuit": {
+    "version": {
+      "major": 3,
+      "minor": 2
+    },
+    "inputs": [],
+    "outputs": [],
+    "do_communications_commitment": false,
+    "instructions": [
+      {
+        "op": "bytes_from_natives",
+        "inputs": [
+          "0x00",
+          "%missing"
+        ],
+        "len": 32,
+        "output": "%b"
+      }
+    ]
+  },
+  "preimage": {}
+}

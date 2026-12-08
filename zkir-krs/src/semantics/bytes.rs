@@ -13,8 +13,7 @@ use crate::semantics::field::{
 };
 use crate::semantics::{
     AppendIntList, IntList, IntListCtor, IntsOrErr, IntsOrErrCtor, OpQueue, OpQueueCtor,
-    OpQueueLen, RtType, RtTypeCtor, StrList, StrListCtor, ValOrErr, ValOrErrCtor, ZkirVal,
-    ZkirValCtor,
+    OpQueueLen, RtType, RtTypeCtor, ValOrErr, ValOrErrCtor, ZkirVal, ZkirValCtor,
 };
 
 // ---------------------------------------------------------------------------
@@ -30,17 +29,6 @@ k::equations! {
 
     il_len_nil:  Nil() => 0;
     il_len_cons: Cons(_, t) => 1 + IntListLen(t);
-}
-
-#[k::function(total, internal)]
-pub fn StrListLen(xs: Term<StrList>) -> Term<Int>;
-
-k::equations! {
-    for StrListLen;
-    use StrListCtor::*;
-
-    sl_len_nil:  Nil() => 0;
-    sl_len_cons: Cons(_, t) => 1 + StrListLen(t);
 }
 
 #[k::function(total, internal)]
