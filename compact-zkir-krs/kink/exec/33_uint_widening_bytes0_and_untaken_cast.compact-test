@@ -1,0 +1,14 @@
+@run f(200, 100, 255, false, 300) @contract
+pragma language_version >= 0.16;
+export circuit f(a: Uint<8>, b: Uint<8>, r: Uint<0..256>, take: Boolean, big: Field): Field {
+  const sum: Uint<9> = a + b;
+  const r8: Uint<8> = r;
+  const b0: Bytes<0> = Bytes[];
+  const b0f: Field = b0 as Field;
+  const b0u: Uint<8> = b0 as Uint<8>;
+  if (take) {
+    const small: Uint<8> = big as Uint<8>;
+    return small as Field;
+  }
+  return (sum as Field) + (r8 as Field) + b0f + (b0u as Field);
+}

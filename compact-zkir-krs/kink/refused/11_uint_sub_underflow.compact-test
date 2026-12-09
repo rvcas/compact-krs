@@ -1,0 +1,3 @@
+@run f(2, 5) @contract
+pragma language_version >= 0.16;
+export circuit f(a: Uint<8>, b: Uint<8>): Uint<8> { return a - b; }

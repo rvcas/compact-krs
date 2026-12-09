@@ -15,7 +15,9 @@ use crate::semantics::decls_env::{
     OptWitness, OptWitnessCtor, ParamSigList, ParamSigListCtor, ParamSigListOrErr,
     ParamSigListOrErrCtor, ParamsToNameList, ResolveParams,
 };
-use crate::semantics::ledger_ops::{CheckLedgerMethodSig, LedgerOpRes, LedgerOpResCtor, Uint16Type};
+use crate::semantics::ledger_ops::{
+    CheckLedgerMethodSig, LedgerOpRes, LedgerOpResCtor, Uint16Type, Uint64Type,
+};
 use crate::semantics::type_res::{
     BindGenericArgs, GParamIsEmpty, GParamList, GenericEnv, GenericEnvCtor, GenericEnvOrErr,
     GenericEnvOrErrCtor, LookupTypeDecl, OptTypeDecl, OptTypeDeclCtor, ResolveGenericArgAsValueType,
@@ -93,8 +95,8 @@ pub enum VecElemsResCtor {
 
 #[k::constructors(sort = StructLitAcc, result = k::KResult, internal)]
 pub enum StructLitAccCtor {
-    #[k::syntax("#slaOk ( {seen} , {pos_idx} , {has_named} , {has_pos} )")]
-    SlaOk { seen: CNameList, pos_idx: Int, has_named: Bool, has_pos: Bool },
+    #[k::syntax("#slaOk ( {seen} , {pos_idx} , {has_named} , {has_pos} , {has_spread} )")]
+    SlaOk { seen: CNameList, pos_idx: Int, has_named: Bool, has_pos: Bool, has_spread: Bool },
     #[k::syntax("#slaErr ( {msg} )")]
     SlaErr { msg: String },
 }
@@ -1489,7 +1491,19 @@ k::equations! {
 }
 
 #[k::function(total, internal)]
-pub fn CheckLedgerVarIsValue(t: Term<CType>) -> Term<ExprCheckRes> {
+pub fn CheckLedgerVarIsValue(t: Term<CType>) -> Term<ExprCheckRes>;
+
+k::equations! {
+    for CheckLedgerVarIsValue;
+    use CTypeCtor::*;
+    use ExprCheckResCtor::*;
+    clviv_counter: TCounter() => EcOk(Uint64Type(), false, 0);
+    #[k::equation(owise)]
+    clviv_other: t => CheckLedgerVarIsValuePlain(t);
+}
+
+#[k::function(total, internal)]
+pub fn CheckLedgerVarIsValuePlain(t: Term<CType>) -> Term<ExprCheckRes> {
     if IsValueType(t) {
         ExprCheckResCtor::EcOk(t, false, 0)
     } else {
@@ -1767,7 +1781,7 @@ k::equations! {
                 fs,
                 TStruct(name, fts),
                 fts,
-                StructLitAccCtor::SlaOk(CNameListCtor::NmNil(), 0, false, false),
+                StructLitAccCtor::SlaOk(CNameListCtor::NmNil(), 0, false, false, false),
                 true,
                 env,
                 genv,
@@ -1791,7 +1805,8 @@ k::equations! {
     use StructLitAccCtor::*;
     use ExprCheckResCtor::*;
     fslc_err: (_, _, SlaErr(msg)) => EcErr(msg);
-    fslc_ok: (sty, fts, SlaOk(seen, _, _, _)) => FinishStructLitAllPresent(sty, fts, seen);
+    fslc_ok: (sty, fts, SlaOk(seen, _, _, _, has_spread)) =>
+        FinishStructLitAllPresent(sty, fts, seen, has_spread);
 }
 
 #[k::function(total, internal)]
@@ -1799,8 +1814,9 @@ pub fn FinishStructLitAllPresent(
     sty: Term<CType>,
     fts: Term<CFieldTyList>,
     seen: Term<CNameList>,
+    has_spread: Term<Bool>,
 ) -> Term<ExprCheckRes> {
-    if AllFieldsInList(fts, seen) {
+    if has_spread || AllFieldsInList(fts, seen) {
         ExprCheckResCtor::EcOk(sty, false, 0)
     } else {
         ExprCheckResCtor::EcErr("missing field in struct literal")
@@ -1815,17 +1831,6 @@ k::equations! {
     use CFieldTyListCtor::*;
     afil_nil: (FtNil(), _) => true;
     afil_cons: (FtCons(n, _, t), seen) => NameInList(n, seen) && AllFieldsInList(t, seen);
-}
-
-#[k::function(total, internal)]
-pub fn AllFieldNames(fts: Term<CFieldTyList>) -> Term<CNameList>;
-
-k::equations! {
-    for AllFieldNames;
-    use CFieldTyListCtor::*;
-    use CNameListCtor::*;
-    afn_nil: FtNil() => NmNil();
-    afn_cons: FtCons(n, _, t) => NmCons(n, AllFieldNames(t));
 }
 
 #[k::function(total, internal)]
@@ -1906,8 +1911,8 @@ k::equations! {
     use StructLitAccCtor::*;
 
     cosa_err: (_, _, _, SlaErr(msg), _, _, _, _, _) => SlaErr(msg);
-    cosa_ok: (a, sty, fts, SlaOk(seen, idx, has_named, has_pos), first, env, genv, in_ctor, tbl) =>
-        CheckOneStructArgOk(a, sty, fts, seen, idx, has_named, has_pos, first, env, genv, in_ctor, tbl);
+    cosa_ok: (a, sty, fts, SlaOk(seen, idx, has_named, has_pos, has_spread), first, env, genv, in_ctor, tbl) =>
+        CheckOneStructArgOk(a, sty, fts, seen, idx, has_named, has_pos, has_spread, first, env, genv, in_ctor, tbl);
 }
 
 #[k::function(total, internal)]
@@ -1919,6 +1924,7 @@ pub fn CheckOneStructArgOk(
     idx: Term<Int>,
     has_named: Term<Bool>,
     has_pos: Term<Bool>,
+    has_spread: Term<Bool>,
     is_first: Term<Bool>,
     env: Term<TyEnv>,
     genv: Term<GenericEnv>,
@@ -1931,9 +1937,9 @@ k::equations! {
     use crate::syntax::exprs::StructArgSyntax::*;
     use crate::syntax::exprs::TupleArgSyntax::*;
 
-    cosao_spread: (SpreadArg(e), sty, fts, _, _, _, _, first, env, genv, in_ctor, tbl) =>
-        CheckStructSpreadArg(first, CheckExpr(e, env, genv, in_ctor, tbl), sty, fts);
-    cosao_named: (SaNamed(id, e), _, fts, seen, idx, _, has_pos, _, env, genv, in_ctor, tbl) =>
+    cosao_spread: (SpreadArg(e), sty, _, _, _, _, _, _, first, env, genv, in_ctor, tbl) =>
+        CheckStructSpreadArg(first, CheckExpr(e, env, genv, in_ctor, tbl), sty);
+    cosao_named: (SaNamed(id, e), _, fts, seen, idx, _, has_pos, has_spread, _, env, genv, in_ctor, tbl) =>
         CheckStructNamedArg(
             IdToStr(id),
             FieldTyLookup(IdToStr(id), fts),
@@ -1941,9 +1947,10 @@ k::equations! {
             seen,
             idx,
             has_pos,
+            has_spread,
         );
     #[k::equation(owise)]
-    cosao_pos: (e, _, fts, seen, idx, has_named, _, _, env, genv, in_ctor, tbl) =>
+    cosao_pos: (e, _, fts, seen, idx, has_named, _, _, _, env, genv, in_ctor, tbl) =>
         CheckStructPosArg(
             fts,
             FieldTyGetAt(fts, idx),
@@ -1959,15 +1966,14 @@ pub fn CheckStructSpreadArg(
     is_first: Term<Bool>,
     res: Term<ExprCheckRes>,
     sty: Term<CType>,
-    fts: Term<CFieldTyList>,
 ) -> Term<StructLitAcc>;
 
 k::equations! {
     for CheckStructSpreadArg;
     use ExprCheckResCtor::*;
     use StructLitAccCtor::*;
-    cssa_err: (_, EcErr(msg), _, _) => SlaErr(msg);
-    cssa_ok: (first, EcOk(ty, _, _), sty, fts) => CheckStructSpreadValid(first, ty, sty, fts);
+    cssa_err: (_, EcErr(msg), _) => SlaErr(msg);
+    cssa_ok: (first, EcOk(ty, _, _), sty) => CheckStructSpreadValid(first, ty, sty);
 }
 
 #[k::function(total, internal)]
@@ -1975,14 +1981,13 @@ pub fn CheckStructSpreadValid(
     is_first: Term<Bool>,
     ty: Term<CType>,
     sty: Term<CType>,
-    fts: Term<CFieldTyList>,
 ) -> Term<StructLitAcc> {
     if !is_first {
         StructLitAccCtor::SlaErr("spread in struct literal must be the first element")
     } else if !IsSubType(ty, sty) {
         StructLitAccCtor::SlaErr("struct spread expression type mismatch")
     } else {
-        StructLitAccCtor::SlaOk(AllFieldNames(fts), 0, true, false)
+        StructLitAccCtor::SlaOk(CNameListCtor::NmNil(), 0, true, false, true)
     }
 }
 
@@ -1994,6 +1999,7 @@ pub fn CheckStructNamedArg(
     seen: Term<CNameList>,
     idx: Term<Int>,
     has_pos: Term<Bool>,
+    has_spread: Term<Bool>,
 ) -> Term<StructLitAcc>;
 
 k::equations! {
@@ -2001,10 +2007,10 @@ k::equations! {
     use OptTypeCtor::*;
     use ExprCheckResCtor::*;
     use StructLitAccCtor::*;
-    csna_none: (_, NoTy(), _, _, _, _) => SlaErr("unknown field in struct literal");
-    csna_err: (_, SomeTy(_), EcErr(msg), _, _, _) => SlaErr(msg);
-    csna_ok: (fname, SomeTy(ety), EcOk(vty, is_lit, lv), seen, idx, has_pos) =>
-        CheckStructNamedValid(fname, ety, vty, is_lit, lv, seen, idx, has_pos);
+    csna_none: (_, NoTy(), _, _, _, _, _) => SlaErr("unknown field in struct literal");
+    csna_err: (_, SomeTy(_), EcErr(msg), _, _, _, _) => SlaErr(msg);
+    csna_ok: (fname, SomeTy(ety), EcOk(vty, is_lit, lv), seen, idx, has_pos, has_spread) =>
+        CheckStructNamedValid(fname, ety, vty, is_lit, lv, seen, idx, has_pos, has_spread);
 }
 
 #[k::function(total, internal)]
@@ -2017,13 +2023,16 @@ pub fn CheckStructNamedValid(
     seen: Term<CNameList>,
     idx: Term<Int>,
     has_pos: Term<Bool>,
+    has_spread: Term<Bool>,
 ) -> Term<StructLitAcc> {
     if has_pos {
         StructLitAccCtor::SlaErr("cannot mix positional and named fields in struct literal")
+    } else if NameInList(fname, seen) {
+        StructLitAccCtor::SlaErr("duplicate field in struct literal")
     } else if !ExprFitsType(vty, is_lit, lv, ety) {
         StructLitAccCtor::SlaErr("struct field value type mismatch")
     } else {
-        StructLitAccCtor::SlaOk(CNameListCtor::NmCons(fname, seen), idx, true, false)
+        StructLitAccCtor::SlaOk(CNameListCtor::NmCons(fname, seen), idx, true, false, has_spread)
     }
 }
 
@@ -2064,7 +2073,7 @@ pub fn CheckStructPosValid(
     } else if !ExprFitsType(vty, is_lit, lv, ety) {
         StructLitAccCtor::SlaErr("positional struct field type mismatch")
     } else {
-        StructLitAccCtor::SlaOk(CNameListCtor::NmCons(fname, seen), idx + 1, false, true)
+        StructLitAccCtor::SlaOk(CNameListCtor::NmCons(fname, seen), idx + 1, false, true, false)
     }
 }
 

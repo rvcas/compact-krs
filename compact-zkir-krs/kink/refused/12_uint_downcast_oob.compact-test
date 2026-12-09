@@ -1,0 +1,3 @@
+@run f(300) @contract
+pragma language_version >= 0.16;
+export circuit f(x: Uint<16>): Uint<8> { return x as Uint<8>; }

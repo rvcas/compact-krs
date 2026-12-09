@@ -1,0 +1,8 @@
+pragma language_version >= 0.16;
+ledger c: Counter;
+circuit id<T>(x: T): T { return x; }
+export circuit f(v: Vector<2, Field>): Vector<2, Field> {
+  const n: Uint<64> = c;
+  assert(n == 0, "ok");
+  return map(id<Field>, v);
+}

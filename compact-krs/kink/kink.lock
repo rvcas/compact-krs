@@ -355,6 +355,25 @@ request_sha256 = "aed392deaa3bc09c3cad1f3d74c6b9400358b621563a59ba6ed3683ca59cc0
 
 [[compare.verdict]]
 implementation = "compact-rust-offcircuit"
+program = "cases/18_counter_bare_read_and_map_generic_ref.compact"
+view = "accepts"
+required = false
+verdict = "equal"
+outcome = "final"
+request_sha256 = "96d653f9ad99ba2e0f71b03e45616283d01ade0f2e0fe41fb9838acc5fe0832e"
+
+[[compare.verdict]]
+implementation = "compact-rust-offcircuit"
+program = "cases/18_counter_bare_read_and_map_generic_ref.compact"
+view = "result"
+required = false
+verdict = "not-compared"
+reason = "outside-domain"
+outcome = "final"
+request_sha256 = "96d653f9ad99ba2e0f71b03e45616283d01ade0f2e0fe41fb9838acc5fe0832e"
+
+[[compare.verdict]]
+implementation = "compact-rust-offcircuit"
 program = "exec/01_field_arith.compact-test"
 view = "accepts"
 required = false
@@ -820,6 +839,24 @@ required = false
 verdict = "equal"
 outcome = "final"
 request_sha256 = "e9a33b471613eebc1fc9fd4a09ae110d3a7cc54e0b7fec160bb68757e04430d7"
+
+[[compare.verdict]]
+implementation = "compact-rust-offcircuit"
+program = "exec/27_uint_widening_range256_bytes0_and_untaken_cast.compact-test"
+view = "accepts"
+required = false
+verdict = "equal"
+outcome = "final"
+request_sha256 = "93a175a563cfab3f580ececa646d4f594f63b9164eb93f6c3f44a6f77969fe49"
+
+[[compare.verdict]]
+implementation = "compact-rust-offcircuit"
+program = "exec/27_uint_widening_range256_bytes0_and_untaken_cast.compact-test"
+view = "result"
+required = false
+verdict = "equal"
+outcome = "final"
+request_sha256 = "93a175a563cfab3f580ececa646d4f594f63b9164eb93f6c3f44a6f77969fe49"
 
 [[compare.verdict]]
 implementation = "compact-rust-offcircuit"
@@ -1443,6 +1480,26 @@ request_sha256 = "3a275f8ac58991ae0142396c052548af26cbb1fccf24cdb050d8d1b990d9fe
 
 [[compare.verdict]]
 implementation = "compact-rust-offcircuit"
+program = "refused/120_read_set_as_value.compact"
+view = "accepts"
+required = false
+verdict = "equal"
+refused = '{"end":"compactRefused","reason":null}'
+outcome = "rejected"
+request_sha256 = "fa23ea36cf1ae1fbd049752347ed1ffc3f5454eccbef215177d82ab8f4f84608"
+
+[[compare.verdict]]
+implementation = "compact-rust-offcircuit"
+program = "refused/120_read_set_as_value.compact"
+view = "result"
+required = false
+verdict = "not-compared"
+reason = "outside-domain"
+outcome = "rejected"
+request_sha256 = "fa23ea36cf1ae1fbd049752347ed1ffc3f5454eccbef215177d82ab8f4f84608"
+
+[[compare.verdict]]
+implementation = "compact-rust-offcircuit"
 program = "refused/121_slice_vec_start_oob.compact"
 view = "accepts"
 required = false
@@ -1560,6 +1617,26 @@ verdict = "not-compared"
 reason = "outside-domain"
 outcome = "rejected"
 request_sha256 = "65ab1a7e4ec704362f26ac2b1877238eee563d1383621b49237f8957a51c41dc"
+
+[[compare.verdict]]
+implementation = "compact-rust-offcircuit"
+program = "refused/127_struct_spread_dup_field.compact"
+view = "accepts"
+required = false
+verdict = "equal"
+refused = '{"end":"compactRefused","reason":null}'
+outcome = "rejected"
+request_sha256 = "ad63163938aa577d6f85f05b96285dc545b4424cf9abe83c558f2b6ed3b147e4"
+
+[[compare.verdict]]
+implementation = "compact-rust-offcircuit"
+program = "refused/127_struct_spread_dup_field.compact"
+view = "result"
+required = false
+verdict = "not-compared"
+reason = "outside-domain"
+outcome = "rejected"
+request_sha256 = "ad63163938aa577d6f85f05b96285dc545b4424cf9abe83c558f2b6ed3b147e4"
 
 [[compare.verdict]]
 implementation = "compact-rust-offcircuit"
@@ -3603,6 +3680,26 @@ request_sha256 = "f10e860f722c55434e73f8db7b42d6845499d06d53dd4851f93dc1f4b67c50
 
 [[compare.verdict]]
 implementation = "compact-rust-offcircuit"
+program = "refused/221_wpp_err_in_if_cond_return.compact"
+view = "accepts"
+required = false
+verdict = "equal"
+refused = '{"end":"compactRefused","reason":null}'
+outcome = "rejected"
+request_sha256 = "914be531c118ed66911f5e476c2c3b0073a3566151234919ecf8b31a856dbd3f"
+
+[[compare.verdict]]
+implementation = "compact-rust-offcircuit"
+program = "refused/221_wpp_err_in_if_cond_return.compact"
+view = "result"
+required = false
+verdict = "not-compared"
+reason = "outside-domain"
+outcome = "rejected"
+request_sha256 = "914be531c118ed66911f5e476c2c3b0073a3566151234919ecf8b31a856dbd3f"
+
+[[compare.verdict]]
+implementation = "compact-rust-offcircuit"
 program = "refused/222_wpp_err_in_fold.compact"
 view = "accepts"
 required = false
@@ -3680,6 +3777,46 @@ verdict = "not-compared"
 reason = "outside-domain"
 outcome = "rejected"
 request_sha256 = "1193b3907626dad32591f06355fbbedeaa9f71f5bca79fd4accc44f8ffa06f95"
+
+[[compare.verdict]]
+implementation = "compact-rust-offcircuit"
+program = "refused/227_counter_inc_bool.compact"
+view = "accepts"
+required = false
+verdict = "equal"
+refused = '{"end":"compactRefused","reason":null}'
+outcome = "rejected"
+request_sha256 = "f4ca80e053c994c50ca50cf55480445fd68ca7ded0fe067ba04cd90ae4a34b08"
+
+[[compare.verdict]]
+implementation = "compact-rust-offcircuit"
+program = "refused/227_counter_inc_bool.compact"
+view = "result"
+required = false
+verdict = "not-compared"
+reason = "outside-domain"
+outcome = "rejected"
+request_sha256 = "f4ca80e053c994c50ca50cf55480445fd68ca7ded0fe067ba04cd90ae4a34b08"
+
+[[compare.verdict]]
+implementation = "compact-rust-offcircuit"
+program = "refused/228_counter_lt_bool.compact"
+view = "accepts"
+required = false
+verdict = "equal"
+refused = '{"end":"compactRefused","reason":null}'
+outcome = "rejected"
+request_sha256 = "9d1f44a518c68264c6a79e4f5e3d30e0f4fa508b1f10f725d7b1328463e85b0c"
+
+[[compare.verdict]]
+implementation = "compact-rust-offcircuit"
+program = "refused/228_counter_lt_bool.compact"
+view = "result"
+required = false
+verdict = "not-compared"
+reason = "outside-domain"
+outcome = "rejected"
+request_sha256 = "9d1f44a518c68264c6a79e4f5e3d30e0f4fa508b1f10f725d7b1328463e85b0c"
 
 [[compare.verdict]]
 implementation = "compact-rust-offcircuit"
@@ -4203,6 +4340,26 @@ request_sha256 = "e0312e9607726d3c523d704796f42af69c5eb01f8f889a2a3d5959b5cce57a
 
 [[compare.verdict]]
 implementation = "compact-rust-offcircuit"
+program = "refused/48_dup_module.compact"
+view = "accepts"
+required = false
+verdict = "equal"
+refused = '{"end":"compactRefused","reason":null}'
+outcome = "rejected"
+request_sha256 = "1dc26896138d63d8fd9fd781916cbbbc8ec2271297202f875027ffbd7da702ea"
+
+[[compare.verdict]]
+implementation = "compact-rust-offcircuit"
+program = "refused/48_dup_module.compact"
+view = "result"
+required = false
+verdict = "not-compared"
+reason = "outside-domain"
+outcome = "rejected"
+request_sha256 = "1dc26896138d63d8fd9fd781916cbbbc8ec2271297202f875027ffbd7da702ea"
+
+[[compare.verdict]]
+implementation = "compact-rust-offcircuit"
 program = "refused/49_dup_param.compact"
 view = "accepts"
 required = false
@@ -4240,6 +4397,26 @@ verdict = "not-compared"
 reason = "outside-domain"
 outcome = "rejected"
 request_sha256 = "7b51f6db652d1b6f54756ee622778347c665491ad148b4114a1699950ddf3575"
+
+[[compare.verdict]]
+implementation = "compact-rust-offcircuit"
+program = "refused/51_dup_generic_param.compact"
+view = "accepts"
+required = false
+verdict = "equal"
+refused = '{"end":"compactRefused","reason":null}'
+outcome = "rejected"
+request_sha256 = "5f0b41bbbd2ae0d69273cc9d68f0f139244c1eb06b59317c92a7790a45afe838"
+
+[[compare.verdict]]
+implementation = "compact-rust-offcircuit"
+program = "refused/51_dup_generic_param.compact"
+view = "result"
+required = false
+verdict = "not-compared"
+reason = "outside-domain"
+outcome = "rejected"
+request_sha256 = "5f0b41bbbd2ae0d69273cc9d68f0f139244c1eb06b59317c92a7790a45afe838"
 
 [[compare.verdict]]
 implementation = "compact-rust-offcircuit"
@@ -4340,6 +4517,26 @@ verdict = "not-compared"
 reason = "outside-domain"
 outcome = "rejected"
 request_sha256 = "38392b3c0e9101682994b11018c4feec43ab7e53104e09bb3543778f0a07509c"
+
+[[compare.verdict]]
+implementation = "compact-rust-offcircuit"
+program = "refused/59_uint_range_zero.compact"
+view = "accepts"
+required = false
+verdict = "equal"
+refused = '{"end":"compactRefused","reason":null}'
+outcome = "rejected"
+request_sha256 = "4f6068c37f3525066262ccae5bc6370d5beca50de3483a22cfb5f01df6bc49a7"
+
+[[compare.verdict]]
+implementation = "compact-rust-offcircuit"
+program = "refused/59_uint_range_zero.compact"
+view = "result"
+required = false
+verdict = "not-compared"
+reason = "outside-domain"
+outcome = "rejected"
+request_sha256 = "4f6068c37f3525066262ccae5bc6370d5beca50de3483a22cfb5f01df6bc49a7"
 
 [[compare.verdict]]
 implementation = "compact-rust-offcircuit"
@@ -5980,6 +6177,46 @@ verdict = "equal"
 refused = '{"end":"compactRefused","reason":null}'
 outcome = "rejected"
 request_sha256 = "7427cf13355f1675064276139654c08e35fd0b8ccc1098ba4d97ea49ad32c8e6"
+
+[[compare.verdict]]
+implementation = "compact-rust-offcircuit"
+program = "refused/43_uint_sub_underflow.compact-test"
+view = "accepts"
+required = false
+verdict = "equal"
+refused = '{"end":"compactRefused","reason":null}'
+outcome = "rejected"
+request_sha256 = "4e9b90623a26edd689a7baeab0f0b2022eaf06fe993c0c4e9222a529b9105711"
+
+[[compare.verdict]]
+implementation = "compact-rust-offcircuit"
+program = "refused/43_uint_sub_underflow.compact-test"
+view = "result"
+required = false
+verdict = "equal"
+refused = '{"end":"compactRefused","reason":null}'
+outcome = "rejected"
+request_sha256 = "4e9b90623a26edd689a7baeab0f0b2022eaf06fe993c0c4e9222a529b9105711"
+
+[[compare.verdict]]
+implementation = "compact-rust-offcircuit"
+program = "refused/44_uint_downcast_oob.compact-test"
+view = "accepts"
+required = false
+verdict = "equal"
+refused = '{"end":"compactRefused","reason":null}'
+outcome = "rejected"
+request_sha256 = "e2054d49a758d97725724ea30d5c7f40a2e872fef6ce425a9290ddcea06034a6"
+
+[[compare.verdict]]
+implementation = "compact-rust-offcircuit"
+program = "refused/44_uint_downcast_oob.compact-test"
+view = "result"
+required = false
+verdict = "equal"
+refused = '{"end":"compactRefused","reason":null}'
+outcome = "rejected"
+request_sha256 = "e2054d49a758d97725724ea30d5c7f40a2e872fef6ce425a9290ddcea06034a6"
 
 [[compare.verdict]]
 implementation = "compact-rust-offcircuit"
@@ -6420,6 +6657,25 @@ request_sha256 = "aed392deaa3bc09c3cad1f3d74c6b9400358b621563a59ba6ed3683ca59cc0
 
 [[compare.verdict]]
 implementation = "compact-rust-incircuit"
+program = "cases/18_counter_bare_read_and_map_generic_ref.compact"
+view = "accepts"
+required = false
+verdict = "equal"
+outcome = "final"
+request_sha256 = "96d653f9ad99ba2e0f71b03e45616283d01ade0f2e0fe41fb9838acc5fe0832e"
+
+[[compare.verdict]]
+implementation = "compact-rust-incircuit"
+program = "cases/18_counter_bare_read_and_map_generic_ref.compact"
+view = "result"
+required = false
+verdict = "not-compared"
+reason = "outside-domain"
+outcome = "final"
+request_sha256 = "96d653f9ad99ba2e0f71b03e45616283d01ade0f2e0fe41fb9838acc5fe0832e"
+
+[[compare.verdict]]
+implementation = "compact-rust-incircuit"
 program = "exec/01_field_arith.compact-test"
 view = "accepts"
 required = false
@@ -6885,6 +7141,24 @@ required = false
 verdict = "equal"
 outcome = "final"
 request_sha256 = "e9a33b471613eebc1fc9fd4a09ae110d3a7cc54e0b7fec160bb68757e04430d7"
+
+[[compare.verdict]]
+implementation = "compact-rust-incircuit"
+program = "exec/27_uint_widening_range256_bytes0_and_untaken_cast.compact-test"
+view = "accepts"
+required = false
+verdict = "equal"
+outcome = "final"
+request_sha256 = "93a175a563cfab3f580ececa646d4f594f63b9164eb93f6c3f44a6f77969fe49"
+
+[[compare.verdict]]
+implementation = "compact-rust-incircuit"
+program = "exec/27_uint_widening_range256_bytes0_and_untaken_cast.compact-test"
+view = "result"
+required = false
+verdict = "equal"
+outcome = "final"
+request_sha256 = "93a175a563cfab3f580ececa646d4f594f63b9164eb93f6c3f44a6f77969fe49"
 
 [[compare.verdict]]
 implementation = "compact-rust-incircuit"
@@ -7508,6 +7782,26 @@ request_sha256 = "3a275f8ac58991ae0142396c052548af26cbb1fccf24cdb050d8d1b990d9fe
 
 [[compare.verdict]]
 implementation = "compact-rust-incircuit"
+program = "refused/120_read_set_as_value.compact"
+view = "accepts"
+required = false
+verdict = "equal"
+refused = '{"end":"compactRefused","reason":null}'
+outcome = "rejected"
+request_sha256 = "fa23ea36cf1ae1fbd049752347ed1ffc3f5454eccbef215177d82ab8f4f84608"
+
+[[compare.verdict]]
+implementation = "compact-rust-incircuit"
+program = "refused/120_read_set_as_value.compact"
+view = "result"
+required = false
+verdict = "not-compared"
+reason = "outside-domain"
+outcome = "rejected"
+request_sha256 = "fa23ea36cf1ae1fbd049752347ed1ffc3f5454eccbef215177d82ab8f4f84608"
+
+[[compare.verdict]]
+implementation = "compact-rust-incircuit"
 program = "refused/121_slice_vec_start_oob.compact"
 view = "accepts"
 required = false
@@ -7625,6 +7919,26 @@ verdict = "not-compared"
 reason = "outside-domain"
 outcome = "rejected"
 request_sha256 = "65ab1a7e4ec704362f26ac2b1877238eee563d1383621b49237f8957a51c41dc"
+
+[[compare.verdict]]
+implementation = "compact-rust-incircuit"
+program = "refused/127_struct_spread_dup_field.compact"
+view = "accepts"
+required = false
+verdict = "equal"
+refused = '{"end":"compactRefused","reason":null}'
+outcome = "rejected"
+request_sha256 = "ad63163938aa577d6f85f05b96285dc545b4424cf9abe83c558f2b6ed3b147e4"
+
+[[compare.verdict]]
+implementation = "compact-rust-incircuit"
+program = "refused/127_struct_spread_dup_field.compact"
+view = "result"
+required = false
+verdict = "not-compared"
+reason = "outside-domain"
+outcome = "rejected"
+request_sha256 = "ad63163938aa577d6f85f05b96285dc545b4424cf9abe83c558f2b6ed3b147e4"
 
 [[compare.verdict]]
 implementation = "compact-rust-incircuit"
@@ -9668,6 +9982,26 @@ request_sha256 = "f10e860f722c55434e73f8db7b42d6845499d06d53dd4851f93dc1f4b67c50
 
 [[compare.verdict]]
 implementation = "compact-rust-incircuit"
+program = "refused/221_wpp_err_in_if_cond_return.compact"
+view = "accepts"
+required = false
+verdict = "equal"
+refused = '{"end":"compactRefused","reason":null}'
+outcome = "rejected"
+request_sha256 = "914be531c118ed66911f5e476c2c3b0073a3566151234919ecf8b31a856dbd3f"
+
+[[compare.verdict]]
+implementation = "compact-rust-incircuit"
+program = "refused/221_wpp_err_in_if_cond_return.compact"
+view = "result"
+required = false
+verdict = "not-compared"
+reason = "outside-domain"
+outcome = "rejected"
+request_sha256 = "914be531c118ed66911f5e476c2c3b0073a3566151234919ecf8b31a856dbd3f"
+
+[[compare.verdict]]
+implementation = "compact-rust-incircuit"
 program = "refused/222_wpp_err_in_fold.compact"
 view = "accepts"
 required = false
@@ -9745,6 +10079,46 @@ verdict = "not-compared"
 reason = "outside-domain"
 outcome = "rejected"
 request_sha256 = "1193b3907626dad32591f06355fbbedeaa9f71f5bca79fd4accc44f8ffa06f95"
+
+[[compare.verdict]]
+implementation = "compact-rust-incircuit"
+program = "refused/227_counter_inc_bool.compact"
+view = "accepts"
+required = false
+verdict = "equal"
+refused = '{"end":"compactRefused","reason":null}'
+outcome = "rejected"
+request_sha256 = "f4ca80e053c994c50ca50cf55480445fd68ca7ded0fe067ba04cd90ae4a34b08"
+
+[[compare.verdict]]
+implementation = "compact-rust-incircuit"
+program = "refused/227_counter_inc_bool.compact"
+view = "result"
+required = false
+verdict = "not-compared"
+reason = "outside-domain"
+outcome = "rejected"
+request_sha256 = "f4ca80e053c994c50ca50cf55480445fd68ca7ded0fe067ba04cd90ae4a34b08"
+
+[[compare.verdict]]
+implementation = "compact-rust-incircuit"
+program = "refused/228_counter_lt_bool.compact"
+view = "accepts"
+required = false
+verdict = "equal"
+refused = '{"end":"compactRefused","reason":null}'
+outcome = "rejected"
+request_sha256 = "9d1f44a518c68264c6a79e4f5e3d30e0f4fa508b1f10f725d7b1328463e85b0c"
+
+[[compare.verdict]]
+implementation = "compact-rust-incircuit"
+program = "refused/228_counter_lt_bool.compact"
+view = "result"
+required = false
+verdict = "not-compared"
+reason = "outside-domain"
+outcome = "rejected"
+request_sha256 = "9d1f44a518c68264c6a79e4f5e3d30e0f4fa508b1f10f725d7b1328463e85b0c"
 
 [[compare.verdict]]
 implementation = "compact-rust-incircuit"
@@ -10268,6 +10642,26 @@ request_sha256 = "e0312e9607726d3c523d704796f42af69c5eb01f8f889a2a3d5959b5cce57a
 
 [[compare.verdict]]
 implementation = "compact-rust-incircuit"
+program = "refused/48_dup_module.compact"
+view = "accepts"
+required = false
+verdict = "equal"
+refused = '{"end":"compactRefused","reason":null}'
+outcome = "rejected"
+request_sha256 = "1dc26896138d63d8fd9fd781916cbbbc8ec2271297202f875027ffbd7da702ea"
+
+[[compare.verdict]]
+implementation = "compact-rust-incircuit"
+program = "refused/48_dup_module.compact"
+view = "result"
+required = false
+verdict = "not-compared"
+reason = "outside-domain"
+outcome = "rejected"
+request_sha256 = "1dc26896138d63d8fd9fd781916cbbbc8ec2271297202f875027ffbd7da702ea"
+
+[[compare.verdict]]
+implementation = "compact-rust-incircuit"
 program = "refused/49_dup_param.compact"
 view = "accepts"
 required = false
@@ -10305,6 +10699,26 @@ verdict = "not-compared"
 reason = "outside-domain"
 outcome = "rejected"
 request_sha256 = "7b51f6db652d1b6f54756ee622778347c665491ad148b4114a1699950ddf3575"
+
+[[compare.verdict]]
+implementation = "compact-rust-incircuit"
+program = "refused/51_dup_generic_param.compact"
+view = "accepts"
+required = false
+verdict = "equal"
+refused = '{"end":"compactRefused","reason":null}'
+outcome = "rejected"
+request_sha256 = "5f0b41bbbd2ae0d69273cc9d68f0f139244c1eb06b59317c92a7790a45afe838"
+
+[[compare.verdict]]
+implementation = "compact-rust-incircuit"
+program = "refused/51_dup_generic_param.compact"
+view = "result"
+required = false
+verdict = "not-compared"
+reason = "outside-domain"
+outcome = "rejected"
+request_sha256 = "5f0b41bbbd2ae0d69273cc9d68f0f139244c1eb06b59317c92a7790a45afe838"
 
 [[compare.verdict]]
 implementation = "compact-rust-incircuit"
@@ -10405,6 +10819,26 @@ verdict = "not-compared"
 reason = "outside-domain"
 outcome = "rejected"
 request_sha256 = "38392b3c0e9101682994b11018c4feec43ab7e53104e09bb3543778f0a07509c"
+
+[[compare.verdict]]
+implementation = "compact-rust-incircuit"
+program = "refused/59_uint_range_zero.compact"
+view = "accepts"
+required = false
+verdict = "equal"
+refused = '{"end":"compactRefused","reason":null}'
+outcome = "rejected"
+request_sha256 = "4f6068c37f3525066262ccae5bc6370d5beca50de3483a22cfb5f01df6bc49a7"
+
+[[compare.verdict]]
+implementation = "compact-rust-incircuit"
+program = "refused/59_uint_range_zero.compact"
+view = "result"
+required = false
+verdict = "not-compared"
+reason = "outside-domain"
+outcome = "rejected"
+request_sha256 = "4f6068c37f3525066262ccae5bc6370d5beca50de3483a22cfb5f01df6bc49a7"
 
 [[compare.verdict]]
 implementation = "compact-rust-incircuit"
@@ -12045,6 +12479,46 @@ verdict = "equal"
 refused = '{"end":"compactRefused","reason":null}'
 outcome = "rejected"
 request_sha256 = "7427cf13355f1675064276139654c08e35fd0b8ccc1098ba4d97ea49ad32c8e6"
+
+[[compare.verdict]]
+implementation = "compact-rust-incircuit"
+program = "refused/43_uint_sub_underflow.compact-test"
+view = "accepts"
+required = false
+verdict = "equal"
+refused = '{"end":"compactRefused","reason":null}'
+outcome = "rejected"
+request_sha256 = "4e9b90623a26edd689a7baeab0f0b2022eaf06fe993c0c4e9222a529b9105711"
+
+[[compare.verdict]]
+implementation = "compact-rust-incircuit"
+program = "refused/43_uint_sub_underflow.compact-test"
+view = "result"
+required = false
+verdict = "equal"
+refused = '{"end":"compactRefused","reason":null}'
+outcome = "rejected"
+request_sha256 = "4e9b90623a26edd689a7baeab0f0b2022eaf06fe993c0c4e9222a529b9105711"
+
+[[compare.verdict]]
+implementation = "compact-rust-incircuit"
+program = "refused/44_uint_downcast_oob.compact-test"
+view = "accepts"
+required = false
+verdict = "equal"
+refused = '{"end":"compactRefused","reason":null}'
+outcome = "rejected"
+request_sha256 = "e2054d49a758d97725724ea30d5c7f40a2e872fef6ce425a9290ddcea06034a6"
+
+[[compare.verdict]]
+implementation = "compact-rust-incircuit"
+program = "refused/44_uint_downcast_oob.compact-test"
+view = "result"
+required = false
+verdict = "equal"
+refused = '{"end":"compactRefused","reason":null}'
+outcome = "rejected"
+request_sha256 = "e2054d49a758d97725724ea30d5c7f40a2e872fef6ce425a9290ddcea06034a6"
 
 [[compare.verdict]]
 implementation = "compact-rust-incircuit"
@@ -12270,6 +12744,12 @@ classes = [["specification", "compact-rust-offcircuit", "compact-rust-incircuit"
 
 [[compare.check]]
 check = "accepts-3way"
+program = "cases/18_counter_bare_read_and_map_generic_ref.compact"
+verdict = "holds"
+classes = [["specification", "compact-rust-offcircuit", "compact-rust-incircuit"]]
+
+[[compare.check]]
+check = "accepts-3way"
 program = "exec/01_field_arith.compact-test"
 verdict = "holds"
 classes = [["specification", "compact-rust-offcircuit", "compact-rust-incircuit"]]
@@ -12577,6 +13057,18 @@ classes = [["specification", "compact-rust-offcircuit", "compact-rust-incircuit"
 [[compare.check]]
 check = "result-3way"
 program = "exec/26_opaque_and_tuple_slice.compact-test"
+verdict = "holds"
+classes = [["specification", "compact-rust-offcircuit", "compact-rust-incircuit"]]
+
+[[compare.check]]
+check = "accepts-3way"
+program = "exec/27_uint_widening_range256_bytes0_and_untaken_cast.compact-test"
+verdict = "holds"
+classes = [["specification", "compact-rust-offcircuit", "compact-rust-incircuit"]]
+
+[[compare.check]]
+check = "result-3way"
+program = "exec/27_uint_widening_range256_bytes0_and_untaken_cast.compact-test"
 verdict = "holds"
 classes = [["specification", "compact-rust-offcircuit", "compact-rust-incircuit"]]
 
@@ -12768,6 +13260,12 @@ classes = [["specification", "compact-rust-offcircuit", "compact-rust-incircuit"
 
 [[compare.check]]
 check = "accepts-3way"
+program = "refused/120_read_set_as_value.compact"
+verdict = "holds"
+classes = [["specification", "compact-rust-offcircuit", "compact-rust-incircuit"]]
+
+[[compare.check]]
+check = "accepts-3way"
 program = "refused/121_slice_vec_start_oob.compact"
 verdict = "holds"
 classes = [["specification", "compact-rust-offcircuit", "compact-rust-incircuit"]]
@@ -12799,6 +13297,12 @@ classes = [["specification", "compact-rust-offcircuit", "compact-rust-incircuit"
 [[compare.check]]
 check = "accepts-3way"
 program = "refused/126_struct_named_unknown_field.compact"
+verdict = "holds"
+classes = [["specification", "compact-rust-offcircuit", "compact-rust-incircuit"]]
+
+[[compare.check]]
+check = "accepts-3way"
+program = "refused/127_struct_spread_dup_field.compact"
 verdict = "holds"
 classes = [["specification", "compact-rust-offcircuit", "compact-rust-incircuit"]]
 
@@ -13416,6 +13920,12 @@ classes = [["specification", "compact-rust-offcircuit", "compact-rust-incircuit"
 
 [[compare.check]]
 check = "accepts-3way"
+program = "refused/221_wpp_err_in_if_cond_return.compact"
+verdict = "holds"
+classes = [["specification", "compact-rust-offcircuit", "compact-rust-incircuit"]]
+
+[[compare.check]]
+check = "accepts-3way"
 program = "refused/222_wpp_err_in_fold.compact"
 verdict = "holds"
 classes = [["specification", "compact-rust-offcircuit", "compact-rust-incircuit"]]
@@ -13435,6 +13945,18 @@ classes = [["specification", "compact-rust-offcircuit", "compact-rust-incircuit"
 [[compare.check]]
 check = "accepts-3way"
 program = "refused/225_wpp_err_in_cast.compact"
+verdict = "holds"
+classes = [["specification", "compact-rust-offcircuit", "compact-rust-incircuit"]]
+
+[[compare.check]]
+check = "accepts-3way"
+program = "refused/227_counter_inc_bool.compact"
+verdict = "holds"
+classes = [["specification", "compact-rust-offcircuit", "compact-rust-incircuit"]]
+
+[[compare.check]]
+check = "accepts-3way"
+program = "refused/228_counter_lt_bool.compact"
 verdict = "holds"
 classes = [["specification", "compact-rust-offcircuit", "compact-rust-incircuit"]]
 
@@ -13596,6 +14118,12 @@ classes = [["specification", "compact-rust-offcircuit", "compact-rust-incircuit"
 
 [[compare.check]]
 check = "accepts-3way"
+program = "refused/48_dup_module.compact"
+verdict = "holds"
+classes = [["specification", "compact-rust-offcircuit", "compact-rust-incircuit"]]
+
+[[compare.check]]
+check = "accepts-3way"
 program = "refused/49_dup_param.compact"
 verdict = "holds"
 classes = [["specification", "compact-rust-offcircuit", "compact-rust-incircuit"]]
@@ -13603,6 +14131,12 @@ classes = [["specification", "compact-rust-offcircuit", "compact-rust-incircuit"
 [[compare.check]]
 check = "accepts-3way"
 program = "refused/50_dup_struct_field.compact"
+verdict = "holds"
+classes = [["specification", "compact-rust-offcircuit", "compact-rust-incircuit"]]
+
+[[compare.check]]
+check = "accepts-3way"
+program = "refused/51_dup_generic_param.compact"
 verdict = "holds"
 classes = [["specification", "compact-rust-offcircuit", "compact-rust-incircuit"]]
 
@@ -13633,6 +14167,12 @@ classes = [["specification", "compact-rust-offcircuit", "compact-rust-incircuit"
 [[compare.check]]
 check = "accepts-3way"
 program = "refused/58_uint_range_bad.compact"
+verdict = "holds"
+classes = [["specification", "compact-rust-offcircuit", "compact-rust-incircuit"]]
+
+[[compare.check]]
+check = "accepts-3way"
+program = "refused/59_uint_range_zero.compact"
 verdict = "holds"
 classes = [["specification", "compact-rust-offcircuit", "compact-rust-incircuit"]]
 
@@ -14382,6 +14922,30 @@ classes = [["specification", "compact-rust-offcircuit", "compact-rust-incircuit"
 
 [[compare.check]]
 check = "accepts-3way"
+program = "refused/43_uint_sub_underflow.compact-test"
+verdict = "holds"
+classes = [["specification", "compact-rust-offcircuit", "compact-rust-incircuit"]]
+
+[[compare.check]]
+check = "result-3way"
+program = "refused/43_uint_sub_underflow.compact-test"
+verdict = "holds"
+classes = [["specification", "compact-rust-offcircuit", "compact-rust-incircuit"]]
+
+[[compare.check]]
+check = "accepts-3way"
+program = "refused/44_uint_downcast_oob.compact-test"
+verdict = "holds"
+classes = [["specification", "compact-rust-offcircuit", "compact-rust-incircuit"]]
+
+[[compare.check]]
+check = "result-3way"
+program = "refused/44_uint_downcast_oob.compact-test"
+verdict = "holds"
+classes = [["specification", "compact-rust-offcircuit", "compact-rust-incircuit"]]
+
+[[compare.check]]
+check = "accepts-3way"
 program = "malformed/01_nested_block_comment.compact"
 verdict = "holds"
 classes = [["specification", "compact-rust-offcircuit", "compact-rust-incircuit"]]
@@ -14423,29 +14987,29 @@ classes = [["specification", "compact-rust-offcircuit", "compact-rust-incircuit"
 implementation = "compact-rust-offcircuit"
 view = "accepts"
 required = false
-compared = 307
-agreeing = 307
+compared = 319
+agreeing = 319
 
 [[compare.view]]
 implementation = "compact-rust-offcircuit"
 view = "result"
 required = false
-compared = 68
-agreeing = 68
+compared = 71
+agreeing = 71
 
 [[compare.view]]
 implementation = "compact-rust-incircuit"
 view = "accepts"
 required = false
-compared = 307
-agreeing = 307
+compared = 319
+agreeing = 319
 
 [[compare.view]]
 implementation = "compact-rust-incircuit"
 view = "result"
 required = false
-compared = 68
-agreeing = 68
+compared = 71
+agreeing = 71
 
 [query]
 # The obligations of kink's `query` command (`krs kink query`, `kink-flow query`): the next
@@ -14605,3 +15169,8 @@ witness = "exec/25_ledger_adts_full_writes.compact-test"
 id = "exec-26-opaque-and-tuple-slice"
 status = "hit"
 witness = "exec/26_opaque_and_tuple_slice.compact-test"
+
+[[query.pattern]]
+id = "exec-27-uint-widening-range256-bytes0-untaken-cast"
+status = "hit"
+witness = "exec/27_uint_widening_range256_bytes0_and_untaken_cast.compact-test"

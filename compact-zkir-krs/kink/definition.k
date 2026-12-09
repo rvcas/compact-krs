@@ -714,8 +714,6 @@ module COMPACT
   syntax Bool ::= "allBytePackSources" "(" CTypeList ")" [symbol(allBytePackSources), function, total]
   // KRS compact-krs/src/semantics/values.rs: AllByteUnpackTargets
   syntax Bool ::= "allByteUnpackTargets" "(" CTypeList ")" [symbol(allByteUnpackTargets), function, total]
-  // KRS compact-krs/src/semantics/check.rs: AllFieldNames
-  syntax CNameList ::= "allFieldNames" "(" CFieldTyList ")" [symbol(allFieldNames), function, total]
   // KRS compact-krs/src/semantics/values.rs: AllFieldValueTypes
   syntax Bool ::= "allFieldValueTypes" "(" CFieldTyList ")" [symbol(allFieldValueTypes), function, total]
   // KRS compact-krs/src/semantics/check.rs: AllFieldsInList
@@ -1150,6 +1148,8 @@ module COMPACT
   syntax LedgerOpRes ::= "checkLedgerMethodSig" "(" CType "," String "," CTypeList "," Bool ")" [symbol(checkLedgerMethodSig), function, total]
   // KRS compact-krs/src/semantics/check.rs: CheckLedgerVarIsValue
   syntax ExprCheckRes ::= "checkLedgerVarIsValue" "(" CType ")" [symbol(checkLedgerVarIsValue), function, total]
+  // KRS compact-krs/src/semantics/check.rs: CheckLedgerVarIsValuePlain
+  syntax ExprCheckRes ::= "checkLedgerVarIsValuePlain" "(" CType ")" [symbol(checkLedgerVarIsValuePlain), function, total]
   // KRS compact-krs/src/semantics/check.rs: CheckLedgerVarRef
   syntax ExprCheckRes ::= "checkLedgerVarRef" "(" OptLedger ")" [symbol(checkLedgerVarRef), function, total]
   // KRS compact-krs/src/semantics/ledger_ops.rs: CheckListOp
@@ -1185,7 +1185,7 @@ module COMPACT
   // KRS compact-krs/src/semantics/check.rs: CheckOneStructArg
   syntax StructLitAcc ::= "checkOneStructArg" "(" StructArg "," CType "," CFieldTyList "," StructLitAcc "," Bool "," TyEnv "," GenericEnv "," Bool "," DeclTable ")" [symbol(checkOneStructArg), function, total]
   // KRS compact-krs/src/semantics/check.rs: CheckOneStructArgOk
-  syntax StructLitAcc ::= "checkOneStructArgOk" "(" StructArg "," CType "," CFieldTyList "," CNameList "," Int "," Bool "," Bool "," Bool "," TyEnv "," GenericEnv "," Bool "," DeclTable ")" [symbol(checkOneStructArgOk), function, total]
+  syntax StructLitAcc ::= "checkOneStructArgOk" "(" StructArg "," CType "," CFieldTyList "," CNameList "," Int "," Bool "," Bool "," Bool "," Bool "," TyEnv "," GenericEnv "," Bool "," DeclTable ")" [symbol(checkOneStructArgOk), function, total]
   // KRS compact-krs/src/semantics/exec.rs: CheckOneTestField
   syntax ValOrErr ::= "checkOneTestField" "(" String "," CType "," TestField "," TestFieldElems "," Bool ")" [symbol(checkOneTestField), function, total]
   // KRS compact-krs/src/semantics/exec.rs: CheckOneTestFieldMatch
@@ -1301,17 +1301,17 @@ module COMPACT
   // KRS compact-krs/src/semantics/check.rs: CheckStructLitEmpty
   syntax ExprCheckRes ::= "checkStructLitEmpty" "(" TypeOrErr ")" [symbol(checkStructLitEmpty), function, total]
   // KRS compact-krs/src/semantics/check.rs: CheckStructNamedArg
-  syntax StructLitAcc ::= "checkStructNamedArg" "(" String "," OptType "," ExprCheckRes "," CNameList "," Int "," Bool ")" [symbol(checkStructNamedArg), function, total]
+  syntax StructLitAcc ::= "checkStructNamedArg" "(" String "," OptType "," ExprCheckRes "," CNameList "," Int "," Bool "," Bool ")" [symbol(checkStructNamedArg), function, total]
   // KRS compact-krs/src/semantics/check.rs: CheckStructNamedValid
-  syntax StructLitAcc ::= "checkStructNamedValid" "(" String "," CType "," CType "," Bool "," Int "," CNameList "," Int "," Bool ")" [symbol(checkStructNamedValid), function, total]
+  syntax StructLitAcc ::= "checkStructNamedValid" "(" String "," CType "," CType "," Bool "," Int "," CNameList "," Int "," Bool "," Bool ")" [symbol(checkStructNamedValid), function, total]
   // KRS compact-krs/src/semantics/check.rs: CheckStructPosArg
   syntax StructLitAcc ::= "checkStructPosArg" "(" CFieldTyList "," OptType "," ExprCheckRes "," CNameList "," Int "," Bool ")" [symbol(checkStructPosArg), function, total]
   // KRS compact-krs/src/semantics/check.rs: CheckStructPosValid
   syntax StructLitAcc ::= "checkStructPosValid" "(" String "," CType "," CType "," Bool "," Int "," CNameList "," Int "," Bool ")" [symbol(checkStructPosValid), function, total]
   // KRS compact-krs/src/semantics/check.rs: CheckStructSpreadArg
-  syntax StructLitAcc ::= "checkStructSpreadArg" "(" Bool "," ExprCheckRes "," CType "," CFieldTyList ")" [symbol(checkStructSpreadArg), function, total]
+  syntax StructLitAcc ::= "checkStructSpreadArg" "(" Bool "," ExprCheckRes "," CType ")" [symbol(checkStructSpreadArg), function, total]
   // KRS compact-krs/src/semantics/check.rs: CheckStructSpreadValid
-  syntax StructLitAcc ::= "checkStructSpreadValid" "(" Bool "," CType "," CType "," CFieldTyList ")" [symbol(checkStructSpreadValid), function, total]
+  syntax StructLitAcc ::= "checkStructSpreadValid" "(" Bool "," CType "," CType ")" [symbol(checkStructSpreadValid), function, total]
   // KRS compact-krs/src/semantics/check.rs: CheckTernary
   syntax ExprCheckRes ::= "checkTernary" "(" ExprCheckRes "," ExprCheckRes "," ExprCheckRes ")" [symbol(checkTernary), function, total]
   // KRS compact-krs/src/semantics/check.rs: CheckTernaryBranches
@@ -1916,7 +1916,7 @@ module COMPACT
   // KRS compact-krs/src/semantics/exec.rs: FinishLedgerPathOp
   syntax ExecExprRes ::= "finishLedgerPathOp" "(" String "," AdtExecRes "," LedgerState "," WitnessQueue ")" [symbol(finishLedgerPathOp), function, total]
   // KRS compact-krs/src/semantics/check.rs: FinishStructLitAllPresent
-  syntax ExprCheckRes ::= "finishStructLitAllPresent" "(" CType "," CFieldTyList "," CNameList ")" [symbol(finishStructLitAllPresent), function, total]
+  syntax ExprCheckRes ::= "finishStructLitAllPresent" "(" CType "," CFieldTyList "," CNameList "," Bool ")" [symbol(finishStructLitAllPresent), function, total]
   // KRS compact-krs/src/semantics/check.rs: FinishStructLitCheck
   syntax ExprCheckRes ::= "finishStructLitCheck" "(" CType "," CFieldTyList "," StructLitAcc ")" [symbol(finishStructLitCheck), function, total]
   // KRS compact-krs/src/semantics/exec.rs: FinishTestBytes
@@ -2498,8 +2498,8 @@ module COMPACT
   syntax EffectPair ::= "structArgsEffects" "(" StructArgElems "," DeclTable ")" [symbol(structArgsEffects), function, total]
   // KRS compact-krs/src/semantics/check.rs: StructLitAccCtor::SlaErr { msg }
   syntax StructLitAcc ::= "#" "slaErr" "(" String ")" [symbol(structLitAccCtorSlaErr), format(%1%2 %3 %4 %5)]
-  // KRS compact-krs/src/semantics/check.rs: StructLitAccCtor::SlaOk { seen, pos_idx, has_named, has_pos }
-  syntax StructLitAcc ::= "#" "slaOk" "(" CNameList "," Int "," Bool "," Bool ")" [symbol(structLitAccCtorSlaOk), format(%1%2 %3 %4 %5 %6 %7 %8 %9 %10 %11)]
+  // KRS compact-krs/src/semantics/check.rs: StructLitAccCtor::SlaOk { seen, pos_idx, has_named, has_pos, has_spread }
+  syntax StructLitAcc ::= "#" "slaOk" "(" CNameList "," Int "," Bool "," Bool "," Bool ")" [symbol(structLitAccCtorSlaOk), format(%1%2 %3 %4 %5 %6 %7 %8 %9 %10 %11 %12 %13)]
   // KRS compact-krs/src/semantics/wpp.rs: TaintEnvCtor::TnvCons { name, lvl, tail }
   syntax TaintEnv ::= "#" "tnvCons" "(" String "," TaintLevel "," TaintEnv ")" [symbol(taintEnvCtorTnvCons), format(%1%2 %3 %4 %5 %6 %7 %8 %9)]
   // KRS compact-krs/src/semantics/wpp.rs: TaintEnvCtor::TnvNil
@@ -2973,10 +2973,6 @@ module COMPACT
   rule allFieldsInList ( # ftCons ( N:String , _:CType , T:CFieldTyList ) , Seen:CNameList ) => nameInList ( N:String , Seen:CNameList ) andThenBool allFieldsInList ( T:CFieldTyList , Seen:CNameList ) [label(compact--semantics--check--afil_cons)]
   // KRS compact-krs/src/semantics/check.rs: afil_nil
   rule allFieldsInList ( # ftNil , _:CNameList ) => true [label(compact--semantics--check--afil_nil)]
-  // KRS compact-krs/src/semantics/check.rs: afn_cons
-  rule allFieldNames ( # ftCons ( N:String , _:CType , T:CFieldTyList ) ) => # nmCons ( N:String , allFieldNames ( T:CFieldTyList ) ) [label(compact--semantics--check--afn_cons)]
-  // KRS compact-krs/src/semantics/check.rs: afn_nil
-  rule allFieldNames ( # ftNil ) => # nmNil [label(compact--semantics--check--afn_nil)]
   // KRS compact-krs/src/semantics/check.rs: age_empty
   rule argGroupEffects ( ( ) , _:DeclTable ) => # eff ( false , false ) [label(compact--semantics--check--age_empty)]
   // KRS compact-krs/src/semantics/check.rs: age_many
@@ -3508,12 +3504,12 @@ module COMPACT
   // KRS compact-krs/src/semantics/check.rs: CheckLedgerLookupArgMatch, branch 2
   rule checkLedgerLookupArgMatch ( A:CType , Kt:CType , _:CType , _:Bool ) => # ltErr ( #token("\"Map.lookup key type mismatch\"","String")::String )
     requires notBool isSubType ( A:CType , Kt:CType ) [label(compact--semantics--check--check_ledger_lookup_arg_match_2)]
-  // KRS compact-krs/src/semantics/check.rs: CheckLedgerVarIsValue, branch 1
-  rule checkLedgerVarIsValue ( T:CType ) => # ecOk ( T:CType , false , 0 )
-    requires isValueType ( T:CType ) [label(compact--semantics--check--check_ledger_var_is_value_1)]
-  // KRS compact-krs/src/semantics/check.rs: CheckLedgerVarIsValue, branch 2
-  rule checkLedgerVarIsValue ( T:CType ) => # ecErr ( #token("\"ledger ADT cannot be used as a plain value (call a method)\"","String")::String )
-    requires notBool isValueType ( T:CType ) [label(compact--semantics--check--check_ledger_var_is_value_2)]
+  // KRS compact-krs/src/semantics/check.rs: CheckLedgerVarIsValuePlain, branch 1
+  rule checkLedgerVarIsValuePlain ( T:CType ) => # ecOk ( T:CType , false , 0 )
+    requires isValueType ( T:CType ) [label(compact--semantics--check--check_ledger_var_is_value_plain_1)]
+  // KRS compact-krs/src/semantics/check.rs: CheckLedgerVarIsValuePlain, branch 2
+  rule checkLedgerVarIsValuePlain ( T:CType ) => # ecErr ( #token("\"ledger ADT cannot be used as a plain value (call a method)\"","String")::String )
+    requires notBool isValueType ( T:CType ) [label(compact--semantics--check--check_ledger_var_is_value_plain_2)]
   // KRS compact-krs/src/semantics/check.rs: CheckNatLit, branch 1
   rule checkNatLit ( V:Int ) => # ecErr ( #token("\"integer literal exceeds Field modulus\"","String")::String )
     requires V:Int >=Int frPrime ( ) [label(compact--semantics--check--check_nat_lit_1)]
@@ -3614,14 +3610,17 @@ module COMPACT
   rule checkStdlibSomeMatch ( A:CType , T:CType ) => # ecErr ( #token("\"some<T> argument type mismatch\"","String")::String )
     requires notBool isSubType ( A:CType , T:CType ) [label(compact--semantics--check--check_stdlib_some_match_2)]
   // KRS compact-krs/src/semantics/check.rs: CheckStructNamedValid, branch 1
-  rule checkStructNamedValid ( _:String , _:CType , _:CType , _:Bool , _:Int , _:CNameList , _:Int , HasPos:Bool ) => # slaErr ( #token("\"cannot mix positional and named fields in struct literal\"","String")::String )
+  rule checkStructNamedValid ( _:String , _:CType , _:CType , _:Bool , _:Int , _:CNameList , _:Int , HasPos:Bool , _:Bool ) => # slaErr ( #token("\"cannot mix positional and named fields in struct literal\"","String")::String )
     requires HasPos:Bool [label(compact--semantics--check--check_struct_named_valid_1)]
   // KRS compact-krs/src/semantics/check.rs: CheckStructNamedValid, branch 2
-  rule checkStructNamedValid ( _:String , Ety:CType , Vty:CType , IsLit:Bool , Lv:Int , _:CNameList , _:Int , HasPos:Bool ) => # slaErr ( #token("\"struct field value type mismatch\"","String")::String )
-    requires (notBool HasPos:Bool) andThenBool (notBool exprFitsType ( Vty:CType , IsLit:Bool , Lv:Int , Ety:CType )) [label(compact--semantics--check--check_struct_named_valid_2)]
+  rule checkStructNamedValid ( Fname:String , _:CType , _:CType , _:Bool , _:Int , Seen:CNameList , _:Int , HasPos:Bool , _:Bool ) => # slaErr ( #token("\"duplicate field in struct literal\"","String")::String )
+    requires (notBool HasPos:Bool) andThenBool nameInList ( Fname:String , Seen:CNameList ) [label(compact--semantics--check--check_struct_named_valid_2)]
   // KRS compact-krs/src/semantics/check.rs: CheckStructNamedValid, branch 3
-  rule checkStructNamedValid ( Fname:String , Ety:CType , Vty:CType , IsLit:Bool , Lv:Int , Seen:CNameList , Idx:Int , HasPos:Bool ) => # slaOk ( # nmCons ( Fname:String , Seen:CNameList ) , Idx:Int , true , false )
-    requires (notBool HasPos:Bool) andThenBool (notBool (notBool exprFitsType ( Vty:CType , IsLit:Bool , Lv:Int , Ety:CType ))) [label(compact--semantics--check--check_struct_named_valid_3)]
+  rule checkStructNamedValid ( Fname:String , Ety:CType , Vty:CType , IsLit:Bool , Lv:Int , Seen:CNameList , _:Int , HasPos:Bool , _:Bool ) => # slaErr ( #token("\"struct field value type mismatch\"","String")::String )
+    requires ((notBool HasPos:Bool) andThenBool (notBool nameInList ( Fname:String , Seen:CNameList ))) andThenBool (notBool exprFitsType ( Vty:CType , IsLit:Bool , Lv:Int , Ety:CType )) [label(compact--semantics--check--check_struct_named_valid_3)]
+  // KRS compact-krs/src/semantics/check.rs: CheckStructNamedValid, branch 4
+  rule checkStructNamedValid ( Fname:String , Ety:CType , Vty:CType , IsLit:Bool , Lv:Int , Seen:CNameList , Idx:Int , HasPos:Bool , HasSpread:Bool ) => # slaOk ( # nmCons ( Fname:String , Seen:CNameList ) , Idx:Int , true , false , HasSpread:Bool )
+    requires ((notBool HasPos:Bool) andThenBool (notBool nameInList ( Fname:String , Seen:CNameList ))) andThenBool (notBool (notBool exprFitsType ( Vty:CType , IsLit:Bool , Lv:Int , Ety:CType ))) [label(compact--semantics--check--check_struct_named_valid_4)]
   // KRS compact-krs/src/semantics/check.rs: CheckStructPosValid, branch 1
   rule checkStructPosValid ( _:String , _:CType , _:CType , _:Bool , _:Int , _:CNameList , _:Int , HasNamed:Bool ) => # slaErr ( #token("\"cannot mix positional and named/spread fields in struct literal\"","String")::String )
     requires HasNamed:Bool [label(compact--semantics--check--check_struct_pos_valid_1)]
@@ -3629,16 +3628,16 @@ module COMPACT
   rule checkStructPosValid ( _:String , Ety:CType , Vty:CType , IsLit:Bool , Lv:Int , _:CNameList , _:Int , HasNamed:Bool ) => # slaErr ( #token("\"positional struct field type mismatch\"","String")::String )
     requires (notBool HasNamed:Bool) andThenBool (notBool exprFitsType ( Vty:CType , IsLit:Bool , Lv:Int , Ety:CType )) [label(compact--semantics--check--check_struct_pos_valid_2)]
   // KRS compact-krs/src/semantics/check.rs: CheckStructPosValid, branch 3
-  rule checkStructPosValid ( Fname:String , Ety:CType , Vty:CType , IsLit:Bool , Lv:Int , Seen:CNameList , Idx:Int , HasNamed:Bool ) => # slaOk ( # nmCons ( Fname:String , Seen:CNameList ) , Idx:Int +Int 1 , false , true )
+  rule checkStructPosValid ( Fname:String , Ety:CType , Vty:CType , IsLit:Bool , Lv:Int , Seen:CNameList , Idx:Int , HasNamed:Bool ) => # slaOk ( # nmCons ( Fname:String , Seen:CNameList ) , Idx:Int +Int 1 , false , true , false )
     requires (notBool HasNamed:Bool) andThenBool (notBool (notBool exprFitsType ( Vty:CType , IsLit:Bool , Lv:Int , Ety:CType ))) [label(compact--semantics--check--check_struct_pos_valid_3)]
   // KRS compact-krs/src/semantics/check.rs: CheckStructSpreadValid, branch 1
-  rule checkStructSpreadValid ( IsFirst:Bool , _:CType , _:CType , _:CFieldTyList ) => # slaErr ( #token("\"spread in struct literal must be the first element\"","String")::String )
+  rule checkStructSpreadValid ( IsFirst:Bool , _:CType , _:CType ) => # slaErr ( #token("\"spread in struct literal must be the first element\"","String")::String )
     requires notBool IsFirst:Bool [label(compact--semantics--check--check_struct_spread_valid_1)]
   // KRS compact-krs/src/semantics/check.rs: CheckStructSpreadValid, branch 2
-  rule checkStructSpreadValid ( IsFirst:Bool , Ty:CType , Sty:CType , _:CFieldTyList ) => # slaErr ( #token("\"struct spread expression type mismatch\"","String")::String )
+  rule checkStructSpreadValid ( IsFirst:Bool , Ty:CType , Sty:CType ) => # slaErr ( #token("\"struct spread expression type mismatch\"","String")::String )
     requires (notBool (notBool IsFirst:Bool)) andThenBool (notBool isSubType ( Ty:CType , Sty:CType )) [label(compact--semantics--check--check_struct_spread_valid_2)]
   // KRS compact-krs/src/semantics/check.rs: CheckStructSpreadValid, branch 3
-  rule checkStructSpreadValid ( IsFirst:Bool , Ty:CType , Sty:CType , Fts:CFieldTyList ) => # slaOk ( allFieldNames ( Fts:CFieldTyList ) , 0 , true , false )
+  rule checkStructSpreadValid ( IsFirst:Bool , Ty:CType , Sty:CType ) => # slaOk ( # nmNil , 0 , true , false , true )
     requires (notBool (notBool IsFirst:Bool)) andThenBool (notBool (notBool isSubType ( Ty:CType , Sty:CType ))) [label(compact--semantics--check--check_struct_spread_valid_3)]
   // KRS compact-krs/src/semantics/check.rs: CheckTernaryBranches, branch 1
   rule checkTernaryBranches ( Tt:CType , Lt:Bool , Vt:Int , Ft:CType , _:Bool , _:Int ) => # ecOk ( Ft:CType , false , 0 )
@@ -3722,6 +3721,10 @@ module COMPACT
   rule checkLedgerLookupArg ( # errTyList ( Msg:String ) , _:CType , _:CType , _:Bool ) => # ltErr ( Msg:String ) [label(compact--semantics--check--clla_err)]
   // KRS compact-krs/src/semantics/check.rs: clla_one
   rule checkLedgerLookupArg ( # okTyList ( # tyCons ( A:CType , # tyNil ) ) , Kt:CType , Vt:CType , Sealed:Bool ) => checkLedgerLookupArgMatch ( A:CType , Kt:CType , Vt:CType , Sealed:Bool ) [label(compact--semantics--check--clla_one)]
+  // KRS compact-krs/src/semantics/check.rs: clviv_counter
+  rule checkLedgerVarIsValue ( # tCounter ) => # ecOk ( uint64Type ( ) , false , 0 ) [label(compact--semantics--check--clviv_counter)]
+  // KRS compact-krs/src/semantics/check.rs: clviv_other
+  rule checkLedgerVarIsValue ( T:CType ) => checkLedgerVarIsValuePlain ( T:CType ) [owise, label(compact--semantics--check--clviv_other)]
   // KRS compact-krs/src/semantics/check.rs: clvr_none
   rule checkLedgerVarRef ( # noLed ) => # ecErr ( #token("\"unbound variable\"","String")::String ) [label(compact--semantics--check--clvr_none)]
   // KRS compact-krs/src/semantics/check.rs: clvr_some
@@ -3771,13 +3774,13 @@ module COMPACT
   // KRS compact-krs/src/semantics/check.rs: cosa_err
   rule checkOneStructArg ( _:StructArg , _:CType , _:CFieldTyList , # slaErr ( Msg:String ) , _:Bool , _:TyEnv , _:GenericEnv , _:Bool , _:DeclTable ) => # slaErr ( Msg:String ) [label(compact--semantics--check--cosa_err)]
   // KRS compact-krs/src/semantics/check.rs: cosa_ok
-  rule checkOneStructArg ( A:StructArg , Sty:CType , Fts:CFieldTyList , # slaOk ( Seen:CNameList , Idx:Int , HasNamed:Bool , HasPos:Bool ) , First:Bool , Env:TyEnv , Genv:GenericEnv , InCtor:Bool , Tbl:DeclTable ) => checkOneStructArgOk ( A:StructArg , Sty:CType , Fts:CFieldTyList , Seen:CNameList , Idx:Int , HasNamed:Bool , HasPos:Bool , First:Bool , Env:TyEnv , Genv:GenericEnv , InCtor:Bool , Tbl:DeclTable ) [label(compact--semantics--check--cosa_ok)]
+  rule checkOneStructArg ( A:StructArg , Sty:CType , Fts:CFieldTyList , # slaOk ( Seen:CNameList , Idx:Int , HasNamed:Bool , HasPos:Bool , HasSpread:Bool ) , First:Bool , Env:TyEnv , Genv:GenericEnv , InCtor:Bool , Tbl:DeclTable ) => checkOneStructArgOk ( A:StructArg , Sty:CType , Fts:CFieldTyList , Seen:CNameList , Idx:Int , HasNamed:Bool , HasPos:Bool , HasSpread:Bool , First:Bool , Env:TyEnv , Genv:GenericEnv , InCtor:Bool , Tbl:DeclTable ) [label(compact--semantics--check--cosa_ok)]
   // KRS compact-krs/src/semantics/check.rs: cosao_named
-  rule checkOneStructArgOk ( Id:CompactId : E:CompactExpr , _:CType , Fts:CFieldTyList , Seen:CNameList , Idx:Int , _:Bool , HasPos:Bool , _:Bool , Env:TyEnv , Genv:GenericEnv , InCtor:Bool , Tbl:DeclTable ) => checkStructNamedArg ( idToStr ( Id:CompactId ) , fieldTyLookup ( idToStr ( Id:CompactId ) , Fts:CFieldTyList ) , checkExpr ( E:CompactExpr , Env:TyEnv , Genv:GenericEnv , InCtor:Bool , Tbl:DeclTable ) , Seen:CNameList , Idx:Int , HasPos:Bool ) [label(compact--semantics--check--cosao_named)]
+  rule checkOneStructArgOk ( Id:CompactId : E:CompactExpr , _:CType , Fts:CFieldTyList , Seen:CNameList , Idx:Int , _:Bool , HasPos:Bool , HasSpread:Bool , _:Bool , Env:TyEnv , Genv:GenericEnv , InCtor:Bool , Tbl:DeclTable ) => checkStructNamedArg ( idToStr ( Id:CompactId ) , fieldTyLookup ( idToStr ( Id:CompactId ) , Fts:CFieldTyList ) , checkExpr ( E:CompactExpr , Env:TyEnv , Genv:GenericEnv , InCtor:Bool , Tbl:DeclTable ) , Seen:CNameList , Idx:Int , HasPos:Bool , HasSpread:Bool ) [label(compact--semantics--check--cosao_named)]
   // KRS compact-krs/src/semantics/check.rs: cosao_pos
-  rule checkOneStructArgOk ( E:CompactExpr , _:CType , Fts:CFieldTyList , Seen:CNameList , Idx:Int , HasNamed:Bool , _:Bool , _:Bool , Env:TyEnv , Genv:GenericEnv , InCtor:Bool , Tbl:DeclTable ) => checkStructPosArg ( Fts:CFieldTyList , fieldTyGetAt ( Fts:CFieldTyList , Idx:Int ) , checkExpr ( E:CompactExpr , Env:TyEnv , Genv:GenericEnv , InCtor:Bool , Tbl:DeclTable ) , Seen:CNameList , Idx:Int , HasNamed:Bool ) [owise, label(compact--semantics--check--cosao_pos)]
+  rule checkOneStructArgOk ( E:CompactExpr , _:CType , Fts:CFieldTyList , Seen:CNameList , Idx:Int , HasNamed:Bool , _:Bool , _:Bool , _:Bool , Env:TyEnv , Genv:GenericEnv , InCtor:Bool , Tbl:DeclTable ) => checkStructPosArg ( Fts:CFieldTyList , fieldTyGetAt ( Fts:CFieldTyList , Idx:Int ) , checkExpr ( E:CompactExpr , Env:TyEnv , Genv:GenericEnv , InCtor:Bool , Tbl:DeclTable ) , Seen:CNameList , Idx:Int , HasNamed:Bool ) [owise, label(compact--semantics--check--cosao_pos)]
   // KRS compact-krs/src/semantics/check.rs: cosao_spread
-  rule checkOneStructArgOk ( ... E:CompactExpr , Sty:CType , Fts:CFieldTyList , _:CNameList , _:Int , _:Bool , _:Bool , First:Bool , Env:TyEnv , Genv:GenericEnv , InCtor:Bool , Tbl:DeclTable ) => checkStructSpreadArg ( First:Bool , checkExpr ( E:CompactExpr , Env:TyEnv , Genv:GenericEnv , InCtor:Bool , Tbl:DeclTable ) , Sty:CType , Fts:CFieldTyList ) [label(compact--semantics--check--cosao_spread)]
+  rule checkOneStructArgOk ( ... E:CompactExpr , Sty:CType , _:CFieldTyList , _:CNameList , _:Int , _:Bool , _:Bool , _:Bool , First:Bool , Env:TyEnv , Genv:GenericEnv , InCtor:Bool , Tbl:DeclTable ) => checkStructSpreadArg ( First:Bool , checkExpr ( E:CompactExpr , Env:TyEnv , Genv:GenericEnv , InCtor:Bool , Tbl:DeclTable ) , Sty:CType ) [label(compact--semantics--check--cosao_spread)]
   // KRS compact-krs/src/semantics/check.rs: cota_single
   rule checkOneTupleArg ( E:CompactExpr , Env:TyEnv , Genv:GenericEnv , InCtor:Bool , Tbl:DeclTable ) => wrapSingleExprTypeList ( checkExpr ( E:CompactExpr , Env:TyEnv , Genv:GenericEnv , InCtor:Bool , Tbl:DeclTable ) ) [owise, label(compact--semantics--check--cota_single)]
   // KRS compact-krs/src/semantics/check.rs: cota_spread
@@ -4031,7 +4034,7 @@ module COMPACT
   // KRS compact-krs/src/semantics/check.rs: csl_not_struct
   rule checkStructLit ( _:TypeOrErr , _:StructArgElems , _:TyEnv , _:GenericEnv , _:Bool , _:DeclTable ) => # ecErr ( #token("\"type is not a struct\"","String")::String ) [owise, label(compact--semantics--check--csl_not_struct)]
   // KRS compact-krs/src/semantics/check.rs: csl_ok
-  rule checkStructLit ( # okTy ( # tStruct ( Name:String , Fts:CFieldTyList ) ) , Fs:StructArgElems , Env:TyEnv , Genv:GenericEnv , InCtor:Bool , Tbl:DeclTable ) => finishStructLitCheck ( # tStruct ( Name:String , Fts:CFieldTyList ) , Fts:CFieldTyList , checkStructArgElems ( Fs:StructArgElems , # tStruct ( Name:String , Fts:CFieldTyList ) , Fts:CFieldTyList , # slaOk ( # nmNil , 0 , false , false ) , true , Env:TyEnv , Genv:GenericEnv , InCtor:Bool , Tbl:DeclTable ) ) [label(compact--semantics--check--csl_ok)]
+  rule checkStructLit ( # okTy ( # tStruct ( Name:String , Fts:CFieldTyList ) ) , Fs:StructArgElems , Env:TyEnv , Genv:GenericEnv , InCtor:Bool , Tbl:DeclTable ) => finishStructLitCheck ( # tStruct ( Name:String , Fts:CFieldTyList ) , Fts:CFieldTyList , checkStructArgElems ( Fs:StructArgElems , # tStruct ( Name:String , Fts:CFieldTyList ) , Fts:CFieldTyList , # slaOk ( # nmNil , 0 , false , false , false ) , true , Env:TyEnv , Genv:GenericEnv , InCtor:Bool , Tbl:DeclTable ) ) [label(compact--semantics--check--csl_ok)]
   // KRS compact-krs/src/semantics/check.rs: csle_err
   rule checkStructLitEmpty ( # errTy ( Msg:String ) ) => # ecErr ( Msg:String ) [label(compact--semantics--check--csle_err)]
   // KRS compact-krs/src/semantics/check.rs: csle_nonempty
@@ -4045,11 +4048,11 @@ module COMPACT
   // KRS compact-krs/src/semantics/check.rs: csn_one
   rule checkStdlibNone ( < A:GenericArg > , ArgTys:CTypeList , Genv:GenericEnv , Td:TypeDeclEnv , Std:Bool ) => checkStdlibNoneArg ( resolveGenericArgAsValueType ( A:GenericArg , Genv:GenericEnv , Td:TypeDeclEnv , Std:Bool , 32 ) , ArgTys:CTypeList ) [owise, label(compact--semantics--check--csn_one)]
   // KRS compact-krs/src/semantics/check.rs: csna_err
-  rule checkStructNamedArg ( _:String , # someTy ( _:CType ) , # ecErr ( Msg:String ) , _:CNameList , _:Int , _:Bool ) => # slaErr ( Msg:String ) [label(compact--semantics--check--csna_err)]
+  rule checkStructNamedArg ( _:String , # someTy ( _:CType ) , # ecErr ( Msg:String ) , _:CNameList , _:Int , _:Bool , _:Bool ) => # slaErr ( Msg:String ) [label(compact--semantics--check--csna_err)]
   // KRS compact-krs/src/semantics/check.rs: csna_none
-  rule checkStructNamedArg ( _:String , # noTy , _:ExprCheckRes , _:CNameList , _:Int , _:Bool ) => # slaErr ( #token("\"unknown field in struct literal\"","String")::String ) [label(compact--semantics--check--csna_none)]
+  rule checkStructNamedArg ( _:String , # noTy , _:ExprCheckRes , _:CNameList , _:Int , _:Bool , _:Bool ) => # slaErr ( #token("\"unknown field in struct literal\"","String")::String ) [label(compact--semantics--check--csna_none)]
   // KRS compact-krs/src/semantics/check.rs: csna_ok
-  rule checkStructNamedArg ( Fname:String , # someTy ( Ety:CType ) , # ecOk ( Vty:CType , IsLit:Bool , Lv:Int ) , Seen:CNameList , Idx:Int , HasPos:Bool ) => checkStructNamedValid ( Fname:String , Ety:CType , Vty:CType , IsLit:Bool , Lv:Int , Seen:CNameList , Idx:Int , HasPos:Bool ) [label(compact--semantics--check--csna_ok)]
+  rule checkStructNamedArg ( Fname:String , # someTy ( Ety:CType ) , # ecOk ( Vty:CType , IsLit:Bool , Lv:Int ) , Seen:CNameList , Idx:Int , HasPos:Bool , HasSpread:Bool ) => checkStructNamedValid ( Fname:String , Ety:CType , Vty:CType , IsLit:Bool , Lv:Int , Seen:CNameList , Idx:Int , HasPos:Bool , HasSpread:Bool ) [label(compact--semantics--check--csna_ok)]
   // KRS compact-krs/src/semantics/check.rs: csot_bytes
   rule checkSliceOnType ( # tBytes ( N:Int ) , S:Int , K:Int ) => checkSliceBytes ( N:Int , S:Int , K:Int ) [label(compact--semantics--check--csot_bytes)]
   // KRS compact-krs/src/semantics/check.rs: csot_err
@@ -4077,9 +4080,9 @@ module COMPACT
   // KRS compact-krs/src/semantics/check.rs: css_single
   rule checkStmtSeq ( S:CompactStmt , Env:TyEnv , Locals:CNameList , Ret:CType , Genv:GenericEnv , InCtor:Bool , Tbl:DeclTable ) => checkStmt ( S:CompactStmt , Env:TyEnv , Locals:CNameList , Ret:CType , Genv:GenericEnv , InCtor:Bool , Tbl:DeclTable ) [owise, label(compact--semantics--check--css_single)]
   // KRS compact-krs/src/semantics/check.rs: cssa_err
-  rule checkStructSpreadArg ( _:Bool , # ecErr ( Msg:String ) , _:CType , _:CFieldTyList ) => # slaErr ( Msg:String ) [label(compact--semantics--check--cssa_err)]
+  rule checkStructSpreadArg ( _:Bool , # ecErr ( Msg:String ) , _:CType ) => # slaErr ( Msg:String ) [label(compact--semantics--check--cssa_err)]
   // KRS compact-krs/src/semantics/check.rs: cssa_ok
-  rule checkStructSpreadArg ( First:Bool , # ecOk ( Ty:CType , _:Bool , _:Int ) , Sty:CType , Fts:CFieldTyList ) => checkStructSpreadValid ( First:Bool , Ty:CType , Sty:CType , Fts:CFieldTyList ) [label(compact--semantics--check--cssa_ok)]
+  rule checkStructSpreadArg ( First:Bool , # ecOk ( Ty:CType , _:Bool , _:Int ) , Sty:CType ) => checkStructSpreadValid ( First:Bool , Ty:CType , Sty:CType ) [label(compact--semantics--check--cssa_ok)]
   // KRS compact-krs/src/semantics/check.rs: cst_err
   rule checkStmtThen ( # scErr ( Msg:String ) , _:StmtSeq , _:CType , _:GenericEnv , _:Bool , _:DeclTable ) => # scErr ( Msg:String ) [label(compact--semantics--check--cst_err)]
   // KRS compact-krs/src/semantics/check.rs: cst_ok
@@ -4265,11 +4268,11 @@ module COMPACT
   rule finishLedgerMethodValid ( Ret:CType , Mutates:Bool , IsAdt:Bool , Sealed:Bool , InCtor:Bool ) => # ecOk ( Ret:CType , false , 0 )
     requires (notBool ((Mutates:Bool andThenBool Sealed:Bool) andThenBool (notBool InCtor:Bool))) andThenBool (notBool IsAdt:Bool) [label(compact--semantics--check--finish_ledger_method_valid_3)]
   // KRS compact-krs/src/semantics/check.rs: FinishStructLitAllPresent, branch 1
-  rule finishStructLitAllPresent ( Sty:CType , Fts:CFieldTyList , Seen:CNameList ) => # ecOk ( Sty:CType , false , 0 )
-    requires allFieldsInList ( Fts:CFieldTyList , Seen:CNameList ) [label(compact--semantics--check--finish_struct_lit_all_present_1)]
+  rule finishStructLitAllPresent ( Sty:CType , Fts:CFieldTyList , Seen:CNameList , HasSpread:Bool ) => # ecOk ( Sty:CType , false , 0 )
+    requires HasSpread:Bool orElseBool allFieldsInList ( Fts:CFieldTyList , Seen:CNameList ) [label(compact--semantics--check--finish_struct_lit_all_present_1)]
   // KRS compact-krs/src/semantics/check.rs: FinishStructLitAllPresent, branch 2
-  rule finishStructLitAllPresent ( _:CType , Fts:CFieldTyList , Seen:CNameList ) => # ecErr ( #token("\"missing field in struct literal\"","String")::String )
-    requires notBool allFieldsInList ( Fts:CFieldTyList , Seen:CNameList ) [label(compact--semantics--check--finish_struct_lit_all_present_2)]
+  rule finishStructLitAllPresent ( _:CType , Fts:CFieldTyList , Seen:CNameList , HasSpread:Bool ) => # ecErr ( #token("\"missing field in struct literal\"","String")::String )
+    requires notBool (HasSpread:Bool orElseBool allFieldsInList ( Fts:CFieldTyList , Seen:CNameList )) [label(compact--semantics--check--finish_struct_lit_all_present_2)]
   // KRS compact-krs/src/semantics/check.rs: flmc_err
   rule finishLedgerMethodCheck ( # lopErr ( Msg:String ) , _:Bool , _:Bool ) => # ecErr ( Msg:String ) [label(compact--semantics--check--flmc_err)]
   // KRS compact-krs/src/semantics/check.rs: flmc_ok
@@ -4284,7 +4287,7 @@ module COMPACT
   // KRS compact-krs/src/semantics/check.rs: fslc_err
   rule finishStructLitCheck ( _:CType , _:CFieldTyList , # slaErr ( Msg:String ) ) => # ecErr ( Msg:String ) [label(compact--semantics--check--fslc_err)]
   // KRS compact-krs/src/semantics/check.rs: fslc_ok
-  rule finishStructLitCheck ( Sty:CType , Fts:CFieldTyList , # slaOk ( Seen:CNameList , _:Int , _:Bool , _:Bool ) ) => finishStructLitAllPresent ( Sty:CType , Fts:CFieldTyList , Seen:CNameList ) [label(compact--semantics--check--fslc_ok)]
+  rule finishStructLitCheck ( Sty:CType , Fts:CFieldTyList , # slaOk ( Seen:CNameList , _:Int , _:Bool , _:Bool , HasSpread:Bool ) ) => finishStructLitAllPresent ( Sty:CType , Fts:CFieldTyList , Seen:CNameList , HasSpread:Bool ) [label(compact--semantics--check--fslc_ok)]
   // KRS compact-krs/src/semantics/check.rs: ftga_oob
   rule fieldTyGetAt ( _:CFieldTyList , _:Int ) => # noTy [owise, label(compact--semantics--check--ftga_oob)]
   // KRS compact-krs/src/semantics/check.rs: ftga_succ

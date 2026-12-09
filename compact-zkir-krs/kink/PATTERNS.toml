@@ -36,6 +36,7 @@ programs = [
   "exec/30_ledger_assign_and_vec_slice.compact-test",
   "exec/31_empty_unit_circuit.compact-test",
   "exec/32_opaque_default_and_cast.compact-test",
+  "exec/33_uint_widening_bytes0_and_untaken_cast.compact-test",
 ]
 pattern = '''
 <status> # done </status>
@@ -61,6 +62,8 @@ programs = [
   "refused/03_purity_err_pure_witness.compact",
   "refused/04_typecheck_err_return_mismatch.compact",
   "refused/05_wpp_err_witness_return.compact",
+  "refused/11_uint_sub_underflow.compact-test",
+  "refused/12_uint_downcast_oob.compact-test",
 ]
 pattern = '''
 <status> # refused ( _:String ) </status>
@@ -203,4 +206,12 @@ programs = ["exec/31_empty_unit_circuit.compact-test"]
 pattern = '''
 <status> # done </status>
 <result> # vTuple ( # valNil ) </result>
+'''
+
+[[pattern]]
+id = "exec-33-uint-widening-bytes0-untaken-cast"
+programs = ["exec/33_uint_widening_bytes0_and_untaken_cast.compact-test"]
+pattern = '''
+<status> # done </status>
+<result> # vField ( 555 ) </result>
 '''

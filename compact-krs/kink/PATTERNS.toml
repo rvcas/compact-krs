@@ -20,6 +20,7 @@ programs = [
   "cases/15_all_decl_forms.compact",
   "cases/16_pragma_ver1_and_adts.compact",
   "cases/17_kernel_balance_and_pragmas.compact",
+  "cases/18_counter_bare_read_and_map_generic_ref.compact",
 ]
 pattern = '''
 <status> # done </status>
@@ -291,4 +292,12 @@ programs = ["exec/26_opaque_and_tuple_slice.compact-test"]
 pattern = '''
 <status> # done </status>
 <result> # vField ( 7 ) </result>
+'''
+
+[[pattern]]
+id = "exec-27-uint-widening-range256-bytes0-untaken-cast"
+programs = ["exec/27_uint_widening_range256_bytes0_and_untaken_cast.compact-test"]
+pattern = '''
+<status> # done </status>
+<result> # vField ( 555 ) </result>
 '''
